@@ -25,3 +25,5 @@ export const createBooking = async (req, res) => {
         next(error);
     }
 }
+
+// Admin : Get all bookings (with filters)

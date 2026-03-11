@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "description": "Alleyoops , Sport facility booking system backend",
   "type": "module",
-  "main": "servar.js",
+  "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start" :  "nodemon server.js",
+    "start": "nodemon server.js",
     "dev": "nodemon server.js"
   },
   "keywords": [],
