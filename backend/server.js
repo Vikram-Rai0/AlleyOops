@@ -1,7 +1,11 @@
 import express from 'express'
 import cors from 'cors';
-import dotend from 'dotenv';
-import pool from './config/database.js';
+import pool from './src/config/database.js';
+import publicRoutes from "./src/routes/publicRoutes.js"
+import dotenv from "dotenv"
+
+// Load enviroment variables from .env file
+dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -15,6 +19,9 @@ app.use(cors({
 
 // parse incoming JSON  request bodies 
 app.use(express.json());
+
+// Public routes:
+app.use('/api', publicRoutes)
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
