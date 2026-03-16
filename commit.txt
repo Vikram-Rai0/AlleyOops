@@ -1,0 +1,11 @@
+feat: → new feature
+
+fix: → bug fix
+
+refactor: → code improvement without changing behavior
+
+docs: → documentation
+
+style: → formatting
+
+chore: → maintenance
