@@ -62,9 +62,67 @@ export const login = async (req, res, next) => {
         return res.status(200).json({
             success: true,
             message: "Login successful",
+            token: token,
             admin: {
                 id: admin.id,
                 username: admin.username,
+            },
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+export const register = async (req, res, next) => {
+    try {
+        const { username, password } = req.body;
+
+        // 1. Validation
+        if (!username || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Username and password are required",
+            });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters",
+            });
+        }
+
+        // 2. Check if user already exists
+        const [existing] = await pool.execute(
+            "SELECT id FROM admins WHERE username = ? LIMIT 1",
+            [username]
+        );
+
+        if (existing.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Username already exists",
+            });
+        }
+
+        // 3. Hash password
+        const salt = await bcrypt.genSalt(10);
+        const password_hash = await bcrypt.hash(password, salt);
+
+        // 4. Insert user
+        const [result] = await pool.execute(
+            "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+            [username.trim(), password_hash]
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "User registered successfully",
+            admin: {
+                id: result.insertId,
+                username,
             },
         });
 
