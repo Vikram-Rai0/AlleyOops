@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors';
 import pool from './src/config/database.js';
 import publicRoutes from "./src/routes/publicRoutes.js"
+import adminRoutes from './src/routes/adminRoutes.js';
 import dotenv from "dotenv"
 
 // Load enviroment variables from .env file
@@ -22,6 +23,7 @@ app.use(express.json());
 
 // Public routes:
 app.use('/api', publicRoutes)
+app.use('/api',adminRoutes)
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
