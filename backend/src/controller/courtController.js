@@ -303,3 +303,54 @@ export const createSlots = async (req, res, next) => {
         next(error);
     }
 };
+
+export const deleteSlot = async (req, res, next) => {
+    try {
+        let { id } = req.params;
+
+        //  Validate
+        if (!id || isNaN(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid slot ID",
+            });
+        }
+
+        id = Number(id);
+
+        //  Check if slot exists
+        const [rows] = await pool.execute(
+            `SELECT status FROM time_slots WHERE id = ?`,
+            [id]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Slot not found",
+            });
+        }
+
+        // Business rule check
+        if (rows[0].status !== "available") {
+            return res.status(400).json({
+                success: false,
+                message: "Only available slots can be deleted",
+            });
+        }
+
+        // Delete
+        await pool.execute(
+            `DELETE FROM time_slots WHERE id = ?`,
+            [id]
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Slot deleted successfully",
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
