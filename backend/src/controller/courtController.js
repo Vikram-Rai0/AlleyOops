@@ -129,7 +129,7 @@ export const createCourt = async (req, res, next) => {
 
 export const updateCourt = async (req, res, next) => {
     try {
-        
+
         const { id } = req.params;
 
         if (!id || isNaN(id)) {
@@ -139,10 +139,10 @@ export const updateCourt = async (req, res, next) => {
             });
         }
 
-        
+
         let { court_name, hourly_rate, status } = req.body;
 
-        
+
         const allowedFields = ["court_name", "hourly_rate", "status"];
         const requestFields = Object.keys(req.body);
 
@@ -157,7 +157,7 @@ export const updateCourt = async (req, res, next) => {
             });
         }
 
-        
+
         if (court_name !== undefined) {
             court_name = court_name.trim();
             if (court_name.length < 2) {
@@ -186,7 +186,7 @@ export const updateCourt = async (req, res, next) => {
             });
         }
 
-        
+
         const [existing] = await pool.execute(
             "SELECT id FROM courts WHERE id = ?",
             [id]
@@ -199,7 +199,7 @@ export const updateCourt = async (req, res, next) => {
             });
         }
 
-        
+
         const [result] = await pool.execute(
             `UPDATE courts 
        SET court_name = COALESCE(?, court_name),
@@ -214,14 +214,92 @@ export const updateCourt = async (req, res, next) => {
             ]
         );
 
-        
+
         return res.status(200).json({
             success: true,
             message: "Court updated successfully",
         });
 
     } catch (error) {
-        
+
+        next(error);
+    }
+};
+
+export const createSlots = async (req, res, next) => {
+    try {
+        let { court_id, date, start_time, end_time, status } = req.body;
+
+        // ✅ Basic validation
+        if (!court_id || !date || !start_time || !end_time || !status) {
+            return res.status(400).json({
+                success: false,
+                message: "All fields are required"
+            });
+        }
+
+        // Normalize first
+        court_id = Number(court_id);
+        date = date.trim();
+        start_time = start_time.trim();
+        end_time = end_time.trim();
+        status = status.trim().toLowerCase();
+
+        //  Type validation
+        if (isNaN(court_id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid court ID"
+            });
+        }
+
+        // ENUM validation (after normalize)
+        const allowedStatus = ["available", "booked", "blocked"];
+        if (!allowedStatus.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid status value"
+            });
+        }
+
+        // Time logic validation
+        if (start_time >= end_time) {
+            return res.status(400).json({
+                success: false,
+                message: "Start time must be before end time"
+            });
+        }
+
+        // Prevent overlapping slots
+        const [existing] = await pool.execute(
+            `SELECT id FROM time_slots 
+             WHERE court_id = ? 
+             AND date = ?
+             AND (start_time < ? AND end_time > ?)`,
+            [court_id, date, end_time, start_time]
+        );
+
+        if (existing.length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Time slot overlaps with existing slot"
+            });
+        }
+
+        // Insert slot
+        const [result] = await pool.execute(
+            `INSERT INTO time_slots (court_id, date, start_time, end_time, status)
+             VALUES (?, ?, ?, ?, ?)`,
+            [court_id, date, start_time, end_time, status]
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "Slot created successfully",
+            slotId: result.insertId
+        });
+
+    } catch (error) {
         next(error);
     }
 };
