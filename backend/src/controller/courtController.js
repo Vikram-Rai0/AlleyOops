@@ -354,3 +354,57 @@ export const deleteSlot = async (req, res, next) => {
         next(error);
     }
 };
+
+export const getAllSlots = async (req, res, next) => {
+    try {
+        let { page = 1, limit = 10, date, status, sport_type } = req.query;
+
+        page = Number(page);
+        limit = Number(limit);
+
+        const offset = (page - 1) * limit;
+
+        // Base query
+        let query = `
+      SELECT ts.*, c.court_name, c.sport_type, c.hourly_rate
+      FROM time_slots ts
+      JOIN courts c ON ts.court_id = c.id
+      WHERE 1=1
+    `;
+
+        const values = [];
+
+        //  Filters
+        if (date) {
+            query += ` AND ts.date = ?`;
+            values.push(date);
+        }
+
+        if (status) {
+            query += ` AND ts.status = ?`;
+            values.push(status);
+        }
+
+        if (sport_type) {
+            query += ` AND c.sport_type = ?`;
+            values.push(sport_type);
+        }
+
+        //  Sorting + Pagination
+        query += ` ORDER BY ts.date DESC, ts.start_time ASC LIMIT ? OFFSET ?`;
+        values.push(limit, offset);
+
+        const [slots] = await pool.execute(query, values);
+
+        return res.status(200).json({
+            success: true,
+            page,
+            limit,
+            count: slots.length,
+            slots
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
