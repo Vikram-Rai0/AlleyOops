@@ -230,7 +230,7 @@ export const createSlots = async (req, res, next) => {
     try {
         let { court_id, date, start_time, end_time, status } = req.body;
 
-        // ✅ Basic validation
+        // Basic validation
         if (!court_id || !date || !start_time || !end_time || !status) {
             return res.status(400).json({
                 success: false,
@@ -359,22 +359,35 @@ export const getAllSlots = async (req, res, next) => {
     try {
         let { page = 1, limit = 10, date, status, sport_type } = req.query;
 
-        page = Number(page);
-        limit = Number(limit);
+        // ✅ Pagination validation
+        page = Number(page) || 1;
+        limit = Number(limit) || 10;
+
+        if (page < 1) page = 1;
+        if (limit < 1 || limit > 100) limit = 10;
 
         const offset = (page - 1) * limit;
 
-        // Base query
+        // ✅ ENUM validation
+        const allowedStatus = ["available", "booked", "blocked"];
+        if (status && !allowedStatus.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid status filter"
+            });
+        }
+
+        // ✅ Base query
         let query = `
-      SELECT ts.*, c.court_name, c.sport_type, c.hourly_rate
-      FROM time_slots ts
-      JOIN courts c ON ts.court_id = c.id
-      WHERE 1=1
-    `;
+            SELECT ts.*, c.court_name, c.sport_type, c.hourly_rate
+            FROM time_slots ts
+            JOIN courts c ON ts.court_id = c.id
+            WHERE 1=1
+        `;
 
         const values = [];
 
-        //  Filters
+        // ✅ Filters
         if (date) {
             query += ` AND ts.date = ?`;
             values.push(date);
@@ -390,17 +403,33 @@ export const getAllSlots = async (req, res, next) => {
             values.push(sport_type);
         }
 
-        //  Sorting + Pagination
+        // ✅ Sorting + Pagination
         query += ` ORDER BY ts.date DESC, ts.start_time ASC LIMIT ? OFFSET ?`;
         values.push(limit, offset);
 
         const [slots] = await pool.execute(query, values);
 
+        // ✅ Total count (without limit/offset)
+        const countValues = values.slice(0, values.length - 2);
+
+        let countQuery = `
+            SELECT COUNT(*) as total
+            FROM time_slots ts
+            JOIN courts c ON ts.court_id = c.id
+            WHERE 1=1
+        `;
+
+        if (date) countQuery += ` AND ts.date = ?`;
+        if (status) countQuery += ` AND ts.status = ?`;
+        if (sport_type) countQuery += ` AND c.sport_type = ?`;
+
+        const [countResult] = await pool.execute(countQuery, countValues);
+
         return res.status(200).json({
             success: true,
             page,
             limit,
-            count: slots.length,
+            total: countResult[0].total,
             slots
         });
 
