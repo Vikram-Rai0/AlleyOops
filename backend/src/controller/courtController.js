@@ -306,49 +306,31 @@ export const createSlots = async (req, res, next) => {
 
 export const deleteSlot = async (req, res, next) => {
     try {
-        let { id } = req.params;
+        const { id } = req.params;
 
-        //  Validate
+        // Validate ID
         if (!id || isNaN(id)) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid slot ID",
+                message: "Invalid slot ID"
             });
         }
 
-        id = Number(id);
-
-        //  Check if slot exists
-        const [rows] = await pool.execute(
-            `SELECT status FROM time_slots WHERE id = ?`,
-            [id]
+        // Delete only available slots
+        const [result] = await pool.query(
+            'DELETE FROM time_slots WHERE id = ? AND status = "available"',
+            [Number(id)]
         );
 
-        if (rows.length === 0) {
+        // Check if deletion actually happened
+        if (result.affectedRows === 0) {
             return res.status(404).json({
                 success: false,
-                message: "Slot not found",
+                message: "Slot not found or already booked"
             });
         }
 
-        // Business rule check
-        if (rows[0].status !== "available") {
-            return res.status(400).json({
-                success: false,
-                message: "Only available slots can be deleted",
-            });
-        }
-
-        // Delete
-        await pool.execute(
-            `DELETE FROM time_slots WHERE id = ?`,
-            [id]
-        );
-
-        return res.status(200).json({
-            success: true,
-            message: "Slot deleted successfully",
-        });
+        res.json({ success: true, message: 'Time slot deleted successfully.' });
 
     } catch (error) {
         next(error);
@@ -359,81 +341,68 @@ export const getAllSlots = async (req, res, next) => {
     try {
         let { page = 1, limit = 10, date, status, sport_type } = req.query;
 
-        // ✅ Pagination validation
+        // Ensure numeric
+        page = Number(page) || 1
         page = Number(page) || 1;
         limit = Number(limit) || 10;
-
-        if (page < 1) page = 1;
-        if (limit < 1 || limit > 100) limit = 10;
-
         const offset = (page - 1) * limit;
 
-        // ✅ ENUM validation
-        const allowedStatus = ["available", "booked", "blocked"];
-        if (status && !allowedStatus.includes(status)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid status filter"
-            });
-        }
-
-        // ✅ Base query
-        let query = `
-            SELECT ts.*, c.court_name, c.sport_type, c.hourly_rate
-            FROM time_slots ts
-            JOIN courts c ON ts.court_id = c.id
-            WHERE 1=1
-        `;
-
+        const conditions = [];
         const values = [];
 
         // ✅ Filters
         if (date) {
-            query += ` AND ts.date = ?`;
+            conditions.push("ts.date = ?");
             values.push(date);
         }
 
         if (status) {
-            query += ` AND ts.status = ?`;
+            conditions.push("ts.status = ?");
             values.push(status);
         }
 
         if (sport_type) {
-            query += ` AND c.sport_type = ?`;
+            conditions.push("c.sport_type = ?");
             values.push(sport_type);
         }
 
-        // ✅ Sorting + Pagination
-        query += ` ORDER BY ts.date DESC, ts.start_time ASC LIMIT ? OFFSET ?`;
-        values.push(limit, offset);
+        // ✅ Build WHERE clause
+        const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
-        const [slots] = await pool.execute(query, values);
+        // ✅ Data query — append LIMIT & OFFSET at the end
+        const dataQuery = `
+      SELECT ts.*, c.court_name, c.sport_type, c.hourly_rate
+      FROM time_slots ts
+      JOIN courts c ON ts.court_id = c.id
+      ${whereClause}
+      ORDER BY ts.date DESC, ts.start_time ASC
+      LIMIT ? OFFSET ?
+    `;
 
-        // ✅ Total count (without limit/offset)
-        const countValues = values.slice(0, values.length - 2);
+        // ✅ Append numeric limit/offset to values array
+        const dataValues = [...values, limit, offset];
 
-        let countQuery = `
-            SELECT COUNT(*) as total
-            FROM time_slots ts
-            JOIN courts c ON ts.court_id = c.id
-            WHERE 1=1
-        `;
+        const [slots] = await pool.execute(dataQuery, dataValues);
 
-        if (date) countQuery += ` AND ts.date = ?`;
-        if (status) countQuery += ` AND ts.status = ?`;
-        if (sport_type) countQuery += ` AND c.sport_type = ?`;
+        // ✅ Count query (no LIMIT/OFFSET)
+        const countQuery = `
+      SELECT COUNT(*) as total
+      FROM time_slots ts
+      JOIN courts c ON ts.court_id = c.id
+      ${whereClause}
+    `;
+        const [countResult] = await pool.execute(countQuery, values);
 
-        const [countResult] = await pool.execute(countQuery, countValues);
-
-        return res.status(200).json({
+        return res.json({
             success: true,
             page,
             limit,
             total: countResult[0].total,
-            slots
+            slots,
         });
 
     } catch (error) {
+        console.error("FULL ERROR:", error);
         next(error);
     }
 };

@@ -23,7 +23,7 @@ app.use(express.json());
 
 // Public routes:
 app.use('/api', publicRoutes)
-app.use('/api',adminRoutes)
+app.use('/api', adminRoutes)
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
