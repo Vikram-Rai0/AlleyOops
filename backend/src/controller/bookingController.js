@@ -79,25 +79,28 @@ export const getAllBookings = async (req, res, next) => {
 
     const params = [];
 
+    // status filter
     if (status) {
       if (!['pending', 'confirmed', 'completed', 'rejected'].includes(status)) {
         return res.status(400).json({ message: 'Invalid status filter.' });
       }
-      query += ' WHERE b.status = ?';
+
+      query += ` WHERE b.status = ?`;
       params.push(status);
     }
 
-    query += ' ORDER BY b.created_at DESC LIMIT ? OFFSET ?';
-    params.push(safeLimit, offset);
+    // pagination
+    // pagination
+    query += ` ORDER BY b.created_at DESC LIMIT ${safeLimit} OFFSET ${offset}`;
 
     const [bookings] = await pool.execute(query, params);
 
-    // Count query
-    let countQuery = 'SELECT COUNT(*) as total FROM bookings';
+    // total count
+    let countQuery = `SELECT COUNT(*) as total FROM bookings`;
     const countParams = [];
 
     if (status) {
-      countQuery += ' WHERE status = ?';
+      countQuery += ` WHERE status = ?`;
       countParams.push(status);
     }
 
@@ -110,8 +113,8 @@ export const getAllBookings = async (req, res, next) => {
         total,
         page: safePage,
         limit: safeLimit,
-        totalPages: Math.ceil(total / safeLimit),
-      },
+        totalPages: Math.ceil(total / safeLimit)
+      }
     });
 
   } catch (error) {
