@@ -90,7 +90,6 @@ export const getAllBookings = async (req, res, next) => {
     }
 
     // pagination
-    // pagination
     query += ` ORDER BY b.created_at DESC LIMIT ${safeLimit} OFFSET ${offset}`;
 
     const [bookings] = await pool.execute(query, params);
@@ -119,5 +118,73 @@ export const getAllBookings = async (req, res, next) => {
 
   } catch (error) {
     next(error);
+  }
+};
+
+// Admin : Approve Booking (Transcation Safe)
+
+export const approveBooking = async (req, res, next) => {
+  const connection = await pool.getConnection();
+
+  try {
+    const { id } = req.params;
+    const { court_id, slot_id } = req.body;
+
+    if (!id || isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid booking ID.' });
+    }
+
+    if (!court_id || isNaN(court_id)) {
+      return res.status(400).json({ message: 'Valid court_id required.' });
+    }
+
+    await connection.beginTransaction();
+
+    // Check booking status first (avoid race condition)
+    const [[booking]] = await connection.execute(
+      'SELECT status FROM bookings WHERE id = ? FOR UPDATE',
+      [id]
+    );
+
+    if (!booking) {
+      await connection.rollback();
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+
+    if (booking.status !== 'pending') {
+      await connection.rollback();
+      return res.status(400).json({ message: 'Booking already processed.' });
+    }
+
+    // Update booking
+    await connection.execute(
+      `UPDATE bookings 
+       SET status = 'confirmed', court_id = ?, slot_id = ?
+       WHERE id = ?`,
+      [court_id, slot_id || null, id]
+    );
+
+    // Update slot if exists
+    if (slot_id) {
+      const [slotResult] = await connection.execute(
+        "UPDATE time_slots SET status = 'booked' WHERE id = ? AND status = 'available'",
+        [slot_id]
+      );
+
+      if (slotResult.affectedRows === 0) {
+        await connection.rollback();
+        return res.status(400).json({ message: 'Slot already booked or invalid.' });
+      }
+    }
+
+    await connection.commit();
+
+    res.json({ success: true, message: 'Booking confirmed.' });
+
+  } catch (error) {
+    await connection.rollback();
+    next(error);
+  } finally {
+    connection.release();
   }
 };
