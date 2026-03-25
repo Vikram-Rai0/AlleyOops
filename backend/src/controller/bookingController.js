@@ -207,3 +207,22 @@ export const rejectBooking = async (req, res, next) => {
     next(error);
   }
 };
+
+export const completeBooking = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const [result] = await pool.execute(
+      "UPDATE bookings SET status 'confirmed' WHERE id = ? AND status = 'confirmed'",
+      [id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Invalid booking state.' });
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+}
