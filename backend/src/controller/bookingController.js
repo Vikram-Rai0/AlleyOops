@@ -188,3 +188,22 @@ export const approveBooking = async (req, res, next) => {
     connection.release();
   }
 };
+
+export const rejectBooking = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const [result] = await pool.execute(
+      "UPDATE bookings SET status = 'rejected' WHERE id = ? AND status = 'pending'",
+      [id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(400).json({ message: 'Invalid or already processed booking.' })
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+};
