@@ -213,7 +213,7 @@ export const completeBooking = async (req, res, next) => {
     const { id } = req.params;
 
     const [result] = await pool.execute(
-      "UPDATE bookings SET status 'confirmed' WHERE id = ? AND status = 'confirmed'",
+      "UPDATE bookings SET status = 'confirmed' WHERE id = ? AND status = 'confirmed'",
       [id]
     );
 

@@ -19,9 +19,9 @@ router.get('/slots', verifyToken, getAllSlots);
 router.delete('/slots/:id', verifyToken, deleteSlot);
 
 router.get('/bookings', verifyToken, getAllBookings);
-router.patch('bookings/:id/approve', verifyToken, approveBooking)
-router.patch('bookings/:id/reject', verifyToken, rejectBooking)
-router.patch('bookings/:id/complete', verifyToken, completeBooking)
+router.patch('/bookings/:id/approve', verifyToken, approveBooking)
+router.patch('/bookings/:id/reject', verifyToken, rejectBooking)
+router.patch('/bookings/:id/complete', verifyToken, completeBooking)
 
 
 
