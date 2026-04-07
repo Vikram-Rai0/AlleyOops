@@ -22,15 +22,15 @@ ReactDOM.createRoot(root).render(
       <AuthProvider>
         <App />
 
-        {/* Global Toast Notifications */}
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: { fontSize: "14px" },
-          }}
-        />
       </AuthProvider>
+      {/* Global Toast Notifications */}
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: { fontSize: "14px" },
+        }}
+      />
     </BrowserRouter>
   </React.StrictMode>
 );
