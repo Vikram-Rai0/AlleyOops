@@ -12,19 +12,19 @@ const SportsPage = lazy(() => import("./pages/SportPage"));
 const BasketballPage = lazy(() =>
   import("./pages/SportDetailPage").then((m) => ({
     default: m.BasketballPage,
-  }))
+  })),
 );
 
 const PickleballPage = lazy(() =>
   import("./pages/SportDetailPage").then((m) => ({
     default: m.PickleballPage,
-  }))
+  })),
 );
 
 const TaekwondoPage = lazy(() =>
   import("./pages/SportDetailPage").then((m) => ({
     default: m.TaekwondoPage,
-  }))
+  })),
 );
 
 const BookCourtPage = lazy(() => import("./pages/BookingCourtPage"));
