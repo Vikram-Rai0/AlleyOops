@@ -23,6 +23,15 @@ router.patch('/bookings/:id/approve', verifyToken, approveBooking)
 router.patch('/bookings/:id/reject', verifyToken, rejectBooking)
 router.patch('/bookings/:id/complete', verifyToken, completeBooking)
 
+router.get('/me', verifyToken, (req, res) => {
+    res.json({
+        admin: {
+            id: req.user.id,
+            username: req.user.username,
+        },
+    });
+});
+
 
 
 

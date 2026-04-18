@@ -1,199 +1,149 @@
 // services/api.js
-// 🚀 Enterprise-grade Axios API Layer
 
-import axios from 'axios';
+import axios from "axios";
 
-// ─────────────────────────────────────────────
-// ENV CONFIG
-// ─────────────────────────────────────────────
-const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
-
-// ─────────────────────────────────────────────
-// AXIOS INSTANCE
-// ─────────────────────────────────────────────
+/* ─────────────────────────────────────────────
+   AXIOS INSTANCE
+───────────────────────────────────────────── */
 const api = axios.create({
-  baseURL: BASE_URL,
-  timeout: 15000,
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
   withCredentials: true,
+  timeout: 15000,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
-// ─────────────────────────────────────────────
-// COOKIE HELPER (SAFE)
-// ─────────────────────────────────────────────
+/* ─────────────────────────────────────────────
+   COOKIE HELPER (for CSRF)
+───────────────────────────────────────────── */
 const getCookie = (name) => {
   return document.cookie
-    .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(name + '='))?.split('=')[1];
+    .split("; ")
+    .find((row) => row.startsWith(name + "="))
+    ?.split("=")[1];
 };
 
-// ─────────────────────────────────────────────
-// REQUEST INTERCEPTOR (CSRF)
-// ─────────────────────────────────────────────
-api.interceptors.request.use(
-  (config) => {
-    const csrfToken = getCookie('csrf_token');
-    if (csrfToken) {
-      config.headers['X-CSRF-Token'] = csrfToken;
-    }
+/* ─────────────────────────────────────────────
+   REQUEST INTERCEPTOR (CSRF)
+───────────────────────────────────────────── */
+api.interceptors.request.use((config) => {
+  const token = getCookie("csrf_token");
 
-    return config;
-  },
+  if (token && ["post", "patch", "delete"].includes(config.method)) {
+    config.headers["X-CSRF-Token"] = token;
+  }
+
+  return config;
+});
+
+/* ─────────────────────────────────────────────
+   RESPONSE INTERCEPTOR (CLEAN)
+───────────────────────────────────────────── */
+api.interceptors.response.use(
+  (res) => res,
   (error) => Promise.reject(error)
 );
 
-// ─────────────────────────────────────────────
-// RESPONSE INTERCEPTOR
-// ─────────────────────────────────────────────
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // 🔴 NETWORK ERROR
-    if (!error.response) {
-      console.error('Network error:', error.message);
-      alert('Network error. Please check your connection.');
-      return Promise.reject(error);
-    }
-
-    // ⏱ TIMEOUT ERROR
-    if (error.code === 'ECONNABORTED') {
-      alert('Request timed out. Please try again.');
-      return Promise.reject(error);
-    }
-
-    // 🔐 AUTH ERROR
-    const isLoginPage = window.location.pathname.includes('/admin/login');
-
-    if (error.response.status === 401 && !isLoginPage) {
-      window.location.href = '/admin/login?reason=session_expired';
-    }
-
-    return Promise.reject(error);
-  }
-);
-
-// ─────────────────────────────────────────────
-// SAFE ERROR MESSAGE
-// ─────────────────────────────────────────────
-export const getErrorMessage = (
-  error,
-  fallback = 'Something went wrong.'
-) => {
-  if (axios.isAxiosError(error)) {
-    const msg = error.response?.data?.message;
-    if (typeof msg === 'string' && msg.length < 300) {
-      return msg;
-    }
-  }
-  return fallback;
+/* ─────────────────────────────────────────────
+   SAFE ERROR MESSAGE
+───────────────────────────────────────────── */
+export const getErrorMessage = (error) => {
+  return error?.response?.data?.message || "Something went wrong";
 };
 
-// ─────────────────────────────────────────────
-// REQUEST WRAPPER (REUSABLE)
-// ─────────────────────────────────────────────
-const request = async (fn) => {
-  try {
-    const res = await fn();
-    return res.data;
-  } catch (error) {
-    throw new Error(getErrorMessage(error));
-  }
+/* ─────────────────────────────────────────────
+   PUBLIC APIs
+───────────────────────────────────────────── */
+export const apiFetchCourts = async (sport_type) => {
+  const res = await api.get("/courts", {
+    params: sport_type ? { sport_type } : {},
+  });
+  return res.data.courts;
 };
 
-// ─────────────────────────────────────────────
-// ABORT CONTROLLER (CANCELLATION)
-// ─────────────────────────────────────────────
-export const createAbortController = () => {
-  const controller = new AbortController();
-  return {
-    signal: controller.signal,
-    cancel: () => controller.abort(),
-  };
+export const apiFetchSlots = async (court_id, date) => {
+  const res = await api.get("/slots", {
+    params: { court_id, date },
+  });
+  return res.data.slots;
 };
 
-// ─────────────────────────────────────────────
-// PUBLIC API
-// ─────────────────────────────────────────────
+export const apiSubmitBooking = async (data) => {
+  const res = await api.post("/bookings", data);
+  return res.data;
+};
 
-export const apiFetchCourts = (sport_type, options = {}) =>
-  request(() =>
-    api.get('/courts', {
-      params: sport_type ? { sport_type } : {},
-      signal: options.signal,
-    })
-  ).then((data) => data.courts);
+/* ─────────────────────────────────────────────
+   AUTH APIs
+───────────────────────────────────────────── */
+export const apiGetMe = async () => {
+  const res = await api.get("/admin/me");
+  return res.data;
+};
 
-export const apiFetchSlots = (court_id, date, options = {}) =>
-  request(() =>
-    api.get('/slots', {
-      params: { court_id, date },
-      signal: options.signal,
-    })
-  ).then((data) => data.slots);
+export const apiAdminLogin = async (credentials) => {
+  const res = await api.post("/admin/login", credentials);
+  return res.data;
+};
 
-export const apiSubmitBooking = (data) =>
-  request(() => api.post('/bookings', data));
+export const apiAdminLogout = async () => {
+  await api.post("/admin/logout");
+};
 
-// ─────────────────────────────────────────────
-// ADMIN AUTH
-// ─────────────────────────────────────────────
+/* ─────────────────────────────────────────────
+   ADMIN APIs
+───────────────────────────────────────────── */
+export const apiFetchAdminBookings = async (params) => {
+  const res = await api.get("/admin/bookings", { params });
+  return res.data;
+};
 
-export const apiAdminLogin = (credentials) =>
-  request(() => api.post('/admin/login', credentials));
+export const apiApproveBooking = async (id, payload) => {
+  const res = await api.patch(`/admin/bookings/${id}/approve`, payload);
+  return res.data;
+};
 
-export const apiAdminLogout = () =>
-  request(() => api.post('/admin/logout'));
+export const apiRejectBooking = async (id) => {
+  const res = await api.patch(`/admin/bookings/${id}/reject`);
+  return res.data;
+};
 
-// ─────────────────────────────────────────────
-// ADMIN BOOKINGS
-// ─────────────────────────────────────────────
+export const apiCompleteBooking = async (id) => {
+  const res = await api.patch(`/admin/bookings/${id}/complete`);
+  return res.data;
+};
 
-export const apiFetchAdminBookings = (params) =>
-  request(() => api.get('/admin/bookings', { params }));
+export const apiFetchAdminCourts = async () => {
+  const res = await api.get("/admin/courts");
+  return res.data.courts;
+};
 
-export const apiApproveBooking = (id, payload) =>
-  request(() => api.patch(`/admin/bookings/${id}/approve`, payload));
+export const apiCreateCourt = async (data) => {
+  const res = await api.post("/admin/courts", data);
+  return res.data;
+};
 
-export const apiRejectBooking = (id) =>
-  request(() => api.patch(`/admin/bookings/${id}/reject`));
+export const apiUpdateCourt = async (id, data) => {
+  const res = await api.patch(`/admin/courts/${id}`, data);
+  return res.data;
+};
 
-export const apiCompleteBooking = (id) =>
-  request(() => api.patch(`/admin/bookings/${id}/complete`));
+export const apiFetchAdminSlots = async (court_id) => {
+  const res = await api.get("/admin/slots", {
+    params: court_id ? { court_id } : {},
+  });
+  return res.data.slots;
+};
 
-// ─────────────────────────────────────────────
-// ADMIN COURTS
-// ─────────────────────────────────────────────
+export const apiCreateSlot = async (data) => {
+  const res = await api.post("/admin/slots", data);
+  return res.data;
+};
 
-export const apiFetchAdminCourts = () =>
-  request(() => api.get('/admin/courts')).then((d) => d.courts);
+export const apiDeleteSlot = async (id) => {
+  const res = await api.delete(`/admin/slots/${id}`);
+  return res.data;
+};
 
-export const apiCreateCourt = (data) =>
-  request(() => api.post('/admin/courts', data));
-
-export const apiUpdateCourt = (id, data) =>
-  request(() => api.patch(`/admin/courts/${id}`, data));
-
-// ─────────────────────────────────────────────
-// ADMIN SLOTS
-// ─────────────────────────────────────────────
-
-export const apiFetchAdminSlots = (court_id) =>
-  request(() =>
-    api.get('/admin/slots', {
-      params: court_id ? { court_id } : {},
-    })
-  ).then((d) => d.slots);
-
-export const apiCreateSlot = (data) =>
-  request(() => api.post('/admin/slots', data));
-
-export const apiDeleteSlot = (id) =>
-  request(() => api.delete(`/admin/slots/${id}`));
-
-// ─────────────────────────────────────────────
-// EXPORT
-// ─────────────────────────────────────────────
 export default api;
