@@ -86,7 +86,7 @@ export const login = async (req, res, next) => {
 };
 
 // ================= REGISTER =================
-import { validatePassword } from "../utils/validatePassword.js"; // adjust path if needed
+import { validatePassword } from "../utils/validatePassword.js"; 
 
 export const register = async (req, res, next) => {
   try {
