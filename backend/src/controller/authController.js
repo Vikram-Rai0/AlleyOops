@@ -52,22 +52,23 @@ export const login = async (req, res, next) => {
         );
 
         // Send token in HTTP-only cookie (SECURE)
-        res.cookie("token", token, {
+
+        res.cookie("admin_token", token, {
             httpOnly: true,
-            secure: false, // ❗ set false for localhost
-            sameSite: "lax", // ❗ better for dev
-            maxAge: 24 * 60 * 60 * 1000,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+            maxAge: 30 * 60 * 1000, // 30 min, not 24h
+            path: '/',
         });
 
+        // Return ONLY non-sensitive data
         return res.status(200).json({
             success: true,
-            message: "Login successful",
-            token: token,
-            admin: {
-                id: admin.id,
-                username: admin.username,
-            },
+            message: 'Login successful',
+            admin: { id: admin.id, username: admin.username },
+            // NO token field
         });
+
 
     } catch (error) {
         next(error);
