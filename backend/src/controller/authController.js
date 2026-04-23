@@ -86,65 +86,70 @@ export const login = async (req, res, next) => {
 };
 
 // ================= REGISTER =================
+import { validatePassword } from "../utils/validatePassword.js"; // adjust path if needed
+
 export const register = async (req, res, next) => {
-    try {
-        let { username, password } = req.body;
+  try {
+    const { username, password } = req.body;
 
-        // 1. Validation
-        if (!username || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Username and password are required",
-            });
-        }
-
-        if (password.length < 6) {
-            return res.status(400).json({
-                success: false,
-                message: "Password must be at least 6 characters",
-            });
-        }
-
-        // 2. Normalize username
-        const usernameTrimmed = username.trim().toLowerCase();
-
-        // 3. Check existing user (case-insensitive)
-        const [existing] = await pool.execute(
-            "SELECT id FROM admins WHERE LOWER(username) = LOWER(?) LIMIT 1",
-            [usernameTrimmed]
-        );
-
-        if (existing.length > 0) {
-            return res.status(409).json({
-                success: false,
-                message: "Username already exists",
-            });
-        }
-
-        // 4. Hash password
-        const salt = await bcrypt.genSalt(10);
-        const password_hash = await bcrypt.hash(password, salt);
-
-        // 5. Insert user
-        const [result] = await pool.execute(
-            "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
-            [usernameTrimmed, password_hash]
-        );
-
-        return res.status(201).json({
-            success: true,
-            message: "User registered successfully",
-            admin: {
-                id: result.insertId,
-                username: usernameTrimmed,
-            },
-        });
-
-    } catch (error) {
-        next(error);
+    // Basic validation
+    if (!username || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Username and password are required",
+      });
     }
-};
 
+    // Normalize username
+    const usernameNormalized = username.trim().toLowerCase();
+
+    // Password validation (FIXED PART)
+    const passwordErrors = validatePassword(password);
+
+    if (passwordErrors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Password must contain:\n- " + passwordErrors.join("\n- "),
+      });
+    }
+
+    // Check existing user
+    const [existing] = await pool.execute(
+      "SELECT id FROM admins WHERE username = ? LIMIT 1",
+      [usernameNormalized]
+    );
+
+    if (existing.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Username already exists",
+      });
+    }
+
+    // Hash password
+    const salt = await bcrypt.genSalt(12);
+    const password_hash = await bcrypt.hash(password, salt);
+
+    // Insert user
+    const [result] = await pool.execute(
+      "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+      [usernameNormalized, password_hash]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "User registered successfully",
+      admin: {
+        id: result.insertId,
+        username: usernameNormalized,
+      },
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
 // ================= LOGOUT =================
 export const logout = (req, res) => {
     res.clearCookie("admin_token", {
