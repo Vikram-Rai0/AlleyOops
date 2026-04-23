@@ -5,9 +5,15 @@ import { register, login } from '../controller/authController.js';
 import { approveBooking, completeBooking, getAllBookings, rejectBooking } from '../controller/bookingController.js';
 const router = express.Router();
 
-router.post("/register", register);
-router.post("/login", login);
 
+//One-time setup flag in env
+router.post('/register', (req, res, next) => {
+    if (process.env.ALLOW_REGISTRATION !== 'true') {
+        return res.status(403).json({ message: 'Registration is disabled.' });
+    }
+    next();
+}, register);
+router.post("/login", login);
 // Courts (token required)
 router.post('/courts', verifyToken, createCourt)
 router.get('/courts', verifyToken, getCourts);
@@ -23,13 +29,26 @@ router.patch('/bookings/:id/approve', verifyToken, approveBooking)
 router.patch('/bookings/:id/reject', verifyToken, rejectBooking)
 router.patch('/bookings/:id/complete', verifyToken, completeBooking)
 
-router.get('/me', verifyToken, (req, res) => {
-    res.json({
-        admin: {
-            id: req.user.id,
-            username: req.user.username,
-        },
-    });
+router.get('/me', verifyToken, async (req, res, next) => {
+    try {
+        const [rows] = await pool.execute(
+            "SELECT id, username FROM admins WHERE id = ?",
+            [req.user.id]
+        );
+
+        const admin = rows[0];
+
+        if (!admin) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        res.json({ admin });
+
+    } catch (err) {
+        next(err);
+    }
 });
 
 
