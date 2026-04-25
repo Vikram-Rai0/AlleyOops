@@ -1,98 +1,20 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "../config/database.js";
+import { validatePassword } from "../utils/validatePassword.js";
 
-// Valid dummy hash (for timing attack protection)
+// Constants
 const DUMMY_HASH =
-    "$2a$10$7EqJtq98hPqEX7fNZaFWoOeQe6Z9erjRzCQXDpUe1koRaSPoaqe7e"; // "password"
+  "$2a$10$7EqJtq98hPqEX7fNZaFWoOeQe6Z9erjRzCQXDpUe1koRaSPoaqe7e";
+
+const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,50}$/;
+const COOKIE_NAME = "admin_token";
 
 // ================= LOGIN =================
 export const login = async (req, res, next) => {
-    try {
-        let { username, password } = req.body;
-
-        // 1. Validation
-        if (!username || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Username and password are required",
-            });
-        }
-
-        // 2. Normalize username
-        const usernameTrimmed = username.trim().toLowerCase();
-
-        // 3. Fetch user (case-insensitive)
-        const [rows] = await pool.execute(
-            "SELECT id, username, password_hash FROM admins WHERE LOWER(username) = LOWER(?) LIMIT 1",
-            [usernameTrimmed]
-        );
-
-        const admin = rows[0];
-
-        // 4. Prevent timing attacks
-        let isPasswordValid = false;
-
-        if (admin) {
-            isPasswordValid = await bcrypt.compare(password, admin.password_hash);
-        } else {
-            await bcrypt.compare(password, DUMMY_HASH);
-        }
-
-        if (!admin || !isPasswordValid) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid username or password",
-            });
-        }
-
-        // 5. Ensure JWT secret exists
-        if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET is not configured");
-        }
-
-        // 6. Create token (minimal payload)
-        const token = jwt.sign(
-            { id: admin.id },
-            process.env.JWT_SECRET,
-            { expiresIn: "30m" }
-        );
-
-        // 7. Set secure cookie
-        // ✅ FIX — environment-driven, works correctly in both dev and prod
-        const isProd = process.env.NODE_ENV === "production";
-
-        res.cookie("admin_token", token, {
-            httpOnly: true,
-            secure: isProd,          // HTTPS only in production
-            sameSite: "strict",      // stronger protection (recommended)
-            path: "/",
-            maxAge: 30 * 60 * 1000,  // 30 min
-        });
-
-        // 8. Response
-        return res.status(200).json({
-            success: true,
-            message: "Login successful",
-            admin: {
-                id: admin.id,
-                username: admin.username,
-            },
-        });
-
-    } catch (error) {
-        next(error);
-    }
-};
-
-// ================= REGISTER =================
-import { validatePassword } from "../utils/validatePassword.js"; 
-
-export const register = async (req, res, next) => {
   try {
-    const { username, password } = req.body;
+    let { username, password } = req.body;
 
-    // Basic validation
     if (!username || !password) {
       return res.status(400).json({
         success: false,
@@ -100,10 +22,84 @@ export const register = async (req, res, next) => {
       });
     }
 
-    // Normalize username
     const usernameNormalized = username.trim().toLowerCase();
 
-    // Password validation (FIXED PART)
+    const [rows] = await pool.execute(
+      "SELECT id, username, password_hash FROM admins WHERE username = ? LIMIT 1",
+      [usernameNormalized]
+    );
+
+    const admin = rows[0];
+
+    const hashToCompare = admin ? admin.password_hash : DUMMY_HASH;
+    const isPasswordValid = await bcrypt.compare(password, hashToCompare);
+
+    if (!admin || !isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid username or password",
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is not configured");
+    }
+
+    const token = jwt.sign(
+      { id: admin.id },
+      process.env.JWT_SECRET,
+      { expiresIn: "30m" }
+    );
+
+    const isProd = process.env.NODE_ENV === "production";
+
+    res.cookie(COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: "strict",
+      path: "/",
+      maxAge: 30 * 60 * 1000,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Login successful",
+      admin: {
+        id: admin.id,
+        username: admin.username,
+      },
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ================= REGISTER =================
+export const register = async (req, res, next) => {
+  try {
+    let { username, password } = req.body;
+
+    // 1. Basic validation
+    if (!username || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Username and password are required",
+      });
+    }
+
+    // 2. Username validation FIRST
+    if (!USERNAME_RE.test(username)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Username may only contain letters, numbers, underscores, dots, and hyphens (3–50 characters).",
+      });
+    }
+
+    const usernameNormalized = username.trim().toLowerCase();
+
+    // 3. Password validation
     const passwordErrors = validatePassword(password);
 
     if (passwordErrors.length > 0) {
@@ -114,7 +110,7 @@ export const register = async (req, res, next) => {
       });
     }
 
-    // Check existing user
+    // 4. Check existing user
     const [existing] = await pool.execute(
       "SELECT id FROM admins WHERE username = ? LIMIT 1",
       [usernameNormalized]
@@ -127,11 +123,11 @@ export const register = async (req, res, next) => {
       });
     }
 
-    // Hash password
+    // 5. Hash password
     const salt = await bcrypt.genSalt(12);
     const password_hash = await bcrypt.hash(password, salt);
 
-    // Insert user
+    // 6. Insert user
     const [result] = await pool.execute(
       "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
       [usernameNormalized, password_hash]
@@ -150,17 +146,18 @@ export const register = async (req, res, next) => {
     next(error);
   }
 };
+
 // ================= LOGOUT =================
 export const logout = (req, res) => {
-    res.clearCookie("admin_token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-        path: "/",
-    });
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+    path: "/",
+  });
 
-    return res.status(200).json({
-        success: true,
-        message: "Logged out successfully",
-    });
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
 };
