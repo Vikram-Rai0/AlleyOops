@@ -2,6 +2,7 @@ import express from 'express';
 import { getCourts, createCourt, updateCourt, getAllSlots, createSlots, deleteSlot } from '../controller/courtController.js';
 import verifyToken from '../middleware/auth.js';
 import { register, login } from '../controller/authController.js';
+import pool from '../config/database.js';
 import { approveBooking, completeBooking, getAllBookings, rejectBooking } from '../controller/bookingController.js';
 const router = express.Router();
 

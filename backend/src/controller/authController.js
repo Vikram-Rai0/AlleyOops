@@ -3,9 +3,11 @@ import jwt from "jsonwebtoken";
 import pool from "../config/database.js";
 import { validatePassword } from "../utils/validatePassword.js";
 
+
+const SALT_ROUNDS = 12;
 // Constants
 const DUMMY_HASH =
-  "$2a$10$7EqJtq98hPqEX7fNZaFWoOeQe6Z9erjRzCQXDpUe1koRaSPoaqe7e";
+  "$2b$12$IvbdQR.luulSlUtjh0ufcuoJP7Rua.A2Ge23wn9fVaN4FDrPgga2";
 
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,50}$/;
 const COOKIE_NAME = "admin_token";
@@ -56,7 +58,7 @@ export const login = async (req, res, next) => {
     res.cookie(COOKIE_NAME, token, {
       httpOnly: true,
       secure: isProd,
-      sameSite: "strict",
+      sameSite: isProd ? "strict" : "lax", 
       path: "/",
       maxAge: 30 * 60 * 1000,
     });
@@ -124,8 +126,7 @@ export const register = async (req, res, next) => {
     }
 
     // 5. Hash password
-    const salt = await bcrypt.genSalt(12);
-    const password_hash = await bcrypt.hash(password, salt);
+    const password_hash = await bcrypt.hash(password, SALT_ROUNDS);
 
     // 6. Insert user
     const [result] = await pool.execute(

@@ -89,8 +89,10 @@ export const getAllBookings = async (req, res, next) => {
       params.push(status);
     }
 
-    // pagination
-    query += ` ORDER BY b.created_at DESC LIMIT ${safeLimit} OFFSET ${offset}`;
+    //Pagination
+    query += ` ORDER BY b.created_at DESC LIMIT ? OFFSET ?`;
+    params.push(safeLimit, offset);
+    const [bookings] = await pool.execute(query, params);
 
     const [bookings] = await pool.execute(query, params);
 
@@ -125,65 +127,57 @@ export const getAllBookings = async (req, res, next) => {
 
 export const approveBooking = async (req, res, next) => {
   const conn = await pool.getConnection();
-
   try {
     const { id } = req.params;
     const { court_id } = req.body;
 
-    if (!id || isNaN(id)) {
-      return res.status(400).json({ message: 'Invalid booking ID.' });
-    }
-
-    if (!court_id || isNaN(court_id)) {
-      return res.status(400).json({ message: 'Valid court_id required.' });
-    }
+    if (!id || isNaN(id)) return res.status(400).json({ message: 'Invalid booking ID.' });
+    if (!court_id || isNaN(court_id)) return res.status(400).json({ message: 'Valid court_id required.' });
 
     await conn.beginTransaction();
 
-    // Lock booking row
     const [[booking]] = await conn.execute(
-      "SELECT id , status, slot_id FROM bookings WHERE id=? FOR UPDATE", [id]
+      "SELECT id, status, slot_id FROM bookings WHERE id = ? FOR UPDATE", [id]
     );
-    // Check booking status first (avoid race condition)
-    if (booking.status !== "pending") {
+
+    if (!booking) {
       await conn.rollback();
-      return res.status(400).json({ message: "Booking already processed." });
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+    if (booking.status !== 'pending') {
+      await conn.rollback();
+      return res.status(400).json({ message: `Booking already ${booking.status}.` });
     }
 
-    // 2. Lock slot (IMPORTANT FIX FOR RACE CONDITION)
+    // Declare slot OUTSIDE the if-block
+    let slot = null;
     if (booking.slot_id) {
-      const [[slot]] = await conn.execute(
+      const [[foundSlot]] = await conn.execute(
         "SELECT id, status FROM time_slots WHERE id = ? FOR UPDATE",
         [booking.slot_id]
       );
+      slot = foundSlot;
     }
 
-    if (!slot) {
-      await conn.rollback();
-      return res.status(404).json({ message: "Slot not found." });
+    // Only check slot if the booking has one assigned
+    if (booking.slot_id) {
+      if (!slot) {
+        await conn.rollback();
+        return res.status(404).json({ message: 'Assigned slot not found.' });
+      }
+      if (slot.status !== 'available') {
+        await conn.rollback();
+        return res.status(400).json({ message: 'Slot is already booked.' });
+      }
+      await conn.execute("UPDATE time_slots SET status = 'booked' WHERE id = ?", [booking.slot_id]);
     }
-
-    if (slot.status !== "available") {
-      await conn.rollback();
-      return res.status(400).json({ message: "Slot already booked." });
-    }
-
-    await conn.execute(
-      "UPDATE time_slots SET status = 'booked' WHERE id = ?",
-      [booking.slot_id]
-    );
 
     await conn.execute(
       "UPDATE bookings SET status = 'confirmed', court_id = ? WHERE id = ?",
       [court_id, id]
     );
-
     await conn.commit();
-
-    return res.json({
-      success: true,
-      message: "Booking confirmed successfully.",
-    });
+    return res.json({ success: true, message: 'Booking confirmed.' });
 
   } catch (error) {
     await conn.rollback();
@@ -219,7 +213,8 @@ export const completeBooking = async (req, res, next) => {
     const { id } = req.params;
 
     const [result] = await pool.execute(
-      "UPDATE bookings SET status = 'confirmed' WHERE id = ? AND status = 'confirmed'",
+      
+      "UPDATE bookings SET status = 'completed' WHERE id = ? AND status = 'confirmed'"
       [id]
     );
 

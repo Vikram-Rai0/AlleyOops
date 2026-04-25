@@ -36,9 +36,10 @@ export const getCourts = async (req, res, next) => {
         }
 
         // interpolate LIMIT and OFFSET directly
-        query += ` ORDER BY court_name ASC LIMIT ${limit} OFFSET ${offset}`;
-
+        query += ` ORDER BY court_name ASC LIMIT ? OFFSET ?`;
+        params.push(limit, offset);
         const [courts] = await pool.execute(query, params);
+
 
         return res.status(200).json({
             success: true,
@@ -60,10 +61,9 @@ export const getCourts = async (req, res, next) => {
 
 export const getSlots = async (req, res, next) => {
     try {
-        const { court_id, date, limit = 20 } = req.query;
 
-        limit = parseInt(limit);
-        if (limit > 50) limit = 50;
+        let { court_id, date } = req.query;
+        let limit = Math.min(parseInt(req.query.limit) || 20, 50);
 
         let query = `SELECT ts.id, ts.date, ts.start_time, ts.end_time, ts.status, c.court_name, c.sport_type, c.hourly_rate 
         FROM time_slots ts
