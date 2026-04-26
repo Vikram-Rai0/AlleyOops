@@ -42,7 +42,7 @@ api.interceptors.request.use((config) => {
 ───────────────────────────────────────────── */
 api.interceptors.response.use(
   (res) => res,
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 /* ─────────────────────────────────────────────

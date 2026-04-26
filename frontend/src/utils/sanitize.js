@@ -29,9 +29,7 @@ export function sanitizeObject(obj) {
   return Object.fromEntries(
     Object.entries(obj).map(([key, value]) => [
       key,
-      typeof value === "string"
-        ? sanitizeText(value)
-        : sanitizeObject(value),
-    ])
+      typeof value === "string" ? sanitizeText(value) : sanitizeObject(value),
+    ]),
   );
 }
