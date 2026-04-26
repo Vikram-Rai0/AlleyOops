@@ -1,73 +1,261 @@
-@import "tailwindcss";
+/* ─── FONTS ─────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap');
 
-/* ✅ Global Reset */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── DESIGN TOKENS ─────────────────────────────────────── */
+:root {
+  --red: #C0392B;
+  --red-d: #9B2F23;
+  --red-l: #E84040;
+  --green: #1A5C3A;
+  --green-l: #22773F;
+  --black: #0D0D0D;
+  --dark: #161616;
+  --grey: #6B7280;
+  --grey-l: #9CA3AF;
+  --grey-ll: #E5E7EB;
+  --cream: #FAF9F6;
+  --gold: #D4A843;
+  --shadow-red: 0 8px 32px rgba(192,57,43,.35);
+  --shadow-md: 0 4px 20px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.06);
+  --shadow-lg: 0 20px 60px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08);
+}
+
+/* ─── BASE ───────────────────────────────────────────────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
 }
 
 body {
-  margin: 0;
-  font-family:
-    "DM Sans",
-    system-ui,
-    -apple-system,
-    sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: #ffffff;
+  color: #0D0D0D;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* ✅ Component Layer */
-@layer components {
-  /* 🔹 Base badge (reusable) */
-  .badge {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full;
-  }
+/* ─── SCROLLBAR ──────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--cream); }
+::-webkit-scrollbar-thumb { background: var(--red); border-radius: 2px; }
 
-  /* 🔹 Variants */
-  .badge {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full;
-  }
-
-  .badge-pending {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-yellow-100 text-yellow-800;
-  }
-  .badge-confirmed {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-green-100 text-green-800;
-  }
-  .badge-rejected {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700;
-  }
-  .badge-completed {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800;
-  }
-  .badge-available {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-green-100 text-green-700;
-  }
-  .badge-booked {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500;
-  }
-  .badge-active {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-green-100 text-green-800;
-  }
-  .badge-inactive {
-    @apply inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700;
-  }
-  /* 🔹 Form Input */
-  .form-input {
-    @apply w-full border border-slate-300 rounded-lg px-4 py-2.5 text-sm
-           focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-           transition-all placeholder:text-slate-400 bg-white;
-  }
-
-  .form-input-error {
-    @apply border-red-400 focus:ring-red-400;
-  }
-
-  /* 🔹 Card */
-  .admin-card {
-    @apply bg-white rounded-2xl shadow-sm border border-slate-100 p-6;
-  }
+/* ─── TYPOGRAPHY UTILITIES ───────────────────────────────── */
+.font-display {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
+
+.font-syne {
+  font-family: 'Syne', sans-serif;
+}
+
+/* ─── SECTION LABEL ──────────────────────────────────────── */
+.section-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after {
+  content: '';
+  flex: 0 0 24px;
+  height: 1px;
+  background: var(--red);
+}
+
+/* ─── HERO GRID TEXTURE ──────────────────────────────────── */
+.hero-grid-texture {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size: 80px 80px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, rgba(0,0,0,.5) 30%, rgba(0,0,0,.5) 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, rgba(0,0,0,.5) 30%, rgba(0,0,0,.5) 70%, transparent);
+}
+
+/* ─── ANIMATIONS ─────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes floatBadge {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(34,197,94,.2); }
+  50%      { box-shadow: 0 0 0 8px rgba(34,197,94,.1); }
+}
+@keyframes timerPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.6; }
+}
+
+.animate-up         { animation: fadeUp .6s cubic-bezier(.4,0,.2,1) both; }
+.animate-up.delay-1 { animation-delay: .1s; }
+.animate-up.delay-2 { animation-delay: .2s; }
+.animate-up.delay-3 { animation-delay: .3s; }
+.animate-up.delay-4 { animation-delay: .4s; }
+
+/* ─── HERO BADGE FLOAT ───────────────────────────────────── */
+.hero-badge-float {
+  animation: floatBadge 4s ease-in-out infinite;
+}
+.hero-live-dot {
+  animation: pulse-green 2s infinite;
+}
+
+/* ─── STEP CARD HOVER ────────────────────────────────────── */
+.step-card {
+  background: white;
+  transition: all .25s cubic-bezier(.4,0,.2,1);
+}
+.step-card:hover {
+  background: #0D0D0D;
+}
+.step-card:hover .step-num-text {
+  color: var(--red);
+  border-color: rgba(192,57,43,.3);
+}
+.step-card:hover .step-title-text { color: white; }
+.step-card:hover .step-desc-text  { color: rgba(255,255,255,.55); }
+
+/* ─── SPORT CARD ─────────────────────────────────────────── */
+.sport-card {
+  transition: all .25s cubic-bezier(.4,0,.2,1);
+}
+.sport-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 60px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08);
+  border-color: transparent;
+}
+
+/* ─── SLOT GRID ──────────────────────────────────────────── */
+.slot-item {
+  transition: all .2s ease;
+  cursor: pointer;
+}
+.slot-item:hover:not(.slot-booked) {
+  background: rgba(34,197,94,.1);
+  border-color: rgba(34,197,94,.3);
+}
+.slot-item.slot-selected {
+  background: rgba(34,197,94,.15);
+  border-color: rgba(34,197,94,.5);
+  box-shadow: 0 0 0 1px rgba(34,197,94,.3);
+}
+
+/* ─── FORM INPUTS ────────────────────────────────────────── */
+.sz-input {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1.5px solid #E5E7EB;
+  background: #FAF9F6;
+  font-size: 15px;
+  color: #0D0D0D;
+  font-family: 'DM Sans', sans-serif;
+  transition: all .25s ease;
+  outline: none;
+  -webkit-appearance: none;
+}
+.sz-input:focus {
+  border-color: #0D0D0D;
+  background: white;
+  box-shadow: 0 0 0 4px rgba(0,0,0,.04);
+}
+.sz-input.sz-input-error {
+  border-color: var(--red);
+  background: rgba(192,57,43,.03);
+}
+.sz-input.sz-input-error:focus {
+  box-shadow: 0 0 0 4px rgba(192,57,43,.08);
+}
+
+/* Admin dark input */
+.sz-admin-input {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.1);
+  background: rgba(255,255,255,.05);
+  font-size: 15px;
+  color: white;
+  font-family: 'DM Sans', sans-serif;
+  transition: all .25s ease;
+  outline: none;
+}
+.sz-admin-input::placeholder { color: rgba(255,255,255,.2); }
+.sz-admin-input:focus {
+  border-color: rgba(255,255,255,.25);
+  background: rgba(255,255,255,.08);
+  box-shadow: 0 0 0 4px rgba(255,255,255,.04);
+}
+
+/* ─── ADMIN NAV ITEM ─────────────────────────────────────── */
+.admin-nav-item {
+  transition: all .2s ease;
+}
+.admin-nav-item:hover:not(.admin-nav-active) {
+  background: rgba(255,255,255,.06);
+  color: rgba(255,255,255,.85);
+}
+
+/* ─── TIME SLOT BUTTONS ──────────────────────────────────── */
+.time-btn {
+  transition: all .2s ease;
+}
+.time-btn:hover:not(.time-btn-unavail) {
+  background: #0D0D0D;
+  border-color: #0D0D0D;
+  color: white;
+}
+
+/* Remove number input arrows */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] { -moz-appearance: textfield; }
+
+/* ─── BREAKDOWN BARS ─────────────────────────────────────── */
+.breakdown-fill {
+  transition: width .8s cubic-bezier(.4,0,.2,1);
+}
+
+/* ─── CHART BARS ─────────────────────────────────────────── */
+.chart-bar {
+  transition: all .3s ease;
+  transform-origin: bottom;
+}
+.chart-bar:hover {
+  background: var(--red) !important;
+  transform: scaleY(1.05);
+}
+
+/* ─── TABLE ROWS ─────────────────────────────────────────── */
+.table-row-hover {
+  transition: background .15s ease;
+}
+.table-row-hover:hover { background: #FAF9F6; }
