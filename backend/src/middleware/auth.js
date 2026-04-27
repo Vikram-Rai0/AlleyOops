@@ -1,54 +1,28 @@
-import jwt from "jsonwebtoken";
+  // src/middleware/auth.js
+  import jwt from "jsonwebtoken";
+  import { unauthorized, forbidden, serverError } from "../utils/response.js";
 
-const COOKIE_NAME = "admin_token";
+  const COOKIE_NAME = "admin_token";
 
-const verifyToken = (req, res, next) => {
-  try {
-    // 1. Get token from cookie
-    const token = req.cookies?.[COOKIE_NAME];
+  const verifyToken = (req, res, next) => {
+    try {
+      const token = req.cookies?.[COOKIE_NAME];
+      if (!token) return unauthorized(res, "Access denied. No token provided.");
 
-    if (!token) {
-      return res.status(401).json({
-        message: "Access denied. No token provided.",
-      });
+      if (!process.env.JWT_SECRET) {
+        return serverError(res, "Server configuration error.");
+      }
+
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = { id: decoded.id }; // only trust what we signed
+      next();
+    } catch (err) {
+      if (err.name === "TokenExpiredError")
+        return unauthorized(res, "Session expired. Please login again.");
+      if (err.name === "JsonWebTokenError")
+        return forbidden(res, "Invalid token.");
+      return serverError(res, "Authentication error.");
     }
+  };
 
-    // 2. Ensure secret exists
-    if (!process.env.JWT_SECRET) {
-      console.error("JWT_SECRET missing");
-      return res.status(500).json({
-        message: "Server configuration error",
-      });
-    }
-
-    // 3. Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // 4. Attach ONLY trusted fields
-    req.user = {
-      id: decoded.id,
-    };
-
-    next();
-
-  } catch (error) {
-    // 5. Better error handling
-    if (error.name === "TokenExpiredError") {
-      return res.status(401).json({
-        message: "Session expired. Please login again.",
-      });
-    }
-
-    if (error.name === "JsonWebTokenError") {
-      return res.status(403).json({
-        message: "Invalid token.",
-      });
-    }
-
-    return res.status(500).json({
-      message: "Authentication error",
-    });
-  }
-};
-
-export default verifyToken;
+  export default verifyToken;
