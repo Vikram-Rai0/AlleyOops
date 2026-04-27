@@ -2,42 +2,54 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import morgan from "morgan";
 import dotenv from "dotenv";
-import rateLimit from 'express-rate-limit';
+import path from "path";
+import { fileURLToPath } from "url";
+import fs from "fs";
 
 import publicRoutes from "./src/routes/publicRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
-import errorHandler from "./src/middleware/errorHandeler.js";
+import errorHandler from "./src/middleware/errorHandler.js";
+import { apiLimiter } from "./src/middleware/rateLimiter.js";
 import pool from "./src/config/database.js";
+import logger from "./src/utils/logger.js";
 
-// Load env variables
 dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-/* SECURITY MIDDLEWARE ================= */
+// ✅ Trust proxy (important in production)
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 
-// Helmet
+// ✅ Ensure logs directory
+const logsDir = path.join(__dirname, "logs");
+if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true });
+
+// ── Security ─────────────────────────
 app.use(
   helmet({
-    contentSecurityPolicy: process.env.NODE_ENV === "production"
-      ? {
-        directives: {
-          defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
-          styleSrc: ["'self'", "'unsafe-inline'"],
-          imgSrc: ["'self'", "data:", "https:"],
-          connectSrc: ["'self'", process.env.FRONTEND_URL].filter(Boolean),
-          frameSrc: ["'none'"],
-          objectSrc: ["'none'"],
-        },
-      }
-      : false, // disable CSP in dev to avoid issues
+    contentSecurityPolicy:
+      process.env.NODE_ENV === "production"
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'"],
+              styleSrc: ["'self'", "'unsafe-inline'"],
+              imgSrc: ["'self'", "data:", "https:"],
+              connectSrc: ["'self'", process.env.FRONTEND_URL].filter(Boolean),
+              frameSrc: ["'none'"],
+              objectSrc: ["'none'"],
+            },
+          }
+        : false,
   })
 );
 
-// CORS
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
@@ -45,60 +57,87 @@ app.use(
   })
 );
 
-// Parsers
-
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+// ── Parsing ─────────────────────────
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 app.use(cookieParser());
 
+// ── Logging ─────────────────────────
+if (process.env.NODE_ENV !== "test") {
+  app.use(
+    morgan("combined", {
+      stream: { write: (msg) => logger.info(msg.trim()) },
+      skip: (req) => req.path === "/health",
+    })
+  );
+}
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  message: {
-    success: false,
-    message: 'Too many attempts. Try again in 15 minutes.',
-  },
+// ── Rate limit ──────────────────────
+app.use("/api", apiLimiter);
+
+// ── Health check ────────────────────
+app.get("/health", async (_req, res) => {
+  try {
+    await pool.execute("SELECT 1");
+    res.json({
+      success: true,
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+    });
+  } catch {
+    res.status(503).json({ success: false, status: "unhealthy" });
+  }
 });
 
-
-
-//ROUTES 
+// ── Routes ──────────────────────────
 app.use("/api", publicRoutes);
 app.use("/api/admin", adminRoutes);
 
-//ERROR HANDLER 
-app.use(errorHandler);
-
-// START SERVER 
-const server = app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// ── 404 ─────────────────────────────
+app.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Route not found.",
+  });
 });
 
-//GRACEFUL SHUTDOWN 
-const shutdown = async (signal) => {
-  console.log(`${signal} received — shutting down gracefully`);
+// ── Error handler ───────────────────
+app.use(errorHandler);
 
-  server.close(async () => {
-    try {
-      await pool.end();
-      console.log("DB pool closed.");
-      process.exit(0);
-    } catch (err) {
-      console.error("Error closing DB pool:", err);
-      process.exit(1);
-    }
+// ── Start server ────────────────────
+const start = async () => {
+  const server = app.listen(PORT, () => {
+    logger.info(`🚀 Server running on http://localhost:${PORT}`);
   });
 
-  // fallback force shutdown
-  setTimeout(() => {
-    console.error("Force shutdown after timeout");
-    process.exit(1);
-  }, 10000);
+  // Graceful shutdown
+  const shutdown = async (signal) => {
+    logger.info(`${signal} received. Shutting down...`);
+
+    server.close(async () => {
+      try {
+        await pool.end();
+        logger.info("DB pool closed.");
+        process.exit(0);
+      } catch (err) {
+        logger.error(err.message);
+        process.exit(1);
+      }
+    });
+
+    setTimeout(() => {
+      logger.error("Forced shutdown.");
+      process.exit(1);
+    }, 10000).unref();
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+
+  process.on("unhandledRejection", (err) => {
+    logger.error(`Unhandled Rejection: ${err}`);
+  });
 };
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+start();
