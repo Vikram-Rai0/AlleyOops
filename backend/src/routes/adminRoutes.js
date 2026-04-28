@@ -1,60 +1,63 @@
-import express from 'express';
-import { getCourts, createCourt, updateCourt, getAllSlots, createSlots, deleteSlot } from '../controller/courtController.js';
-import verifyToken from '../middleware/auth.js';
-import { register, login } from '../controller/authController.js';
-import pool from '../config/database.js';
-import { approveBooking, completeBooking, getAllBookings, rejectBooking } from '../controller/bookingController.js';
+// src/routes/adminRoutes.js
+import express from "express";
+import verifyToken from "../middleware/auth.js";
+import { authLimiter } from "../middleware/rateLimiter.js";
+import { validate, registerSchema, loginSchema, createCourtSchema, updateCourtSchema, createSlotSchema, approveBookingSchema } from "../validators/index.js";
+
+import { login, register, logout, me } from "../controllers/authController.js";
+import { getDashboard }                from "../controllers/dashboardController.js";
+import { getAllBookings, getBooking, approveBooking, rejectBooking, completeBooking } from "../controllers/bookingController.js";
+import { getAllCourts, createCourt, updateCourt, toggleCourtStatus } from "../controllers/courtController.js";
+import { getAllSlots, createSlot, deleteSlot } from "../controllers/slotController.js";
+
 const router = express.Router();
 
-
-//One-time setup flag in env
-router.post('/register', (req, res, next) => {
-    if (process.env.ALLOW_REGISTRATION !== 'true') {
-        return res.status(403).json({ message: 'Registration is disabled.' });
-    }
+// ── Auth (public admin endpoints) ─────────────────────────────────────────────
+router.post(
+  "/register",
+  (req, res, next) => {
+    if (process.env.ALLOW_REGISTRATION !== "true")
+      return res.status(403).json({
+        success: false,
+        message: "Registration is disabled. Set ALLOW_REGISTRATION=true to enable.",
+        data: null,
+        error: "REGISTRATION_DISABLED",
+      });
     next();
-}, register);
-router.post("/login", login);
-// Courts (token required)
-router.post('/courts', verifyToken, createCourt)
-router.get('/courts', verifyToken, getCourts);
-router.patch('/courts/:id', verifyToken, updateCourt);
+  },
+  authLimiter,
+  validate(registerSchema),
+  register
+);
 
-// time slots
-router.post('/slots', verifyToken, createSlots);
-router.get('/slots', verifyToken, getAllSlots);
-router.delete('/slots/:id', verifyToken, deleteSlot);
+router.post("/login",  authLimiter, validate(loginSchema), login);
+router.post("/logout", logout);
 
-router.get('/bookings', verifyToken, getAllBookings);
-router.patch('/bookings/:id/approve', verifyToken, approveBooking)
-router.patch('/bookings/:id/reject', verifyToken, rejectBooking)
-router.patch('/bookings/:id/complete', verifyToken, completeBooking)
+// ── All routes below require a valid JWT cookie ───────────────────────────────
+router.use(verifyToken);
 
-router.get('/me', verifyToken, async (req, res, next) => {
-    try {
-        const [rows] = await pool.execute(
-            "SELECT id, username FROM admins WHERE id = ?",
-            [req.user.id]
-        );
+// Dashboard
+router.get("/dashboard", getDashboard);
 
-        const admin = rows[0];
+// Current admin profile
+router.get("/me", me);
 
-        if (!admin) {
-            return res.status(404).json({
-                message: "User not found"
-            });
-        }
+// Courts
+router.get   ("/courts",                     getAllCourts);
+router.post  ("/courts",                     validate(createCourtSchema), createCourt);
+router.patch ("/courts/:id",                 validate(updateCourtSchema), updateCourt);
+router.patch ("/courts/:id/toggle-status",   toggleCourtStatus);
 
-        res.json({ admin });
+// Time Slots
+router.get   ("/slots",    getAllSlots);
+router.post  ("/slots",    validate(createSlotSchema), createSlot);
+router.delete("/slots/:id",deleteSlot);
 
-    } catch (err) {
-        next(err);
-    }
-});
-
-
-
-
-
+// Bookings
+router.get   ("/bookings",                   getAllBookings);
+router.get   ("/bookings/:id",               getBooking);
+router.patch ("/bookings/:id/approve",       validate(approveBookingSchema), approveBooking);
+router.patch ("/bookings/:id/reject",        rejectBooking);
+router.patch ("/bookings/:id/complete",      completeBooking);
 
 export default router;
