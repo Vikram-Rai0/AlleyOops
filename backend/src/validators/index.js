@@ -2,8 +2,8 @@
 import Joi from "joi";
 
 // ── Reusable atoms ────────────────────────────────────────────────────────────
-const id = Joi.number().integer().positive();
-const sport = Joi.string().valid("basketball", "pickleball");
+const id     = Joi.number().integer().positive();
+const sport  = Joi.string().valid("basketball", "pickleball");
 const status = (values) => Joi.string().valid(...values);
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
@@ -15,6 +15,8 @@ export const registerSchema = Joi.object({
       "string.pattern.base":
         "Username may only contain letters, numbers, underscores, dots and hyphens (3–50 chars).",
     }),
+  // FIX 7: Policy matches authService.createAdmin — both now require min 12
+  // chars plus uppercase, lowercase, digit, and special character.
   password: Joi.string()
     .min(12)
     .pattern(/[A-Z]/, "uppercase")
@@ -35,11 +37,14 @@ export const loginSchema = Joi.object({
 
 // ── Public booking ────────────────────────────────────────────────────────────
 export const createBookingSchema = Joi.object({
+  // FIX 8: Original regex /^[a-zA-Z\s]{2,80}$/ rejected legitimate names
+  // containing hyphens (Mary-Jane) or apostrophes (O'Brien). Updated to
+  // allow those characters while still blocking most injection payloads.
   name: Joi.string()
-    .pattern(/^[a-zA-Z\s]{2,80}$/)
+    .pattern(/^[a-zA-Z\s'\-]{2,80}$/)
     .required()
     .messages({
-      "string.pattern.base": "Name must be 2–80 letters only.",
+      "string.pattern.base": "Name must be 2–80 letters, spaces, hyphens, or apostrophes.",
     }),
   phone: Joi.string()
     .pattern(/^\+?[\d\s\-]{7,20}$/)
@@ -116,6 +121,6 @@ export const validate = (schema) => (req, res, next) => {
     });
   }
 
-  req.body = value; // replace with sanitised value
+  req.body = value;
   next();
 };
