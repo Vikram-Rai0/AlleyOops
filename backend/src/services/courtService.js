@@ -2,159 +2,123 @@
 import pool from "../config/database.js";
 import { paginate } from "../utils/pagination.js";
 
-const ALLOWED_SPORTS = ["basketball", "pickleball"];
+const SPORTS        = ["basketball", "pickleball"];
+const VALID_STATUSES = ["active", "inactive"];
 
-// ── Public: list active courts ────────────────────────────────────────────────
+const error = (msg, code = 400) => {
+  const e = new Error(msg);
+  e.statusCode   = code;
+  e.isOperational = true;
+  return e;
+};
 
+const validateSport = (sport) => {
+  if (sport && !SPORTS.includes(sport)) throw error("Invalid sport type.");
+};
+
+const toInt = (v, def) => {
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) && n > 0 ? n : def;
+};
+
+const safeId = (id) => {
+  const n = toInt(id, null);
+  if (!n) throw error("Invalid ID.", 400);
+  return n;
+};
+
+// ── Public: active courts only ────────────────────────────────
 export const getActiveCourts = async ({ sport_type, page, limit }) => {
-  const conditions = ["status = 'active'"];
-  const params = [];
+  validateSport(sport_type);
+  const cond   = ["status = ?"];
+  const params = ["active"];
+  if (sport_type) { cond.push("sport_type = ?"); params.push(sport_type); }
+  const where = `WHERE ${cond.join(" AND ")}`;
 
-  if (sport_type) {
-    if (!ALLOWED_SPORTS.includes(sport_type)) {
-      const err = new Error("Invalid sport type.");
-      err.statusCode = 400;
-      err.isOperational = true;
-      throw err;
-    }
-    conditions.push("sport_type = ?");
-    params.push(sport_type);
-  }
-
-  const where = `WHERE ${conditions.join(" AND ")}`;
-
-  const [[{ total }]] = await pool.execute(
-    `SELECT COUNT(*) AS total FROM courts ${where}`,
-    params,
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM courts ${where}`, params,
   );
-
-  const { safeLimit, offset, meta } = paginate(page, limit, total);
-
-  const [courts] = await pool.execute(
+  const { safeLimit, offset, meta } = paginate(toInt(page, 1), toInt(limit, 10), Number(total));
+  const [courts] = await pool.query(
     `SELECT id, court_name, sport_type, hourly_rate, status
      FROM courts ${where}
      ORDER BY court_name ASC
-     LIMIT ? OFFSET ?`,
-    [...params, safeLimit, offset],
-  );
-
-  return { courts, pagination: meta };
-};
-
-// ── Admin: list all courts ────────────────────────────────────────────────────
-
-export const getAllCourts = async ({ sport_type, status, page, limit }) => {
-  const conditions = [];
-  const params = [];
-
-  if (sport_type) {
-    if (!ALLOWED_SPORTS.includes(sport_type)) {
-      const err = new Error("Invalid sport type.");
-      err.statusCode = 400;
-      err.isOperational = true;
-      throw err;
-    }
-    conditions.push("sport_type = ?");
-    params.push(sport_type);
-  }
-
-  if (status && ["active", "inactive"].includes(status)) {
-    conditions.push("status = ?");
-    params.push(status);
-  }
-
-  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-
-  const [[{ total }]] = await pool.execute(
-    `SELECT COUNT(*) AS total FROM courts ${where}`,
+     LIMIT ${safeLimit} OFFSET ${offset}`,
     params,
   );
-
-  const { safeLimit, offset, meta } = paginate(page, limit, total);
-
-  const [courts] = await pool.execute(
-    `SELECT id, court_name, sport_type, hourly_rate, status, created_at
-     FROM courts ${where}
-     ORDER BY sport_type ASC, court_name ASC
-     LIMIT ? OFFSET ?`,
-    [...params, safeLimit, offset],
-  );
-
   return { courts, pagination: meta };
 };
 
-// ── Admin: create ─────────────────────────────────────────────────────────────
+// ── Admin: all courts ─────────────────────────────────────────
+export const getAllCourts = async ({ sport_type, status, page, limit }) => {
+  validateSport(sport_type);
+  const cond   = [];
+  const params = [];
 
-export const createCourt = async ({ sport_type, court_name, hourly_rate }) => {
-  if (!ALLOWED_SPORTS.includes(sport_type)) {
-    const err = new Error("Invalid sport type.");
-    err.statusCode = 400;
-    err.isOperational = true;
-    throw err;
+  if (sport_type) { cond.push("sport_type = ?"); params.push(sport_type); }
+  if (status) {
+    if (!VALID_STATUSES.includes(status)) throw error("Invalid status.");
+    cond.push("status = ?"); params.push(status);
   }
-  const [result] = await pool.execute(
-    "INSERT INTO courts (sport_type, court_name, hourly_rate) VALUES (?, ?, ?)",
-    [sport_type, court_name.trim(), Number(hourly_rate)],
+
+  const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "";
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM courts ${where}`, params,
   );
-  return {
-    id: result.insertId,
-    sport_type,
-    court_name: court_name.trim(),
-    hourly_rate: Number(hourly_rate),
-    status: "active",
-  };
+  const { safeLimit, offset, meta } = paginate(toInt(page, 1), toInt(limit, 10), Number(total));
+  const [courts] = await pool.query(
+    `SELECT id, court_name, sport_type, hourly_rate, status, created_at
+     FROM courts ${where}
+     ORDER BY sport_type, court_name
+     LIMIT ${safeLimit} OFFSET ${offset}`,
+    params,
+  );
+  return { courts, pagination: meta };
 };
 
-// ── Admin: update (partial) ───────────────────────────────────────────────────
+// REMOVED: createCourt
+// Rationale: This is a single-court system. The court record exists in the database
+// and is seeded at deployment time. Adding a creation endpoint would allow admins
+// to accidentally fragment the single-court model. Update and toggle are sufficient.
 
-export const updateCourt = async (id, fields) => {
-  // Verify court exists
-  const [[existing]] = await pool.execute(
-    "SELECT id FROM courts WHERE id = ?",
-    [id],
-  );
-  if (!existing) {
-    const err = new Error("Court not found.");
-    err.statusCode = 404;
-    err.isOperational = true;
-    throw err;
-  }
+// ── Admin: update court ───────────────────────────────────────
+export const updateCourt = async (rawId, fields) => {
+  const id = safeId(rawId);
+  const [[court]] = await pool.execute("SELECT id FROM courts WHERE id = ?", [id]);
+  if (!court) throw error("Court not found.", 404);
 
   const { court_name, hourly_rate, status } = fields;
+  if (status && !VALID_STATUSES.includes(status)) throw error("Invalid status.");
+  if (hourly_rate !== undefined) {
+    const rate = Number(hourly_rate);
+    if (!Number.isFinite(rate) || rate < 0) throw error("Invalid hourly rate.");
+  }
 
   await pool.execute(
-    `UPDATE courts
-     SET court_name  = COALESCE(?, court_name),
-         hourly_rate = COALESCE(?, hourly_rate),
-         status      = COALESCE(?, status)
+    `UPDATE courts SET
+       court_name  = COALESCE(?, court_name),
+       hourly_rate = COALESCE(?, hourly_rate),
+       status      = COALESCE(?, status)
      WHERE id = ?`,
     [court_name?.trim() ?? null, hourly_rate ?? null, status ?? null, id],
   );
 
-  // Return updated record
   const [[updated]] = await pool.execute(
-    "SELECT id, court_name, sport_type, hourly_rate, status FROM courts WHERE id = ?",
+    "SELECT id, court_name, sport_type, hourly_rate, status, created_at FROM courts WHERE id = ?",
     [id],
   );
   return updated;
 };
 
-// ── Admin: toggle status ──────────────────────────────────────────────────────
-export const toggleCourtStatus = async (id) => {
+// ── Admin: toggle court status ────────────────────────────────
+export const toggleCourtStatus = async (rawId) => {
+  const id = safeId(rawId);
   const [[court]] = await pool.execute(
-    "SELECT id, status FROM courts WHERE id = ?",
-    [id],
+    "SELECT id, status FROM courts WHERE id = ?", [id],
   );
-  if (!court) {
-    const err = new Error("Court not found.");
-    err.statusCode = 404;
-    err.isOperational = true;
-    throw err;
-  }
-  const newStatus = court.status === "active" ? "inactive" : "active";
-  await pool.execute("UPDATE courts SET status = ? WHERE id = ?", [
-    newStatus,
-    id,
-  ]);
-  return { id: Number(id), status: newStatus };
+  if (!court) throw error("Court not found.", 404);
+
+  const next = court.status === "active" ? "inactive" : "active";
+  await pool.execute("UPDATE courts SET status = ? WHERE id = ?", [next, id]);
+  return { id, status: next };
 };
