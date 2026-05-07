@@ -9,67 +9,57 @@ const LINKS = [
   { to: "/contact", label: "Contact", end: true },
 ];
 
+/* =========================================================
+   NAVBAR
+========================================================= */
 function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
 
-  // ✅ Close menu on route change
-  useEffect(() => {
-    setOpen(false);
-  }, [loc.pathname]);
+  useEffect(() => setOpen(false), [loc.pathname]);
 
-  // ✅ Scroll effect
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // ✅ Lock scroll when menu open
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
+    return () => (document.body.style.overflow = "");
   }, [open]);
 
   return (
     <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-black/70 backdrop-blur-xl border-b border-white/10"
-          : "bg-transparent border-b border-transparent"
-      }`}
-      role="navigation"
-      aria-label="Main navigation"
+      className={`fixed inset-x-0 top-0 z-50 transition-all ${scrolled
+          ? "glass border-b"
+          : "bg-transparent"
+        }`}
     >
-      <div className="max-w-[1200px] mx-auto px-6 h-[68px] flex items-center justify-between">
+      <div className="container-page h-[72px] flex items-center justify-between">
+
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 bg-[var(--red)] rounded-lg flex items-center justify-center text-white font-bold">
+        <Link to="/" className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-bold shadow-cta">
             SZ
           </div>
-          <span className="text-white text-lg font-semibold tracking-wide">
+          <span className="text-lg font-semibold text-foreground tracking-wide">
             SPORTZONE
           </span>
         </Link>
 
-        {/* Desktop */}
+        {/* Desktop Nav */}
         <div className="hidden md:flex items-center gap-2">
           {LINKS.map(({ to, label, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              aria-current={({ isActive }) =>
-                isActive ? "page" : undefined
-              }
               className={({ isActive }) =>
-                `px-3 py-2 rounded-lg text-sm transition ${
-                  isActive
-                    ? "bg-white/10 text-white"
-                    : "text-white/60 hover:text-white hover:bg-white/10"
+                `px-3 py-2 rounded-xl text-sm font-medium transition ${isActive
+                  ? "bg-surface-3 text-foreground"
+                  : "text-muted-foreground hover:text-foreground hover:bg-surface-2"
                 }`
               }
             >
@@ -79,104 +69,123 @@ function Navbar() {
         </div>
 
         {/* CTA */}
-        <Link
-          to="/book-court"
-          className="hidden md:inline-flex bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition"
-        >
+        <Link to="/book-court" className="hidden md:inline-flex btn-cta text-sm">
           Book Court
         </Link>
 
-        {/* Hamburger */}
+        {/* Mobile Toggle */}
         <button
-          className="md:hidden"
           onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
+          className="md:hidden text-foreground text-xl"
         >
           ☰
         </button>
       </div>
 
-      {/* ✅ Overlay */}
+      {/* Overlay */}
       {open && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
           onClick={() => setOpen(false)}
         />
       )}
 
-      {/* Mobile Menu */}
+      {/* Mobile Panel */}
       {open && (
-        <div className="relative z-50 md:hidden bg-black/95 px-4 pb-4 pt-3 flex flex-col gap-2 transition-all duration-300">
-          {LINKS.map(({ to, label, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `py-2 px-3 rounded text-sm ${
-                  isActive
-                    ? "bg-white/10 text-red-400"
-                    : "text-white/70"
-                }`
-              }
-            >
-              {label}
-            </NavLink>
-          ))}
+        <div className="fixed inset-x-0 top-[72px] z-50 px-4 md:hidden">
+          <div className="surface-elevated rounded-2xl p-4 space-y-2 animate-scale-in">
 
-          <Link
-            to="/book-court"
-            className="mt-2 bg-red-600 text-white text-center py-2 rounded-lg font-semibold"
-          >
-            Book Now
-          </Link>
+            {LINKS.map(({ to, label, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `block px-4 py-3 rounded-xl text-sm ${isActive
+                    ? "bg-surface-3 text-foreground"
+                    : "text-muted-foreground"
+                  }`
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
+
+            <Link to="/book-court" className="btn-cta w-full mt-2 text-center">
+              Book Now
+            </Link>
+          </div>
         </div>
       )}
     </nav>
   );
 }
 
+/* =========================================================
+   FOOTER
+========================================================= */
 function Footer() {
   return (
-    <footer className="bg-black text-white/60 py-16 px-6">
-      <div className="max-w-[1200px] mx-auto grid md:grid-cols-3 gap-10">
+    <footer className="bg-gradient-dark text-muted-foreground">
+      <div className="container-page py-16 grid md:grid-cols-3 gap-12">
+
+        {/* Brand */}
         <div>
-          <h2 className="text-white text-xl font-bold mb-2">SPORTZONE</h2>
-          <p className="text-sm">
-            Nepal's sports facility for basketball, pickleball & taekwondo.
+          <h2 className="text-xl font-semibold text-white mb-3">
+            SPORTZONE
+          </h2>
+          <p className="text-sm leading-relaxed">
+            Nepal’s modern sports facility for basketball, pickleball & taekwondo.
           </p>
         </div>
 
+        {/* Links */}
         <div>
-          <h3 className="text-white mb-3">Links</h3>
-          {LINKS.map(({ to, label }) => (
-            <Link key={to} to={to} className="block text-sm mb-1 hover:text-white">
-              {label}
-            </Link>
-          ))}
+          <p className="label-eyebrow mb-3">Navigation</p>
+          <div className="space-y-2">
+            {LINKS.map(({ to, label }) => (
+              <Link
+                key={to}
+                to={to}
+                className="block text-sm hover:text-white transition"
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
         </div>
 
+        {/* Info */}
         <div>
-          <h3 className="text-white mb-3">Payment</h3>
+          <p className="label-eyebrow mb-3">Payment</p>
           <p className="text-sm">Cash on arrival</p>
         </div>
       </div>
 
-      <div className="text-center text-xs mt-10 border-t border-white/10 pt-4">
-        © {new Date().getFullYear()} SportZone Nepal
+      <div className="border-t border-white/10">
+        <div className="container-page py-5 text-xs text-center">
+          © {new Date().getFullYear()} SportZone Nepal
+        </div>
       </div>
     </footer>
   );
 }
 
+/* =========================================================
+   LAYOUT
+========================================================= */
 export default function PublicLayout({ children }) {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-background">
+
       <Navbar />
-      
-      {/* ✅ Prevent content hiding under navbar */}
-      <main className="flex-1 pt-[68px]">{children}</main>
-      
+
+      <main className="flex-1 pt-[72px]">
+        <div className="animate-fade-in">
+          {children}
+        </div>
+      </main>
+
       <Footer />
     </div>
   );
