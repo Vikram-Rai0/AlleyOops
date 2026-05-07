@@ -1,164 +1,688 @@
-import { Link } from "react-router-dom";
+// src/pages/HomePage.jsx
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { format, addDays } from "date-fns";
+import { publicApi } from "../api/index";
+import { ArrowRight } from "lucide-react";
+import Navbar from "../components/public/Navbar";
+import Footer from "../components/public/Footer";
+import heroBg from "../components/public/heroSectionBg.jpg";
 
-const SPORTS = [
-  {
-    slug: "basketball",
-    emoji: "🏀",
-    name: "Basketball",
-    desc: "Regulation FIBA-spec multi-purpose court with cushioned acrylic surface, professional hoops, and full floodlighting.",
-    rate: "RS. 1,500",
-    tag: "Bookable",
-    iconBg: "#FFF3E0",
-  },
-  {
-    slug: "pickleball",
-    emoji: "🏓",
-    name: "Pickleball",
-    desc: "Premium surface lined for pickleball with regulation nets. Suitable for beginners to advanced players.",
-    rate: "RS. 900",
-    tag: "Bookable",
-    iconBg: "#E8F5E9",
-  },
-  {
-    slug: "taekwondo",
-    emoji: "🥋",
-    name: "Taekwondo",
-    desc: "Fully matted training area with experienced instructors. Group and private sessions available.",
-    rate: "Contact",
-    tag: "Contact Us",
-    iconBg: "#E3F2FD",
-  },
-];
+const TODAY_STR = format(new Date(), "yyyy-MM-dd");
+const TOMORROW_STR = format(addDays(new Date(), 1), "yyyy-MM-dd");
+const DAY2_STR = format(addDays(new Date(), 2), "yyyy-MM-dd");
 
-const STEPS = [
-  {
-    n: "01",
-    title: "Choose a sport",
-    desc: "Select your preferred sport and court.",
-  },
-  {
-    n: "02",
-    title: "Pick your slot",
-    desc: "Choose a convenient date and time.",
-  },
-  {
-    n: "03",
-    title: "Submit request",
-    desc: "Enter your details and confirm booking.",
-  },
-  {
-    n: "04",
-    title: "Show up & play",
-    desc: "Pay on arrival and enjoy your game.",
-  },
-];
+/* ─── Hero ──────────────────────────────────────────────────── */
+function Hero() {
+  return (
+    <section className="relative isolate overflow-hidden  text-white ">
+      {/* Background Image */}
+
+      <img
+        src={heroBg}
+        alt="court"
+        className="absolute inset-0 w-full h-full object-cover brightness-75"
+      />
+
+      <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#020617]/45 to-black/70 bg-slate-700/45 " />
+      {/* Content */}
+      <div className="container-page relative py-12 md:py-40 ">
+        {/* Top label */}
+        <span className="font-sans label-eyebrow text-white/70 animate-fade-in text-[12px] font-semibold   ">
+          SPORTZONE KATHMANDU · EST. 2018
+        </span>
+
+        {/* Heading */}
+        <h1
+          className="mt-4max-w-4xl font-display  scale-y-100 leading-[0.90]  from-neutral-50 tracking-tight font-semibold text-balance animate-fade-in-up "
+          style={{ fontSize: "clamp(3.75rem, 6vw, 6rem)" }}
+        >
+          BOOK YOUR COURT
+          <br />
+          TODAY
+        </h1>
+
+        {/* Description */}
+        <p className="mt-6 max-w-xl text-md text-white/80 animate-fade-in-up [animation-delay:120ms]">
+          Five professional courts. Open every day 7AM to 10PM. Instant booking,
+          confirmed within 24 hours.
+        </p>
+
+        {/* Buttons */}
+        <div className="mt-10 flex flex-wrap gap-4 animate-fade-in-up [animation-delay:200ms]">
+          <Link
+            to="/book"
+            className="group inline-flex items-center gap-2 rounded-md bg-[#C8341A] px-7 py-4 font-semibold shadow-cta transition hover:bg-[#b02e17] hover:scale-[1.02]"
+          >
+            Book a Court →
+          </Link>
+
+          <a
+            href="#availability"
+            className="inline-flex items-center gap-2 rounded-md border border-white/30 bg-white/5 px-7 py-4 font-semibold text-white backdrop-blur transition hover:bg-white/10"
+          >
+            View live availability
+          </a>
+        </div>
+      </div>
+
+      {/* Bottom Stats Bar */}
+      <div className="relative border-t border-white/10 bg-[#191825]/60 backdrop-blur">
+        <div className="container-page grid grid-cols-3 divide-x divide-white/10">
+          {[
+            ["5", "Courts"],
+            ["7AM–10PM", "Open Daily"],
+            ["24h", "Confirmation"],
+          ].map(([val, label]) => (
+            <div
+              key={label}
+              className="flex items-center gap-4 px-4 py-6 md:px-8"
+            >
+              <div>
+                <div className="font-display text-3xl font-semibold md:text-4xl">
+                  {val}
+                </div>
+                <div className="text-xs uppercase tracking-widest text-white/60">
+                  {label}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Sports ─────────────────────────────────────────────────── */
+function Sports() {
+  const navigate = useNavigate();
+  const sports = [
+    {
+      name: "Basketball",
+      emoji: "🏀",
+      tag: "MOST POPULAR",
+      desc: "Regulation NBA-spec multi-purpose court with cushioned acrylic surface and pro hoops.",
+      rate: "Rs. 1,000/hr",
+      color: "#C8341A",
+    },
+    {
+      name: "Pickleball",
+      emoji: "🏓",
+      tag: "TRENDING",
+      desc: "Same premium surface, lined for pickleball with regulation nets and paddles on request.",
+      rate: "Rs. 1,000/hr",
+      color: "#16a34a",
+    },
+  ];
+  return (
+    <section
+      id="sports"
+      className="py-20 sm:py-27 bg-[#FCFCFA] px-5 sm:px-8 lg:px-10"
+    >
+      <div className="max-w-[77rem] mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12">
+          <div>
+            <p className="text-[12px]  font-bold tracking-[0.2em] uppercase text-gray-500  mb-3">
+              What we offer
+            </p>
+            <h2
+              className="font-display  font-bold uppercase leading-[0.88] text-gray-900 scale-y-110"
+              style={{ fontSize: "clamp(28px,5vw,52px)" }}
+            >
+              Two Sports - One World-Class Court.
+            </h2>
+          </div>
+          <button
+            onClick={() => navigate("/book")}
+            className="self-start sm:self-auto text-[#C8341A] font-bold text-sm flex items-center gap-1.5 group"
+          >
+            Book now{" "}
+            <span className="group-hover:translate-x-1 transition-transform">
+              →
+            </span>
+          </button>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
+          {sports.map((s) => (
+            <div
+              key={s.name}
+              onClick={() => navigate("/book")}
+              className="group bg-white border border-gray-200 shadow-sm rounded-xl p-7  sm:p-8 cursor-pointer hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 relative overflow-hidden"
+            >
+              <div
+                className="absolute top-0 left-0 right-0 h-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                style={{ background: s.color }}
+              />
+              <div className="flex items-start justify-between mb-5">
+                <span className="text-4xl sm:text-5xl">{s.emoji}</span>
+                <span
+                  className="text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
+                  style={{ background: s.color + "15", color: s.color }}
+                >
+                  {s.tag}
+                </span>
+              </div>
+              <h3 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide mb-3 text-gray-900">
+                {s.name}
+              </h3>
+              <p className="text-gray-500 text-sm leading-relaxed mb-8">
+                {s.desc}
+              </p>
+              <div className="flex items-center justify-between border-t border-gray-200 pt-5">
+                <span
+                  className="font-display font-semibold text-lg sm:text-xl"
+                  style={{ color: s.color }}
+                >
+                  {s.rate}
+                </span>
+                <span className="text-sm font-bold" style={{ color: s.color }}>
+                  Book now →
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── How It Works ───────────────────────────────────────────── */
+function HowItWorks() {
+  const steps = [
+    {
+      n: "01",
+      title: "Choose Your Sport",
+      desc: "Basketball or pickleball – same court, your call.",
+    },
+    {
+      n: "02",
+      title: "Pick a Day",
+      desc: "See live availability up to 3 days ahead.",
+    },
+    {
+      n: "03",
+      title: "Submit Your Details",
+      desc: "Quick form, no account required.",
+    },
+    {
+      n: "04",
+      title: "Get Confirmation",
+      desc: "We confirm within 24 hours. Pay cash on arrival.",
+    },
+  ];
+  return (
+    <section className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10">
+      <div className="max-w-[77rem] mx-auto">
+        <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
+          How it works
+        </p>
+        <h2
+          className="font-display uppercase scale-y-110 font-bold text-gray-900 mb-14 sm:mb-20 leading-[0.9]"
+          style={{ fontSize: "clamp(26px,4vw,48px)" }}
+        >
+          Booking in Four Simple Steps.
+        </h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10">
+          {steps.map((s, i) => (
+            <div key={s.n} className="relative">
+              {i < steps.length - 1 && (
+                <div className="hidden md:block absolute top-6 left-[calc(100%+8px)] h-[1px] w-[calc(100%-16px)] bg-gray-100" />
+              )}
+              <p className="font-display font-black text-4xl sm:text-5xl text-[#C8341A]/20 leading-none mb-4">
+                {s.n}
+              </p>
+              <div className="w-6 h-[2px] bg-[#C8341A] mb-4" />
+              <h3 className="font-display font-black uppercase text-sm sm:text-base tracking-wide mb-2 text-gray-900 leading-tight">
+                {s.title}
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+                {s.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Availability ───────────────────────────────────────────── */
+function Availability() {
+  const navigate = useNavigate();
+  const [activeDay, setActiveDay] = useState("today");
+
+  const {
+    data: slotData = { today: [], tomorrow: [], day_after: [] },
+    isLoading,
+  } = useQuery({
+    queryKey: ["publicSlots"],
+    queryFn: () => publicApi.getSlots(),
+    select: (r) => r.data.data || { today: [], tomorrow: [], day_after: [] },
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+  });
+
+  const slots =
+    activeDay === "today"
+      ? slotData.today
+      : activeDay === "tomorrow"
+        ? slotData.tomorrow
+        : slotData.day_after || [];
+
+  const slotMap = {};
+  for (const s of slots) slotMap[String(s.start_time).slice(0, 5)] = s;
+
+  const hours = Array.from({ length: 16 }, (_, i) => {
+    const h = 7 + i;
+    const pad = String(h).padStart(2, "0");
+    const label =
+      h === 12 ? "12:00 PM" : h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`;
+    return { pad, label };
+  });
+
+  const getStatus = (padH) => slotMap[padH + ":00"]?.status || null;
+
+  const getDayOptions = () => {
+    const today = new Date();
+
+    return [
+      {
+        key: "today",
+        label: "today",
+        date: today,
+      },
+      {
+        key: "tomorrow",
+        label: "tomorrow",
+        date: addDays(today, 1),
+      },
+      {
+        key: "day_after",
+        label: "day after",
+        date: addDays(today, 2),
+      },
+    ];
+  };
+  const [dayOptions, setDayOptions] = useState(getDayOptions());
+  useEffect(() => {
+    const scheduleMidnightUpdate = () => {
+      const now = new Date();
+      const nextMidnight = new Date();
+
+      nextMidnight.setHours(24, 0, 0, 0);
+
+      const timeout = nextMidnight.getTime() - now.getTime();
+
+      const timer = setTimeout(() => {
+        setDayOptions(getDayOptions());
+        scheduleMidnightUpdate(); // re-arm next day
+      }, timeout);
+
+      return () => clearTimeout(timer);
+    };
+
+    const cleanup = scheduleMidnightUpdate();
+    return cleanup;
+  }, []);
+  const statusCount = {
+    available: slots.filter((s) => s.status === "available").length,
+    booked: slots.filter((s) => s.status === "booked").length,
+    pending: slots.filter((s) => s.status === "pending").length,
+  };
+
+  return (
+    <section
+      id="availability"
+      className="py-20 sm:py-28 bg-white px-5 sm:px-8 lg:px-10"
+    >
+      <div className="max-w-[77rem] mx-auto">
+        <div className="flex items-center gap-2.5 mb-3">
+          <span className="w-2 h-2 rounded-full bg-[#C8341A] animate-pulse" />
+          <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#C8341A]">
+            Live Availability
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-4">
+          <h2
+            className="font-display  uppercase text-gray-900  font-bold scale-y-110 leading-[0.88]"
+            style={{ fontSize: "clamp(26px,4.5vw,52px)" }}
+          >
+            Real-Time Court Schedule.
+          </h2>
+          {!isLoading && slots.length > 0 && (
+            <div className="flex items-center gap-4 text-xs font-bold">
+              <span className="flex items-center gap-1.5 text-green-700">
+                <span className="w-2 h-2 bg-green-500 rounded-full" />
+                {statusCount.available} open
+              </span>
+              {statusCount.pending > 0 && (
+                <span className="flex items-center gap-1.5 text-amber-600">
+                  <span className="w-2 h-2 bg-amber-400 rounded-full" />
+                  {statusCount.pending} pending
+                </span>
+              )}
+              {statusCount.booked > 0 && (
+                <span className="flex items-center gap-1.5 text-red-600">
+                  <span className="w-2 h-2 bg-[#C8341A] rounded-full" />
+                  {statusCount.booked} booked
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <p className="text-gray-500 text-sm max-w-lg mb-8 sm:mb-10 leading-relaxed">
+          One court, both sports. If a slot is taken it's unavailable for all
+          sports.
+        </p>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
+          <div className="flex gap-2">
+            {dayOptions.map((d) => (
+              <button
+                key={d.key}
+                onClick={() => setActiveDay(d.key)}
+                className={`flex flex-col items-start px-3 sm:px-4 py-3 sm:py-3.5 rounded-xl border-2 transition-all ${activeDay === d.key
+                  ? "border-[#C8341A]  bg-[#C8341A] shadow-sm"
+                  : "border-gray-200 bg-white/60 hover:border-gray-300"
+                  }`}
+              >
+                <span
+                  className={`text-[11px] sm:text-sm font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-500"
+                    }`}
+                >
+                  {d.label}
+                </span>
+
+                <span
+                  className={`text-2xl sm:text-3xl font-black leading-none mt-1 ${activeDay === d.key ? "text-white" : "text-gray-800"
+                    }`}
+                >
+                  {format(d.date, "d")}
+                </span>
+
+                <span
+                  className={`text-xs sm:text-sm font-semibold uppercase tracking-widest mt-1 ${activeDay === d.key ? "text-white/90" : "text-gray-500"
+                    }`}
+                >
+                  {format(d.date, "MMM")}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="sm:ml-auto flex items-center gap-4 sm:gap-5 text-[11px] text-gray-500 font-semibold flex-wrap">
+            {[
+              ["bg-[#1D7245]", "Available"],
+              ["bg-[#F9A410]", "Pending"],
+              ["bg-red-600", "Booked"],
+            ].map(([bg, label]) => (
+              <span key={label} className="flex items-center gap-1.5">
+                <span className={`w-2.5 h-2.5 ${bg} rounded-full`} />
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-gradient-to-b from-[#FEFEFE] via-[#FAF9F7] to-[#F9F8F5] rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-7">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center py-14 gap-3">
+              <div className="w-8 h-8 border-2 border-gray-100 border-t-[#C8341A] rounded-full animate-spin" />
+              <p className="text-xs text-gray-400">Loading schedule…</p>
+            </div>
+          ) : slots.length === 0 ? (
+            <div className="text-center py-14">
+              <p className="text-3xl mb-3">🏀</p>
+              <p className="text-sm text-gray-400 font-medium">
+                No slots scheduled for this day yet.
+              </p>
+              <p className="text-xs text-gray-300 mt-1">Check back soon.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5">
+              {hours.map(({ pad, label }) => {
+                const status = getStatus(pad);
+                const available = status === "available";
+                const pending = status === "pending";
+                const booked = status === "booked";
+                return (
+                  <button
+                    key={pad}
+                    onClick={() => available && navigate("/book")}
+                    disabled={!available}
+                    className={`py-3 sm:py-3.5 px-2 rounded-xl text-center transition-all ${booked
+                      ? "bg-[#F9FAFB] border  text-red-600 cursor-not-allowed"
+                      : pending
+                        ? " border border-amber-100 text-[#F9A410] cursor-not-allowed"
+                        : available
+                          ? "#1D7245 border-[0.5px]  border-[#a8c1b4] text-[#1D7245] hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:shadow-lg hover:shadow-green-500/20 cursor-pointer active:scale-95"
+                          : "bg-gray-50 border border-gray-100 text-gray-200 cursor-not-allowed"
+                      }`}
+                  >
+                    <p className="font-display font-semibold text-[15px] sm:text-[18px] leading-none">
+                      {label}
+                    </p>
+                    <p className="text-[11px] font-bold uppercase tracking-wide mt-1.5 opacity-80">
+                      {booked
+                        ? "Booked"
+                        : pending
+                          ? "Pending"
+                          : available
+                            ? "Open"
+                            : "—"}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <p className="text-center text-[11px] text-gray-500 mt-6 font-medium">
+            Tap any open slot to start your booking · Same court, all sports ·
+            Times in NPT
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Location ───────────────────────────────────────────────── */
+function Location() {
+  return (
+    <section
+      id="location"
+      className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10"
+    >
+      <div className="max-w-[77rem] mx-auto grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-center">
+        <div>
+          <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
+            Find us
+          </p>
+          <h2
+            className="font-display uppercase text-gray-900 font-bold scale-y-110 mb-7 sm:mb-8 leading-[0.88]"
+            style={{ fontSize: "clamp(34px,5vw,64px)" }}
+          >
+            Lazimpat,
+            <br />
+            Kathmandu.
+          </h2>
+          <p className="text-gray-500 text-sm leading-relaxed mb-8 max-w-sm">
+            Centrally located, walking distance from Lazimpat hotels. Free
+            on-site parking, lockers and showers.
+          </p>
+          <div className="space-y-4 mb-8 sm:mb-10">
+            {[
+              [
+                "📍",
+                "SportZone Kathmandu",
+                "Lazimpat Marg, Kathmandu 44600, Nepal",
+              ],
+              ["🕐", "Open daily", "7:00 AM – 10:00 PM"],
+              ["📞", "+977 1 4001234", "hello@sportzone.np"],
+            ].map(([icon, line1, line2]) => (
+              <div key={icon} className="flex gap-4 items-start">
+                <span className="text-base flex-shrink-0 mt-0.5 w-6 text-center">
+                  {icon}
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">{line1}</p>
+                  <p className="text-sm text-gray-500 mt-0.5">{line2}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2 mb-8">
+            {["Free parking", "Lockers", "Showers", "Open 7 days"].map((a) => (
+              <span
+                key={a}
+                className="text-[11px] font-bold text-gray-500 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
+              >
+                {a}
+              </span>
+            ))}
+          </div>
+          <a
+            href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z/data=!4m6!3m5!1s0x39eb197f8d0e1c59:0x4548d978b797fbfc!8m2!3d27.7302572!4d85.3473209!16s%2Fg%2F11sqf9_ffg?entry=ttu&g_ep=EgoyMDI2MDUwMi4wIKXMDSoASAFQAw%3D%3D"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2.5 bg-[#0d0d0d] hover:bg-[#1a1a1a] text-white text-sm font-bold px-5 py-3 rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-lg"
+          >
+            ↗ Get Directions
+          </a>
+        </div>
+        <div className="rounded-2xl overflow-hidden h-full sm:h-[450px] md:h-full w-full bg-gray-100 relative shadow-xl">
+          <iframe
+            title="Map"
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp"
+            className="absolute inset-0 w-full h-full border-0"
+            allowFullScreen
+            loading="lazy"
+          />
+          {/* <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe> */}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Taekwondo ───────────────────────────────────────────── */
+function Taekwondo() {
+  return (
+    <section className="relative isolate overflow-hidden bg-[#191825] text-white">
+      <div className="container-page grid gap-10 py-20 md:grid-cols-2 md:items-center md:py-28">
+        <div>
+          <span className="label-eyebrow text-white/60">
+            New · Premium training
+          </span>
+
+          <h2 className="mt-2 font-display text-5xl leading-[1] tracking-wide md:text-6xl">
+            Taekwondo by <span className="text-[#C8341A]">SportZone</span>.
+          </h2>
+
+          <p className="mt-4 max-w-md text-white/80">
+            Kukkiwon-certified masters, structured belt progression, and
+            programs for kids, teens & adults. Forge discipline, power, and
+            confidence.
+          </p>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              to="/taekwondo"
+              className="group inline-flex items-center gap-2 rounded-md bg-[#C8341A] px-7 py-4 font-semibold text-white shadow-cta transition hover:bg-[#b02e17] hover:scale-[1.02]"
+            >
+              Explore Taekwondo
+              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            </Link>
+
+            <Link
+              to="/taekwondo#contact"
+              className="inline-flex items-center gap-2 rounded-md border border-white/30 bg-white/5 px-7 py-4 font-semibold text-white backdrop-blur transition hover:bg-white/10"
+            >
+              Free trial class
+            </Link>
+          </div>
+        </div>
+
+        <div className="relative">
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              { k: "350+", l: "Students" },
+              { k: "120+", l: "Black Belts" },
+              { k: "5 Dan", l: "Head Master" },
+              { k: "Free", l: "Trial Class" },
+            ].map((s) => (
+              <div
+                key={s.l}
+                className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur"
+              >
+                <div className="font-display text-4xl tracking-wide text-white">
+                  {s.k}
+                </div>
+
+                <div className="mt-1 text-xs uppercase tracking-widest text-white/60">
+                  {s.l}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+/* ─── CTA ────────────────────────────────────────────────────── */
+function CTA() {
+  return (
+    <section className="bg-[#C8341A] py-20 sm:py-24 px-5 sm:px-8 lg:px-10 relative overflow-hidden">
+      <div
+        className="absolute inset-0 opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 1px,transparent 40px)",
+        }}
+      />
+      <div className="relative z-10 text-center max-w-4xl mx-auto">
+        <h2
+          className="font-display font-black uppercase text-white leading-[0.88] mb-4 sm:mb-5"
+          style={{ fontSize: "clamp(34px,6vw,76px)" }}
+        >
+          Ready to Play? Lock in
+          <br />
+          Your Court Now.
+        </h2>
+        <p className="text-white/65 text-sm sm:text-[15px] mb-8 sm:mb-10 font-light">
+          No deposit required. Pay cash on arrival.
+        </p>
+        <Link
+          to="/book"
+          className="inline-flex items-center gap-2.5 bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4 rounded-lg text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
+        >
+          Book a Court →
+        </Link>
+      </div>
+    </section>
+  );
+}
 
 export default function HomePage() {
   return (
-    <div className="bg-white">
-
-      {/* HERO */}
-      <section className="relative min-h-screen flex items-center bg-[var(--black)]">
-        <div className="relative z-10 max-w-[1200px] mx-auto px-6 pt-28 pb-20 w-full">
-
-          <p className="text-xs uppercase text-red-400 mb-4">
-            SportZone · Premium Sports Facility
-          </p>
-
-          <h1 className="text-6xl font-bold text-white mb-6 max-w-xl">
-            BOOK YOUR COURT <span className="text-red-500">TODAY</span>
-          </h1>
-
-          <p className="text-white/60 mb-10 max-w-md">
-            Professional courts. Easy booking. Play anytime.
-          </p>
-
-          <div className="flex gap-4 flex-wrap">
-            <Link
-              to="/book-court"
-              className="bg-red-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-red-500"
-            >
-              Book Now
-            </Link>
-
-            <Link
-              to="/availability"
-              className="border border-white/20 text-white px-6 py-3 rounded-lg"
-            >
-              View Availability
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* SPORTS */}
-      <section className="py-20 px-6 bg-gray-50">
-        <div className="max-w-[1200px] mx-auto">
-          <h2 className="text-4xl font-bold mb-10">Our Sports</h2>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {SPORTS.map((s) => (
-              <div key={s.slug} className="bg-white rounded-xl shadow-sm p-6">
-                <div
-                  className="w-14 h-14 flex items-center justify-center text-2xl rounded-lg mb-4"
-                  style={{ background: s.iconBg }}
-                >
-                  {s.emoji}
-                </div>
-
-                <h3 className="text-xl font-semibold mb-2">{s.name}</h3>
-                <p className="text-sm text-gray-600 mb-4">{s.desc}</p>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-red-600 font-bold">
-                    {s.rate}
-                    {s.rate !== "Contact" && <span className="text-sm text-gray-500"> /hr</span>}
-                  </span>
-
-                  <Link
-                    to={s.slug !== "taekwondo" ? "/book-court" : "/contact"}
-                    className="text-sm font-semibold text-black hover:text-red-600"
-                  >
-                    {s.slug !== "taekwondo" ? "Book" : "Contact"}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* STEPS */}
-      <section className="py-20 px-6">
-        <div className="max-w-[1200px] mx-auto">
-          <h2 className="text-4xl font-bold mb-10">How It Works</h2>
-
-          <div className="grid md:grid-cols-4 gap-6">
-            {STEPS.map((s) => (
-              <div key={s.n}>
-                <p className="text-2xl font-bold text-red-600 mb-2">{s.n}</p>
-                <p className="font-semibold mb-2">{s.title}</p>
-                <p className="text-sm text-gray-600">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-20 text-center bg-black text-white">
-        <h2 className="text-4xl font-bold mb-4">Ready to Play?</h2>
-        <p className="text-white/60 mb-8">
-          Book your court now and start playing.
-        </p>
-
-        <Link
-          to="/book-court"
-          className="bg-red-600 px-8 py-3 rounded-lg font-semibold hover:bg-red-500"
-        >
-          Book a Court
-        </Link>
-      </section>
-    </div>
+    <>
+      <Navbar />
+      <main>
+        <Hero />
+        <Sports />
+        <HowItWorks />
+        <Availability />
+        <Location />
+        <Taekwondo />
+        <CTA />
+      </main>
+      <Footer />
+    </>
   );
 }
