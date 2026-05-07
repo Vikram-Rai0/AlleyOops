@@ -9,8 +9,8 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
   // ✅ Lock body scroll when open
   useEffect(() => {
     if (open) document.body.style.overflow = "hidden";
-    else      document.body.style.overflow = "";
-    return  () => { document.body.style.overflow = ""; };
+    else document.body.style.overflow = "";
+    return () => { document.body.style.overflow = ""; };
   }, [open]);
 
   // ✅ Escape key handler
@@ -36,8 +36,8 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
           <motion.div
             className="relative bg-white rounded-xl shadow-2xl w-full max-w-md z-10 overflow-hidden"
             initial={{ opacity: 0, y: 20, scale: .97 }}
-            animate={{ opacity: 1, y: 0,  scale: 1   }}
-            exit={{    opacity: 0, y: 20, scale: .97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: .97 }}
             transition={{ duration: .2, ease: "easeOut" }}
           >
             {(title || subtitle) && (
@@ -49,7 +49,7 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
                 >
                   <X size={18} />
                 </button>
-                {title    && <h2 id={titleId} className="font-display font-black text-2xl uppercase tracking-wide text-gray-900">{title}</h2>}
+                {title && <h2 id={titleId} className="font-display font-black text-2xl uppercase tracking-wide text-gray-900">{title}</h2>}
                 {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
               </div>
             )}
