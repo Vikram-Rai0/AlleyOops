@@ -12,55 +12,131 @@ const CRUMBS = {
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
-  const crumb = CRUMBS[pathname] || "";
+  const crumb = CRUMBS[pathname] ?? "";
 
   return (
-    <div className="flex min-h-screen bg-[#1A1D23]">
+    <div className="flex min-h-screen bg-[hsl(var(--charcoal))]">
       <AdminSidebar />
 
-      {/* Main — offset only on md+ */}
-      <div className="flex-1 flex flex-col min-h-screen md:ml-60">
-        {/* Top bar */}
-        <header className="sticky top-0 z-20 bg-white border-b border-gray-100 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      {/*
+        Main column
+        ─────────────────────────────────────────────────────────
+        md:ml-60  — offset for the fixed 240 px sidebar on md+.
+        On mobile the sidebar overlays the page so no margin needed.
+        min-w-0   — prevents flex children from blowing out the width.
+      */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col md:ml-60">
 
-          {/* Left: breadcrumb (hamburger is in AdminSidebar on mobile) */}
-          <div className="flex items-center gap-2 min-w-0 ml-10 md:ml-0">
-            <div className="flex items-center gap-1.5 text-sm text-gray-500 min-w-0">
-              <span className="hidden sm:inline text-gray-400">Admin</span>
-              <ChevronRight size={13} className="hidden sm:block text-gray-300 flex-shrink-0" />
-              <span className="font-semibold text-gray-800 truncate">{crumb}</span>
-            </div>
+        {/* ── Top bar ───────────────────────────────────────── */}
+        <header
+          aria-label="Admin top bar"
+          className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2
+                     border-b border-border bg-card/95 backdrop-blur-sm
+                     px-3 sm:px-5 lg:px-6"
+        >
+
+          {/* Left: hamburger spacer (mobile) + breadcrumb */}
+          <div className="flex min-w-0 items-center gap-2">
+            {/*
+              On mobile the hamburger button lives at fixed top-[11px] left-3
+              inside AdminSidebar (z-30). We reserve exactly that space here
+              so the breadcrumb text never slides under it.
+              On md+ the sidebar is always visible so no spacer needed.
+            */}
+            <div className="w-9 flex-shrink-0 md:hidden" aria-hidden="true" />
+
+            <nav
+              aria-label="Breadcrumb"
+              className="flex min-w-0 items-center gap-1 text-sm"
+            >
+              <span className="hidden flex-shrink-0 text-muted-foreground sm:inline">
+                Admin
+              </span>
+              <ChevronRight
+                size={13}
+                aria-hidden="true"
+                className="hidden flex-shrink-0 text-muted-foreground/40 sm:block"
+              />
+              <span className="truncate font-semibold text-foreground">
+                {crumb}
+              </span>
+            </nav>
           </div>
 
-          {/* Center: search (hidden on small screens) */}
-          <div className="hidden lg:flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 w-56 xl:w-72">
-            <svg className="text-gray-400 flex-shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+          {/*
+            Center: search bar
+            Hidden below lg — too cramped on tablet/mobile.
+            Uses flex-1 with a max-width cap so it never crowds the sides.
+          */}
+          <div
+            aria-label="Search (press ⌘K)"
+            className="hidden lg:flex items-center gap-2
+                       w-52 xl:w-72 2xl:w-80
+                       cursor-text rounded-lg border border-input bg-muted
+                       px-3 py-2 transition-colors hover:border-border"
+          >
+            <svg
+              className="flex-shrink-0 text-muted-foreground"
+              width="13" height="13"
+              viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
             </svg>
-            <span className="text-sm text-gray-400 flex-1 truncate">Search bookings, courts…</span>
-            <kbd className="text-[10px] text-gray-400 bg-white border border-gray-200 rounded px-1.5 py-0.5 flex-shrink-0">⌘K</kbd>
+            <span className="flex-1 truncate text-sm text-muted-foreground">
+              Search bookings, courts…
+            </span>
+            <kbd className="flex-shrink-0 rounded border border-border
+                            bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              ⌘K
+            </kbd>
           </div>
 
-          {/* Right */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          {/* Right: actions */}
+          <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
+            {/* "View site" — hidden on xs to save space */}
             <Link
               to="/"
               target="_blank"
-              className="hidden sm:flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors font-medium"
+              rel="noreferrer"
+              className="btn-ghost hidden sm:inline-flex gap-1.5 px-2.5 py-1.5
+                         text-sm text-muted-foreground hover:text-foreground"
             >
-              <ExternalLink size={14} />
-              <span>View site</span>
+              <ExternalLink size={14} aria-hidden="true" />
+              <span className="hidden md:inline">View site</span>
             </Link>
-            <button className="relative p-1.5 text-gray-400 hover:text-gray-700 transition-colors rounded-lg hover:bg-gray-100">
-              <Bell size={17} />
-              <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#C8341A] rounded-full" />
+
+            {/* Notifications */}
+            <button
+              aria-label="Notifications"
+              className="relative grid h-9 w-9 place-items-center rounded-lg
+                         text-muted-foreground transition-colors
+                         hover:bg-muted hover:text-foreground
+                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Bell size={17} aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary"
+              />
             </button>
           </div>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 bg-[#f8f8f6] p-4 sm:p-6 md:p-8">
-          <div className="max-w-7xl mx-auto">
+        {/* ── Page content ──────────────────────────────────── */}
+        <main
+          id="main-content"
+          aria-label="Page content"
+          className="flex-1 bg-background
+                     p-3 xs:p-4 sm:p-5 lg:p-6 xl:p-8"
+        >
+          {/*
+            max-w-7xl — readable upper bound on ultra-wide screens.
+            min-w-0   — prevents table/chart children from overflowing.
+          */}
+          <div className="mx-auto max-w-7xl min-w-0">
             <Outlet />
           </div>
         </main>
