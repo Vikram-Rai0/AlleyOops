@@ -1,123 +1,241 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
 const LINKS = [
-  { to: "/", label: "Home", end: true },
-  { to: "/about", label: "About", end: true },
-  { to: "/sports", label: "Sports", end: false },
-  { to: "/book-court", label: "Book", end: true },
-  { to: "/contact", label: "Contact", end: true },
+  { to: "/",          label: "Home",    end: true },
+  { to: "/about",     label: "About",   end: true },
+  { to: "/sports",    label: "Sports",  end: false },
+  { to: "/book-court",label: "Book",    end: true },
+  { to: "/contact",   label: "Contact", end: true },
 ];
 
 /* =========================================================
    NAVBAR
 ========================================================= */
 function Navbar() {
-  const [open, setOpen] = useState(false);
+  const [open,     setOpen]     = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
+  const panelRef = useRef(null);
 
+  /* Close on route change */
   useEffect(() => setOpen(false), [loc.pathname]);
 
+  /* Scroll detection */
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  /* Lock body scroll when mobile panel open */
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
-    return () => (document.body.style.overflow = "");
+    return () => { document.body.style.overflow = ""; };
   }, [open]);
 
+  /* Close panel on Escape */
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
-    <nav
-      className={`fixed inset-x-0 top-0 z-50 transition-all ${scrolled
-          ? "glass border-b"
-          : "bg-transparent"
-        }`}
-    >
-      <div className="container-page h-[72px] flex items-center justify-between">
+    <>
+      <nav
+        role="navigation"
+        aria-label="Main navigation"
+        className={[
+          "fixed inset-x-0 top-0 z-50",
+          "transition-all duration-300 ease-out-expo",
+          scrolled
+            ? "glass border-b border-border/60 shadow-xs"
+            : "bg-transparent",
+        ].join(" ")}
+      >
+        <div className="container-page h-[68px] sm:h-[72px] flex items-center justify-between gap-4">
 
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-bold shadow-cta">
-            SZ
-          </div>
-          <span className="text-lg font-semibold text-foreground tracking-wide">
-            SPORTZONE
-          </span>
-        </Link>
-
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-2">
-          {LINKS.map(({ to, label, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `px-3 py-2 rounded-xl text-sm font-medium transition ${isActive
-                  ? "bg-surface-3 text-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-surface-2"
-                }`
-              }
+          {/* ── Logo ── */}
+          <Link
+            to="/"
+            aria-label="SportZone home"
+            className="flex items-center gap-2.5 group no-tap flex-shrink-0"
+          >
+            <div
+              className={[
+                "w-9 h-9 rounded-xl flex items-center justify-center",
+                "text-white font-bold text-sm tracking-wider",
+                "bg-gradient-primary shadow-cta",
+                "transition-transform duration-200 group-hover:scale-105 group-hover:shadow-cta-hover",
+              ].join(" ")}
             >
-              {label}
-            </NavLink>
-          ))}
-        </div>
+              SZ
+            </div>
+            <span
+              className={[
+                "text-[15px] font-bold tracking-[0.06em] uppercase",
+                scrolled ? "text-foreground" : "text-white",
+                "transition-colors duration-300",
+              ].join(" ")}
+            >
+              SportZone
+            </span>
+          </Link>
 
-        {/* CTA */}
-        <Link to="/book-court" className="hidden md:inline-flex btn-cta text-sm">
-          Book Court
-        </Link>
-
-        {/* Mobile Toggle */}
-        <button
-          onClick={() => setOpen(!open)}
-          className="md:hidden text-foreground text-xl"
-        >
-          ☰
-        </button>
-      </div>
-
-      {/* Overlay */}
-      {open && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
-          onClick={() => setOpen(false)}
-        />
-      )}
-
-      {/* Mobile Panel */}
-      {open && (
-        <div className="fixed inset-x-0 top-[72px] z-50 px-4 md:hidden">
-          <div className="surface-elevated rounded-2xl p-4 space-y-2 animate-scale-in">
-
+          {/* ── Desktop nav links ── */}
+          <div className="hidden md:flex items-center gap-0.5">
             {LINKS.map(({ to, label, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `block px-4 py-3 rounded-xl text-sm ${isActive
-                    ? "bg-surface-3 text-foreground"
-                    : "text-muted-foreground"
-                  }`
+                  [
+                    "relative px-3.5 py-2 rounded-xl text-[13.5px] font-medium",
+                    "transition-all duration-150 no-tap",
+                    isActive
+                      ? "bg-white/15 text-white font-semibold"
+                      : scrolled
+                        ? "text-muted-foreground hover:text-foreground hover:bg-surface-2"
+                        : "text-white/80 hover:text-white hover:bg-white/10",
+                  ].join(" ")
                 }
               >
-                {label}
+                {({ isActive }) => (
+                  <>
+                    {label}
+                    {isActive && (
+                      <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary animate-scale-in" />
+                    )}
+                  </>
+                )}
               </NavLink>
             ))}
-
-            <Link to="/book-court" className="btn-cta w-full mt-2 text-center">
-              Book Now
-            </Link>
           </div>
+
+          {/* ── Desktop CTA ── */}
+          <Link
+            to="/book-court"
+            className="hidden md:inline-flex btn-cta text-sm px-5"
+          >
+            Book Court
+          </Link>
+
+          {/* ── Mobile hamburger ── */}
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-nav-panel"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className={[
+              "md:hidden no-tap relative z-10",
+              "w-10 h-10 flex flex-col items-center justify-center gap-1.5",
+              "rounded-xl transition-colors duration-150",
+              open
+                ? "bg-white/15"
+                : scrolled ? "hover:bg-muted" : "hover:bg-white/10",
+            ].join(" ")}
+          >
+            <span
+              className={[
+                "block h-[2px] w-5 rounded-full transition-all duration-300",
+                scrolled || open ? "bg-foreground" : "bg-white",
+                open ? "translate-y-[7px] rotate-45" : "",
+              ].join(" ")}
+            />
+            <span
+              className={[
+                "block h-[2px] rounded-full transition-all duration-200",
+                scrolled || open ? "bg-foreground" : "bg-white",
+                open ? "w-0 opacity-0" : "w-5",
+              ].join(" ")}
+            />
+            <span
+              className={[
+                "block h-[2px] w-5 rounded-full transition-all duration-300",
+                scrolled || open ? "bg-foreground" : "bg-white",
+                open ? "-translate-y-[7px] -rotate-45" : "",
+              ].join(" ")}
+            />
+          </button>
         </div>
-      )}
-    </nav>
+      </nav>
+
+      {/* ── Mobile overlay backdrop ── */}
+      <div
+        className={[
+          "fixed inset-0 z-40 bg-black/50 backdrop-blur-sm",
+          "transition-all duration-300 md:hidden",
+          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
+        ].join(" ")}
+        onClick={() => setOpen(false)}
+        aria-hidden="true"
+      />
+
+      {/* ── Mobile nav panel ── */}
+      <div
+        id="mobile-nav-panel"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+        className={[
+          "fixed inset-x-3 top-[76px] z-50 md:hidden",
+          "rounded-2xl surface-elevated overflow-hidden",
+          "transition-all duration-300 ease-out-expo",
+          open
+            ? "opacity-100 translate-y-0 pointer-events-auto"
+            : "opacity-0 -translate-y-3 pointer-events-none",
+        ].join(" ")}
+      >
+        <div className="p-2">
+          {LINKS.map(({ to, label, end }, i) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              style={{ animationDelay: open ? `${i * 45}ms` : "0ms" }}
+              className={({ isActive }) =>
+                [
+                  "flex items-center justify-between px-4 py-3.5 rounded-xl",
+                  "text-[15px] font-medium transition-colors duration-100",
+                  open ? "animate-slide-in-left" : "",
+                  isActive
+                    ? "bg-primary/8 text-primary font-semibold"
+                    : "text-foreground hover:bg-muted",
+                ].join(" ")
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {label}
+                  {isActive && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                  )}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+
+        <div className="px-3 pb-3">
+          <Link
+            to="/book-court"
+            className="btn-cta w-full justify-center text-[15px]"
+            onClick={() => setOpen(false)}
+          >
+            Book a Court
+          </Link>
+        </div>
+
+        <div className="px-5 py-3 border-t border-border/60 flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">7AM – 10PM daily</span>
+          <span className="text-xs text-muted-foreground">Kathmandu, Nepal</span>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -125,46 +243,145 @@ function Navbar() {
    FOOTER
 ========================================================= */
 function Footer() {
+  const currentYear = new Date().getFullYear();
+
+  const footerLinks = {
+    navigate: LINKS,
+    contact: [
+      { label: "Lazimpat Marg, KTM 44600" },
+      { label: "+977 1 4001234", href: "tel:+97714001234" },
+      { label: "hello@sportzone.np", href: "mailto:hello@sportzone.np" },
+    ],
+    hours: [
+      { label: "Monday – Friday", value: "7:00 AM – 10:00 PM" },
+      { label: "Saturday – Sunday", value: "7:00 AM – 10:00 PM" },
+    ],
+  };
+
   return (
-    <footer className="bg-gradient-dark text-muted-foreground">
-      <div className="container-page py-16 grid md:grid-cols-3 gap-12">
+    <footer className="bg-gradient-dark text-sidebar-foreground relative overflow-hidden">
+      {/* Subtle grid texture */}
+      <div
+        className="absolute inset-0 opacity-[0.025]"
+        style={{
+          backgroundImage:
+            "linear-gradient(hsl(220 14% 90%) 1px,transparent 1px),linear-gradient(90deg,hsl(220 14% 90%) 1px,transparent 1px)",
+          backgroundSize: "48px 48px",
+        }}
+        aria-hidden="true"
+      />
 
-        {/* Brand */}
-        <div>
-          <h2 className="text-xl font-semibold text-white mb-3">
-            SPORTZONE
-          </h2>
-          <p className="text-sm leading-relaxed">
-            Nepal’s modern sports facility for basketball, pickleball & taekwondo.
-          </p>
-        </div>
+      {/* Glow accent */}
+      <div
+        className="absolute top-0 left-1/4 w-[400px] h-[200px] -translate-y-1/2 opacity-10 rounded-full blur-3xl"
+        style={{ background: "hsl(var(--primary))" }}
+        aria-hidden="true"
+      />
 
-        {/* Links */}
-        <div>
-          <p className="label-eyebrow mb-3">Navigation</p>
-          <div className="space-y-2">
-            {LINKS.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className="block text-sm hover:text-white transition"
-              >
-                {label}
-              </Link>
-            ))}
+      <div className="relative container-page">
+        {/* ── Main footer grid ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 py-14 lg:py-16">
+
+          {/* Brand column */}
+          <div className="sm:col-span-2 lg:col-span-1">
+            <Link to="/" className="inline-flex items-center gap-2.5 mb-4 group">
+              <div className="w-9 h-9 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-bold text-sm shadow-cta transition-transform group-hover:scale-105">
+                SZ
+              </div>
+              <span className="text-base font-bold text-white tracking-[0.06em] uppercase">
+                SportZone
+              </span>
+            </Link>
+            <p className="text-sm leading-relaxed text-sidebar-foreground/70 max-w-[22ch]">
+              Nepal's modern sports facility — basketball, pickleball & taekwondo.
+            </p>
+            <div className="mt-5 flex gap-2.5">
+              {[
+                { label: "FB", href: "#" },
+                { label: "IG", href: "#" },
+                { label: "TK", href: "#" },
+              ].map(({ label, href }) => (
+                <a
+                  key={label}
+                  href={href}
+                  aria-label={label}
+                  className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-[11px] font-bold text-white/60 hover:bg-white/10 hover:text-white transition-colors"
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Navigation */}
+          <div>
+            <p className="label-eyebrow mb-4 text-white/40">Navigation</p>
+            <nav className="space-y-2.5">
+              {footerLinks.navigate.map(({ to, label }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="block text-sm text-sidebar-foreground/70 hover:text-white transition-colors link-underline"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {/* Contact */}
+          <div>
+            <p className="label-eyebrow mb-4 text-white/40">Contact</p>
+            <address className="not-italic space-y-2.5">
+              {footerLinks.contact.map(({ label, href }) =>
+                href ? (
+                  <a
+                    key={label}
+                    href={href}
+                    className="block text-sm text-sidebar-foreground/70 hover:text-white transition-colors"
+                  >
+                    {label}
+                  </a>
+                ) : (
+                  <p key={label} className="text-sm text-sidebar-foreground/70">
+                    {label}
+                  </p>
+                )
+              )}
+            </address>
+          </div>
+
+          {/* Hours */}
+          <div>
+            <p className="label-eyebrow mb-4 text-white/40">Hours</p>
+            <div className="space-y-3">
+              {footerLinks.hours.map(({ label, value }) => (
+                <div key={label}>
+                  <p className="text-[11px] text-white/40 uppercase tracking-widest font-semibold">
+                    {label}
+                  </p>
+                  <p className="text-sm text-sidebar-foreground/80 font-medium mt-0.5">
+                    {value}
+                  </p>
+                </div>
+              ))}
+              <div className="inline-flex items-center gap-1.5 mt-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse-dot" />
+                <span className="text-[11px] text-green-400 font-semibold uppercase tracking-wide">
+                  Open now
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Info */}
-        <div>
-          <p className="label-eyebrow mb-3">Payment</p>
-          <p className="text-sm">Cash on arrival</p>
-        </div>
-      </div>
-
-      <div className="border-t border-white/10">
-        <div className="container-page py-5 text-xs text-center">
-          © {new Date().getFullYear()} SportZone Nepal
+        {/* ── Bottom bar ── */}
+        <div className="border-t border-white/8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sidebar-foreground/40">
+          <span>© {currentYear} SportZone Nepal. All rights reserved.</span>
+          <div className="flex gap-5">
+            <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+            <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
+          </div>
         </div>
       </div>
     </footer>
@@ -177,15 +394,12 @@ function Footer() {
 export default function PublicLayout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
-
       <Navbar />
-
-      <main className="flex-1 pt-[72px]">
+      <main className="flex-1 pt-[68px] sm:pt-[72px]">
         <div className="animate-fade-in">
           {children}
         </div>
       </main>
-
       <Footer />
     </div>
   );
