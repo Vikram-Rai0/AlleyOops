@@ -1,8 +1,7 @@
-// src/services/bookingService.js
 import pool from "../config/database.js";
 import { paginate } from "../utils/pagination.js";
 import { differenceInDays, parseISO } from "date-fns";
-import { ensureInstances, todayStr } from "./slotTemplateService.js";
+import { ensureInstances } from "./slotTemplateService.js";
 
 const OFFSET = 1039;
 const toDisplayId = (id) => `BK-${String(id + OFFSET).padStart(4, "0")}`;
@@ -16,33 +15,14 @@ const appError = (msg, code = 400) =>
   Object.assign(new Error(msg), { statusCode: code, isOperational: true });
 
 // ── Time helpers ───────────────────────────────────────────────
-// All comparisons use server time (Node.js process time).
-// If your server runs UTC and your business is in NPT (+05:45),
-// set TZ=Asia/Kathmandu in your .env / process environment so
-// new Date() always reflects local time.
-
-/**
- * Returns true if the given slot (date + HH:MM start_time) is
- * already in the past relative to the current server time.
- *
- * @param {string} dateStr      "YYYY-MM-DD"
- * @param {string} startTimeStr "HH:MM" or "HH:MM:SS"
- */
 const isSlotInPast = (dateStr, startTimeStr) => {
   const now = new Date();
-
-  // Parse slot start into a real Date
   const [h, m] = startTimeStr.split(":").map(Number);
-  const slotStart = new Date(dateStr); // midnight on that date
+  const slotStart = new Date(dateStr);
   slotStart.setHours(h, m, 0, 0);
-
-  return slotStart <= now;            // slot start must be STRICTLY in the future
+  return slotStart <= now;
 };
 
-/**
- * Returns "HH:MM" of the current server time.
- * Used to filter past slots out of the public availability list.
- */
 export const currentTimeStr = () => {
   const now = new Date();
   return (
@@ -52,6 +32,61 @@ export const currentTimeStr = () => {
   );
 };
 
+// ── Slot release helper (shared by reject / unconfirm) ────────
+// Sets all slots for a booking to targetSlotStatus unconditionally.
+const releaseSlots = async (conn, bookingId, targetSlotStatus) => {
+  const [bsRows] = await conn.execute(
+    "SELECT slot_id FROM booking_slots WHERE booking_id = ? FOR UPDATE",
+    [bookingId],
+  );
+  const slotIds = bsRows.map((r) => r.slot_id);
+  if (slotIds.length > 0) {
+    const ph = slotIds.map(() => "?").join(",");
+    await conn.execute(
+      `UPDATE time_slots SET status = ? WHERE id IN (${ph})`,
+      [targetSlotStatus, ...slotIds],
+    );
+  }
+  return slotIds;
+};
+
+// ── Safe re-lock helper (used only by unreject) ────────────────
+// Only sets slots to "pending" if they are currently "available".
+// If a slot was grabbed by another booking after the rejection,
+// this leaves it alone and returns it in the `conflicts` list so
+// the caller can decide how to handle it.
+const relockSlots = async (conn, bookingId) => {
+  const [bsRows] = await conn.execute(
+    "SELECT slot_id FROM booking_slots WHERE booking_id = ? FOR UPDATE",
+    [bookingId],
+  );
+  const slotIds = bsRows.map((r) => r.slot_id);
+  if (slotIds.length === 0) return { slotIds, conflicts: [] };
+
+  const ph = slotIds.map(() => "?").join(",");
+  const [slotRows] = await conn.execute(
+    `SELECT id, status FROM time_slots WHERE id IN (${ph}) FOR UPDATE`,
+    slotIds,
+  );
+
+  const conflicts = slotRows.filter((s) => s.status !== "available");
+  if (conflicts.length > 0) {
+    const conflictDesc = conflicts
+      .map((s) => `slot ${s.id} is ${s.status}`)
+      .join(", ");
+    throw appError(
+      `Cannot restore booking — one or more slots are no longer free: ${conflictDesc}.`,
+      409,
+    );
+  }
+
+  await conn.execute(
+    `UPDATE time_slots SET status = 'pending' WHERE id IN (${ph})`,
+    slotIds,
+  );
+  return { slotIds, conflicts: [] };
+};
+
 // ── Create booking ─────────────────────────────────────────────
 export const createBooking = async (body) => {
   const {
@@ -59,22 +94,14 @@ export const createBooking = async (body) => {
     requested_date, requested_time, duration, notes,
   } = body;
 
-  // ── 1. Date range check ──────────────────────────────────────
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const bookDate  = parseISO(requested_date);
   const daysAhead = differenceInDays(bookDate, today);
 
-  if (daysAhead < 0) {
-    throw appError("Cannot book a date in the past.", 400);
-  }
-  if (daysAhead > 2) {
-    // Updated to match 3-day window (today=0, tomorrow=1, day-after=2)
-    throw appError("Bookings are only accepted up to 3 days ahead.", 400);
-  }
+  if (daysAhead < 0) throw appError("Cannot book a date in the past.", 400);
+  if (daysAhead > 2) throw appError("Bookings are only accepted up to 3 days ahead.", 400);
 
-  // ── 2. Past-time check (today only) ─────────────────────────
-  // If the booking is for today, the requested slot must not have started yet.
   if (daysAhead === 0 && isSlotInPast(requested_date, requested_time)) {
     throw appError(
       `The ${requested_time.slice(0, 5)} slot has already passed. Please choose a future time.`,
@@ -82,29 +109,20 @@ export const createBooking = async (body) => {
     );
   }
 
-  // ── 3. Basic time format sanity ──────────────────────────────
   const timeRx = /^\d{2}:\d{2}(:\d{2})?$/;
-  if (!timeRx.test(requested_time)) {
-    throw appError("Invalid time format. Use HH:MM.", 400);
-  }
+  if (!timeRx.test(requested_time)) throw appError("Invalid time format. Use HH:MM.", 400);
 
-  // ── 4. Get active court ──────────────────────────────────────
   const [[activeCourt]] = await pool.execute(
     "SELECT id FROM courts WHERE status = 'active' LIMIT 1",
   );
-  if (!activeCourt) {
-    throw appError("No active court available.", 503);
-  }
+  if (!activeCourt) throw appError("No active court available.", 503);
 
-  // ── 5. Ensure slot instances exist ───────────────────────────
   await ensureInstances(requested_date, activeCourt.id);
 
-  // ── 6. Transaction: lock + book ──────────────────────────────
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 
-    // Re-check inside transaction: slot must still be available AND not past
     const [allSlots] = await conn.execute(
       `SELECT ts.id, ts.start_time, ts.end_time, ts.status, ts.court_id
        FROM   time_slots ts
@@ -118,14 +136,11 @@ export const createBooking = async (body) => {
       [requested_date, requested_time],
     );
 
-    // Secondary past-time guard inside the transaction
-    // (handles race condition: someone books last second)
     if (daysAhead === 0) {
       const nowTime = currentTimeStr();
       const filtered = allSlots.filter(
         (s) => String(s.start_time).slice(0, 5) >= nowTime,
       );
-      // If the exact requested slot got filtered out, it has passed
       const requestedStillValid = filtered.some(
         (s) => String(s.start_time).slice(0, 5) === requested_time.slice(0, 5),
       );
@@ -136,7 +151,6 @@ export const createBooking = async (body) => {
           400,
         );
       }
-      // Use filtered list going forward
       allSlots.length = 0;
       allSlots.push(...filtered);
     }
@@ -184,7 +198,6 @@ export const createBooking = async (body) => {
     }
 
     const slotIds = chosenSlots.map((s) => s.id);
-
     await conn.execute(
       `UPDATE time_slots SET status = 'pending'
        WHERE id IN (${slotIds.map(() => "?").join(",")})`,
@@ -272,7 +285,7 @@ export const listBookings = async ({ status, sport_type, search, page, limit }) 
   return { bookings: rows, pagination: meta };
 };
 
-// ── Approve booking ────────────────────────────────────────────
+// ── Approve (pending → confirmed) ─────────────────────────────
 export const approveBooking = async (id, court_id) => {
   const conn = await pool.getConnection();
   try {
@@ -281,8 +294,7 @@ export const approveBooking = async (id, court_id) => {
     const [[booking]] = await conn.execute(
       "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE", [id],
     );
-    if (!booking)
-      throw appError("Booking not found.", 404);
+    if (!booking) throw appError("Booking not found.", 404);
     if (booking.status !== "pending")
       throw appError(`Booking is already ${booking.status}.`, 400);
 
@@ -292,8 +304,9 @@ export const approveBooking = async (id, court_id) => {
     const slotIds = bsRows.map((r) => r.slot_id);
 
     if (slotIds.length > 0) {
+      const ph = slotIds.map(() => "?").join(",");
       const [slots] = await conn.execute(
-        `SELECT id, status FROM time_slots WHERE id IN (${slotIds.map(() => "?").join(",")}) FOR UPDATE`,
+        `SELECT id, status FROM time_slots WHERE id IN (${ph}) FOR UPDATE`,
         slotIds,
       );
       const notPending = slots.filter((s) => s.status !== "pending");
@@ -302,7 +315,7 @@ export const approveBooking = async (id, court_id) => {
         throw appError("One or more slots are no longer pending.", 409);
       }
       await conn.execute(
-        `UPDATE time_slots SET status = 'booked' WHERE id IN (${slotIds.map(() => "?").join(",")})`,
+        `UPDATE time_slots SET status = 'booked' WHERE id IN (${ph})`,
         slotIds,
       );
     }
@@ -321,30 +334,20 @@ export const approveBooking = async (id, court_id) => {
   }
 };
 
-// ── Reject booking ─────────────────────────────────────────────
+// ── Reject (pending → rejected) ───────────────────────────────
 export const rejectBooking = async (id) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+
     const [[booking]] = await conn.execute(
       "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE", [id],
     );
-    if (!booking)
-      throw appError("Booking not found.", 404);
+    if (!booking) throw appError("Booking not found.", 404);
     if (booking.status !== "pending")
       throw appError(`Cannot reject a ${booking.status} booking.`, 400);
 
-    const [bsRows] = await conn.execute(
-      "SELECT slot_id FROM booking_slots WHERE booking_id = ? FOR UPDATE", [id],
-    );
-    const slotIds = bsRows.map((r) => r.slot_id);
-    if (slotIds.length > 0) {
-      await conn.execute(
-        `UPDATE time_slots SET status = 'available'
-         WHERE id IN (${slotIds.map(() => "?").join(",")}) AND status = 'pending'`,
-        slotIds,
-      );
-    }
+    await releaseSlots(conn, id, "available");
     await conn.execute("UPDATE bookings SET status = 'rejected' WHERE id = ?", [id]);
     await conn.commit();
     return { id: Number(id), displayId: toDisplayId(Number(id)), status: "rejected" };
@@ -356,30 +359,146 @@ export const rejectBooking = async (id) => {
   }
 };
 
-// ── Complete booking ───────────────────────────────────────────
+// ── Unreject (rejected → pending) ─────────────────────────────
+export const unrejectBooking = async (id) => {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [[booking]] = await conn.execute(
+      "SELECT id, status, requested_date, requested_time FROM bookings WHERE id = ? FOR UPDATE",
+      [id],
+    );
+    if (!booking) throw appError("Booking not found.", 404);
+    if (booking.status !== "rejected")
+      throw appError(`Only rejected bookings can be restored. Current: ${booking.status}.`, 400);
+
+    // Re-lock slots back to pending — throws 409 if any slot was grabbed
+    // by another booking since the rejection.
+    await relockSlots(conn, id);
+    await conn.execute("UPDATE bookings SET status = 'pending' WHERE id = ?", [id]);
+    await conn.commit();
+    return { id: Number(id), displayId: toDisplayId(Number(id)), status: "pending" };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+};
+
+// ── Unconfirm (confirmed → pending) ───────────────────────────
+export const unconfirmBooking = async (id) => {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [[booking]] = await conn.execute(
+      "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE", [id],
+    );
+    if (!booking) throw appError("Booking not found.", 404);
+    if (booking.status !== "confirmed")
+      throw appError(`Only confirmed bookings can be moved back to pending. Current: ${booking.status}.`, 400);
+
+    await releaseSlots(conn, id, "pending");
+    await conn.execute("UPDATE bookings SET status = 'pending' WHERE id = ?", [id]);
+    await conn.commit();
+    return { id: Number(id), displayId: toDisplayId(Number(id)), status: "pending" };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+};
+
+// ── Complete (confirmed → completed, admin manual) ─────────────
 export const completeBooking = async (id) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+
     const [[booking]] = await conn.execute(
       "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE", [id],
     );
-    if (!booking) {
-      await conn.rollback();
-      throw appError("Booking not found.", 404);
-    }
-    if (booking.status !== "confirmed") {
-      await conn.rollback();
-      throw appError(
-        `Booking must be confirmed to complete. Current: ${booking.status}.`, 400,
-      );
-    }
+    if (!booking) throw appError("Booking not found.", 404);
+    if (booking.status !== "confirmed")
+      throw appError(`Booking must be confirmed to complete. Current: ${booking.status}.`, 400);
+
     await conn.execute("UPDATE bookings SET status = 'completed' WHERE id = ?", [id]);
     await conn.commit();
     return { id: Number(id), displayId: toDisplayId(Number(id)), status: "completed" };
   } catch (err) {
     await conn.rollback();
     throw err;
+  } finally {
+    conn.release();
+  }
+};
+
+// ── Auto-complete (cron) ───────────────────────────────────────
+export const autoCompleteBookings = async () => {
+  const now = new Date();
+  const pad  = (n) => String(n).padStart(2, "0");
+  const nowDatetime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ` +
+                      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [expired] = await conn.execute(
+      `SELECT
+         b.id,
+         b.status,
+         ADDTIME(CAST(b.requested_date AS DATETIME), MAX(ts.end_time)) AS ends_at
+       FROM bookings b
+       JOIN booking_slots bs ON bs.booking_id = b.id
+       JOIN time_slots ts    ON ts.id = bs.slot_id
+       WHERE b.status IN ('pending', 'confirmed')
+       GROUP BY b.id, b.status, b.requested_date
+       HAVING ends_at <= ?
+       FOR UPDATE`,
+      [nowDatetime],
+    );
+
+    if (expired.length === 0) {
+      await conn.rollback();
+      return { processed: 0 };
+    }
+
+    let processed = 0;
+
+    for (const booking of expired) {
+      const newStatus = booking.status === "confirmed" ? "completed" : "auto_completed";
+
+      await conn.execute(
+        "UPDATE bookings SET status = ? WHERE id = ?",
+        [newStatus, booking.id],
+      );
+
+      const [bsRows] = await conn.execute(
+        "SELECT slot_id FROM booking_slots WHERE booking_id = ?",
+        [booking.id],
+      );
+      const slotIds = bsRows.map((r) => r.slot_id);
+      if (slotIds.length > 0) {
+        const ph = slotIds.map(() => "?").join(",");
+        await conn.execute(
+          `UPDATE time_slots SET status = 'available' WHERE id IN (${ph})`,
+          slotIds,
+        );
+      }
+
+      processed++;
+    }
+
+    await conn.commit();
+    return { processed };
+  } catch (err) {
+    await conn.rollback();
+    console.error("[autoComplete] transaction failed:", err.message);
+    return { processed: 0, error: err.message };
   } finally {
     conn.release();
   }
