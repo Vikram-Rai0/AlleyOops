@@ -1,19 +1,16 @@
-// src/utils/pagination.js
+const MAX_LIMIT     = 200;
+const DEFAULT_LIMIT = 10;
 
-/**
- * Returns safe pagination values and a meta object ready to send to clients.
- * @param {string|number} page
- * @param {string|number} limit
- * @param {number} total   – total record count (from COUNT query)
- */
 export const paginate = (page, limit, total) => {
-  const safePage  = Math.max(parseInt(page)  || 1,  1);
-  const safeLimit = Math.min(Math.max(parseInt(limit) || 10, 1), 100);
-  const offset    = (safePage - 1) * safeLimit;
+  const safePage  = Math.max(1, Math.trunc(Number(page))  || 1);
+  const safeLimit = Math.min(
+    Math.max(1, Math.trunc(Number(limit)) || DEFAULT_LIMIT),
+    MAX_LIMIT,
+  );
+  const offset     = (safePage - 1) * safeLimit;
   const totalPages = Math.ceil(total / safeLimit);
 
   return {
-    safePage,
     safeLimit,
     offset,
     meta: {
