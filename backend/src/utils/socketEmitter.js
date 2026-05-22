@@ -1,20 +1,19 @@
-// src/utils/socketEmitter.js
 // Thin helper layer that controllers call after a successful DB mutation.
 // Centralising event names here prevents typos between server and client.
 //
 // Event catalogue
 // ───────────────
-// TO "public:slots" room (all visitors):
-//   slot:updated       { slotId, date, startTime, endTime, status }
-//   slots:batch        [{ slotId, date, startTime, endTime, status }, ...]
+// TO "public:slots" room:
+//   slot:updated   { slotId, date, startTime, endTime, status }
+//   slots:batch    [{ slotId, date, startTime, endTime, status }, ...]
 //
-// TO "admin" room (authenticated admins):
-//   booking:new        full booking row (same shape as listBookings returns)
-//   booking:updated    { id, displayId, status }
-//   dashboard:refresh  {}  (tells Dashboard to re-fetch KPIs)
-//   notification:new   { id, type, title, message, is_read, metadata, created_at }
+// TO "admin" room:
+//   booking:new       full booking row
+//   booking:updated   { id, displayId, status }
+//   dashboard:refresh {}
+//   notification:new  { id, type, title, message, is_read, metadata, created_at }
 //
-// TO "user:<sessionId>" room (single user):
+// TO "user:<sessionId>" room:
 //   waitlist:available { slotId, date, startTime, endTime, position: 1 }
 
 import { getIO } from "../socket/index.js";
@@ -29,7 +28,6 @@ const emit = (room, event, payload) => {
 };
 
 // ── Slot events ───────────────────────────────────────────────
-
 export const emitSlotUpdated = (slot) => {
   emit("public:slots", "slot:updated", {
     slotId:    slot.slotId ?? slot.id,
@@ -53,7 +51,6 @@ export const emitSlotsUpdated = (slots) => {
 };
 
 // ── Booking events ────────────────────────────────────────────
-
 export const emitBookingNew = (booking) => {
   emit("admin", "booking:new", booking);
   emit("admin", "dashboard:refresh", {});
@@ -65,20 +62,11 @@ export const emitBookingUpdated = (id, displayId, status) => {
 };
 
 // ── Notification events ───────────────────────────────────────
-
-/**
- * Push a freshly-created notification to every connected admin.
- * The client's useSocket listener for "notification:new" updates
- * the bell badge and prepends the item to the dropdown list.
- *
- * @param {object} notification — row returned by createNotification()
- */
 export const emitNotification = (notification) => {
   emit("admin", "notification:new", notification);
 };
 
 // ── Waitlist events ───────────────────────────────────────────
-
 export const emitWaitlistAvailable = (sessionId, slotInfo) => {
   emit(`user:${sessionId}`, "waitlist:available", slotInfo);
 };
