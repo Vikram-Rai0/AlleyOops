@@ -21,9 +21,6 @@ const safeId = (id) => {
   return n;
 };
 
-// ── Server time helper ─────────────────────────────────────────
-// Returns "HH:MM" in server local time.
-// Set TZ=Asia/Kathmandu in your .env so this reflects NPT.
 const currentTimeStr = () => {
   const now = new Date();
   return (
@@ -34,17 +31,14 @@ const currentTimeStr = () => {
 };
 
 // ── Public: today + tomorrow + day-after slots ─────────────────
-// Returns { today: [...], tomorrow: [...], day_after: [...] }
-// Today's available slots are filtered: past start_times excluded.
-// Booked/pending slots that have already started are kept visible
-// so users can see the court is occupied.
+
 export const getPublicSlots = async () => {
   const today    = todayStr();
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
   const [[court]] = await pool.execute(
-    "SELECT id FROM courts WHERE status = 'active' LIMIT 1",
+    "SELECT id FROM courts WHERE status = 'active' AND deleted_at IS NULL LIMIT 1",
   );
   if (!court) return { today: [], tomorrow: [], day_after: [] };
 
@@ -67,15 +61,12 @@ export const getPublicSlots = async () => {
   const norm = (d) =>
     d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10);
 
-  // Filter today's past available slots
   const nowTime = currentTimeStr();
 
   const todaySlots = rows
     .filter((r) => norm(r.date) === today)
     .filter((r) => {
       const slotStart = String(r.start_time).slice(0, 5);
-      // Only hide available slots that are in the past.
-      // Keep booked/pending past slots visible (court is occupied).
       if (r.status === "available") return slotStart > nowTime;
       return true;
     });
@@ -88,6 +79,7 @@ export const getPublicSlots = async () => {
 };
 
 // ── Admin: paginated slot instance list ───────────────────────
+
 export const listAllSlots = async ({ page, limit, date, status, court_id }) => {
   const conditions = [], params = [];
 
@@ -98,10 +90,7 @@ export const listAllSlots = async ({ page, limit, date, status, court_id }) => {
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const [[{ total }]] = await pool.query(
-    `SELECT COUNT(*) AS total
-     FROM time_slots ts
-     JOIN courts c ON ts.court_id = c.id
-     ${where}`,
+    `SELECT COUNT(*) AS total FROM time_slots ts JOIN courts c ON ts.court_id = c.id ${where}`,
     params,
   );
 
@@ -124,14 +113,69 @@ export const listAllSlots = async ({ page, limit, date, status, court_id }) => {
   return { slots, pagination: meta };
 };
 
-// ── Admin: delete a single available slot instance ────────────
+// ── Admin: delete a single slot instance ──────────────────────
+
 export const deleteSlot = async (rawId) => {
   const id = safeId(rawId);
-  const [result] = await pool.execute(
-    "DELETE FROM time_slots WHERE id = ? AND status = 'available'", [id],
-  );
-  if (result.affectedRows === 0) {
-    throw error("Slot not found or not deletable (booked/pending).", 404);
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    // Hard block: confirmed bookings cannot be deleted
+    const [[confirmedBooking]] = await conn.execute(
+      `SELECT b.id FROM bookings b
+       JOIN booking_slots bs ON bs.booking_id = b.id
+       WHERE bs.slot_id = ? AND b.status = 'confirmed' LIMIT 1`,
+      [id],
+    );
+    if (confirmedBooking) {
+      await conn.rollback();
+      throw error("Cannot delete a slot that has a confirmed booking.", 409);
+    }
+
+    // Auto-reject any pending bookings tied to this slot
+    const [pendingBookings] = await conn.execute(
+      `SELECT b.id FROM bookings b
+       JOIN booking_slots bs ON bs.booking_id = b.id
+       WHERE bs.slot_id = ? AND b.status = 'pending'`,
+      [id],
+    );
+
+    if (pendingBookings.length > 0) {
+      const bookingIds = pendingBookings.map((r) => r.id);
+      const ph = bookingIds.map(() => "?").join(",");
+
+      await conn.execute(
+        `UPDATE bookings SET status = 'rejected' WHERE id IN (${ph})`,
+        bookingIds,
+      );
+
+      await conn.execute(
+        `UPDATE time_slots ts
+         JOIN booking_slots bs ON bs.slot_id = ts.id
+         WHERE bs.booking_id IN (${ph}) AND ts.id != ? AND ts.status = 'pending'
+         SET ts.status = 'available'`,
+        [...bookingIds, id],
+      );
+    }
+
+    // Remove booking_slots rows referencing this slot
+    await conn.execute(`DELETE FROM booking_slots WHERE slot_id = ?`, [id]);
+
+    // Delete the slot itself
+    const [result] = await conn.execute("DELETE FROM time_slots WHERE id = ?", [id]);
+    if (result.affectedRows === 0) {
+      await conn.rollback();
+      throw error("Slot not found.", 404);
+    }
+
+    await conn.commit();
+    return { id, deleted: true, rejectedBookings: pendingBookings.length };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
   }
-  return { id, deleted: true };
 };
