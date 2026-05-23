@@ -1,161 +1,185 @@
 // src/services/authService.js
-// Switched from JWT+bcrypt to session-based auth + Argon2id.
-import argon2 from "argon2";
-import crypto from "crypto";
-import pool from "../config/database.js";
-import logger from "../utils/logger.js";
+import argon2  from "argon2";
+import crypto  from "crypto";
+import pool    from "../config/database.js";
+import logger  from "../utils/logger.js";
 import { rotateCsrf } from "../middleware/csrf.js";
 
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_MINUTES = 15;
+// ── Constants ─────────────────────────────────────────────────────────────
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MINUTES     = 15;
+
+// argon2id parameters — explicit so they never silently change with library
+// upgrades.  Matches the hashes already stored in the admins table.
 const ARGON2_OPTS = {
-  type: argon2.argon2id,
-  memoryCost: 65536,   // 64 MB
-  timeCost: 3,
-  parallelism: 4,
+  type:         argon2.argon2id,
+  memoryCost:   65536, // 64 MiB
+  timeCost:     3,
+  parallelism:  4,
 };
 
-// Dummy hash burned during user-not-found path to prevent timing-based enumeration.
-// Pre-computed Argon2id hash — same cost as real passwords.
-const DUMMY_HASH = await argon2.hash("dummy_timing_equalizer", ARGON2_OPTS);
+// Pre-computed hash used for timing equalisation when the username is not
+// found.  Prevents an attacker from enumerating valid usernames by measuring
+// the response time difference between "user not found" (instant) and "wrong
+// password" (argon2 verify takes ~100ms).
+// Value is a valid argon2id hash of an arbitrary string; never compared
+// successfully — it is only verified to consume the same CPU time.
+const DUMMY_HASH =
+  "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$" +
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-const appError = (msg, code = 400) =>
-  Object.assign(new Error(msg), { statusCode: code, isOperational: true });
+// ── Internal helpers ──────────────────────────────────────────────────────
 
-// ── attemptLogin ───────────────────────────────────────────────
-// Returns the admin row on success; throws on failure.
-// Execution order: fetch → lockout check → argon2.verify → update counters
+const appError = (msg, code = 400) => {
+  const e = new Error(msg);
+  e.statusCode    = code;
+  e.isOperational = true;
+  return e;
+};
+
+// ── Public API ────────────────────────────────────────────────────────────
+
+/**
+ * Verify username + password.  Returns the admin row on success.
+ * Throws an operational error on failure (wrong password, account locked).
+ *
+ * Schema: admins(id, username, password_hash, failed_attempts, locked_until)
+ */
 export const attemptLogin = async (username, password) => {
-  const norm = username.trim().toLowerCase();
-
-  const [rows] = await pool.execute(
+  // 1. Fetch admin — use a single query; timing equalisation covers the
+  //    "not found" case below.
+  const [[admin]] = await pool.execute(
     `SELECT id, username, password_hash, failed_attempts, locked_until
      FROM admins WHERE username = ? LIMIT 1`,
-    [norm],
+    [username],
   );
-  const admin = rows[0] ?? null;
 
-  // Lockout check BEFORE argon2 (prevents bypass with correct password)
-  if (admin?.locked_until && new Date(admin.locked_until) > new Date()) {
-    const remaining = Math.ceil((new Date(admin.locked_until) - Date.now()) / 60_000);
-    logger.warn("Login attempt on locked account", { username: norm });
-    throw appError(
-      `Account locked. Try again in ${remaining} minute${remaining !== 1 ? "s" : ""}.`,
-      429,
-    );
-  }
+  // 2. Always run argon2.verify so the response time is the same whether
+  //    the user exists or not (timing equalisation).
+  const hashToVerify = admin ? admin.password_hash : DUMMY_HASH;
+  const isValid = await argon2.verify(hashToVerify, password, ARGON2_OPTS);
 
-  // Always run argon2 — prevents timing-based username enumeration
-  const valid = await argon2.verify(admin ? admin.password_hash : DUMMY_HASH, password);
-
-  if (!admin || !valid) {
+  if (!admin || !isValid) {
     if (admin) {
+      // Increment failed_attempts; lock account after MAX_FAILED_ATTEMPTS.
       const newAttempts = (admin.failed_attempts ?? 0) + 1;
       if (newAttempts >= MAX_FAILED_ATTEMPTS) {
-        const lockedUntil = new Date(Date.now() + LOCKOUT_MINUTES * 60_000);
         await pool.execute(
-          "UPDATE admins SET failed_attempts = ?, locked_until = ? WHERE id = ?",
-          [newAttempts, lockedUntil, admin.id],
+          `UPDATE admins
+              SET failed_attempts = ?,
+                  locked_until    = DATE_ADD(NOW(), INTERVAL ? MINUTE)
+            WHERE id = ?`,
+          [newAttempts, LOCKOUT_MINUTES, admin.id],
         );
-        logger.warn("Account locked after max failed attempts", { username: norm });
-      } else {
-        await pool.execute(
-          "UPDATE admins SET failed_attempts = ? WHERE id = ?",
-          [newAttempts, admin.id],
+        throw appError(
+          `Account locked for ${LOCKOUT_MINUTES} minutes after too many failed attempts.`,
+          429,
         );
       }
+      await pool.execute(
+        "UPDATE admins SET failed_attempts = ? WHERE id = ?",
+        [newAttempts, admin.id],
+      );
     }
     throw appError("Invalid username or password.", 401);
   }
 
-  // Reset counters on success
-  if (admin.failed_attempts > 0 || admin.locked_until) {
-    await pool.execute(
-      "UPDATE admins SET failed_attempts = 0, locked_until = NULL WHERE id = ?",
-      [admin.id],
+  // 3. Check lockout — evaluated AFTER password verification to prevent a
+  //    timing oracle on locked accounts (attacker shouldn't know if an
+  //    account is locked without providing a correct password).
+  if (admin.locked_until && new Date(admin.locked_until) > new Date()) {
+    throw appError(
+      `Account locked until ${admin.locked_until}. Try again later.`,
+      429,
     );
   }
 
-  logger.info("Successful admin login", { adminId: admin.id, username: norm });
+  // 4. Successful login — reset failure counter.
+  await pool.execute(
+    "UPDATE admins SET failed_attempts = 0, locked_until = NULL WHERE id = ?",
+    [admin.id],
+  );
+
+  logger.info({ message: "admin:login", adminId: admin.id, username: admin.username });
   return admin;
 };
 
-// ── createSession ──────────────────────────────────────────────
-// Writes user data into an express-session, regenerating the session ID
-// first to prevent session fixation.
-export const createSession = async (req, res, admin) => {
-  // session.regenerate() creates a new session ID — prevents fixation attacks
-  await new Promise((resolve, reject) =>
-    req.session.regenerate((err) => (err ? reject(err) : resolve())),
-  );
+/**
+ * Regenerate the session (prevents session fixation), attach identity data,
+ * persist to Redis, and rotate the CSRF token.
+ *
+ * MUST be called after a successful attemptLogin().
+ */
+export const createSession = (req, res, admin) =>
+  new Promise((resolve, reject) => {
+    req.session.regenerate((err) => {
+      if (err) return reject(err);
 
-  req.session.userId = admin.id;
-  req.session.username = admin.username;
-  req.session.role = "admin";
-  req.session.csrfToken = crypto.randomBytes(32).toString("hex");
-  req.session.loginAt = Date.now();
-  req.session.ipAddress = req.ip;
-  req.session.absoluteExpiry = Date.now() + 24 * 60 * 60 * 1000;  // 24h hard cap
+      req.session.userId        = admin.id;
+      req.session.username      = admin.username;
+      req.session.role          = "admin";
+      // Hard 24-hour absolute ceiling regardless of the 7-day rolling maxAge.
+      req.session.absoluteExpiry = Date.now() + 24 * 60 * 60 * 1000;
 
-  await new Promise((resolve, reject) =>
-    req.session.save((err) => (err ? reject(err) : resolve())),
-  );
-
-  // Set the readable CSRF cookie so frontend JS can read and attach to headers
-  res.cookie("csrf_token", req.session.csrfToken, {
-    httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/api",
-    domain: process.env.COOKIE_DOMAIN || undefined,
+      req.session.save((saveErr) => {
+        if (saveErr) return reject(saveErr);
+        // Rotate CSRF token on the new session so pre-login tokens are invalid.
+        rotateCsrf(req, res);
+        resolve();
+      });
+    });
   });
-};
 
-// ── destroySession ─────────────────────────────────────────────
-export const destroySession = async (req, res) => {
-  await new Promise((resolve) => req.session.destroy(resolve));
-  res.clearCookie("session_id", {
-    path: "/api", domain: process.env.COOKIE_DOMAIN || undefined,
-    secure: true, httpOnly: true, sameSite: "strict",
+/**
+ * Destroy the session in Redis and clear both auth cookies from the browser.
+ */
+export const destroySession = (req, res) =>
+  new Promise((resolve, reject) => {
+    req.session.destroy((err) => {
+      if (err) return reject(err);
+
+      const cookieOpts = {
+        secure:   process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path:     "/",
+      };
+      res.clearCookie("session_id",  { ...cookieOpts, httpOnly: true });
+      res.clearCookie("csrf_token",  cookieOpts);
+      resolve();
+    });
   });
-  res.clearCookie("csrf_token", {
-    path: "/api", domain: process.env.COOKIE_DOMAIN || undefined,
-    secure: true, sameSite: "strict",
-  });
-};
 
-// ── hashPassword / verifyPassword ──────────────────────────────
-export const hashPassword = (plain) => argon2.hash(plain, ARGON2_OPTS);
-export const verifyPassword = (hash, plain) => argon2.verify(hash, plain);
-
-// ── createAdmin ────────────────────────────────────────────────
+/**
+ * Create a new admin account.
+ * Disabled in production via the /register route guard in adminRoutes.js.
+ */
 export const createAdmin = async (username, password) => {
-  const norm = username.trim().toLowerCase();
-  const complexityRe = /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,}$/;
-  if (!complexityRe.test(password)) {
-    throw appError(
-      "Password must be ≥12 chars with uppercase, lowercase, number and special character.", 400,
-    );
-  }
-  const [existing] = await pool.execute(
-    "SELECT id FROM admins WHERE username = ? LIMIT 1", [norm],
+  // Check for existing username before hashing (saves CPU on duplicate attempt)
+  const [[existing]] = await pool.execute(
+    "SELECT id FROM admins WHERE username = ? LIMIT 1",
+    [username],
   );
-  if (existing.length > 0) throw appError("Username already exists.", 409);
+  if (existing) throw appError("Username already taken.", 409);
 
-  const hash = await hashPassword(password);
+  const hash = await argon2.hash(password, ARGON2_OPTS);
   const [result] = await pool.execute(
-    "INSERT INTO admins (username, password_hash) VALUES (?, ?)", [norm, hash],
+    "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+    [username, hash],
   );
-  logger.info("New admin account created", { username: norm });
-  return { id: result.insertId, username: norm };
+
+  logger.info({ message: "admin:created", id: result.insertId, username });
+  return { id: result.insertId, username };
 };
 
-// ── getAdminById ───────────────────────────────────────────────
+/**
+ * Fetch an admin row by primary key.
+ * Used by the /me endpoint as a fallback if session data is insufficient.
+ */
 export const getAdminById = async (id) => {
-  const [rows] = await pool.execute(
-    "SELECT id, username FROM admins WHERE id = ? LIMIT 1", [id],
+  const [[admin]] = await pool.execute(
+    "SELECT id, username FROM admins WHERE id = ? LIMIT 1",
+    [id],
   );
-  return rows[0] ?? null;
+  return admin ?? null;
 };
