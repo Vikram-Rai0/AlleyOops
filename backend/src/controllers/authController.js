@@ -1,50 +1,54 @@
 // src/controllers/authController.js
-import * as authService from "../services/authService.js";
-import * as R from "../utils/response.js";
+import {
+  attemptLogin,
+  createSession,
+  destroySession,
+  createAdmin,
+  getAdminById,
+} from "../services/authService.js";
+import { ok, created, unauthorized } from "../utils/response.js";
 
-// POST /api/admin/login
 export const login = async (req, res, next) => {
   try {
     const { username, password } = req.body;
-    const admin = await authService.attemptLogin(username, password);
-    const token = authService.signToken(admin.id);
-
-    res.cookie(authService.COOKIE_NAME, token, authService.cookieOptions());
-
-    return R.ok(res, { id: admin.id, username: admin.username }, "Login successful");
+    const admin = await attemptLogin(username, password);
+    await createSession(req, res, admin);
+    return ok(res, { id: admin.id, username: admin.username, role: "admin" }, "Login successful.");
   } catch (err) {
     next(err);
   }
 };
 
-// POST /api/admin/register
+export const logout = async (req, res, next) => {
+  try {
+    await destroySession(req, res);
+    return ok(res, null, "Logged out successfully.");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const me = async (req, res, next) => {
+  try {
+    // FIX: req.user is fully populated by requireAuth from session data.
+    // No DB hit needed for a simple identity check — if the session is valid
+    // the account exists. Use getAdminById only if you need live account status
+    // (e.g. detecting mid-session deactivation).
+    return ok(res, {
+      id:       req.user.id,
+      username: req.user.username,
+      role:     req.user.role,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const register = async (req, res, next) => {
   try {
     const { username, password } = req.body;
-    const admin = await authService.createAdmin(username, password);
-    return R.created(res, admin, "User registered successfully.");
-  } catch (err) {
-    next(err);
-  }
-};
-
-// POST /api/admin/logout
-export const logout = (req, res) => {
-  res.clearCookie(authService.COOKIE_NAME, {
-    httpOnly: true,
-    secure:   process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-    path:     "/",
-  });
-  return R.ok(res, null, "Logged out successfully.");
-};
-
-// GET /api/admin/me
-export const me = async (req, res, next) => {
-  try {
-    const admin = await authService.getAdminById(req.user.id);
-    if (!admin) return R.notFound(res, "Admin not found.");
-    return R.ok(res, admin);
+    const admin = await createAdmin(username, password);
+    return created(res, { id: admin.id, username: admin.username }, "Admin account created.");
   } catch (err) {
     next(err);
   }
