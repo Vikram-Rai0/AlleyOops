@@ -17,10 +17,10 @@ export const initSocket = (httpServer, corsOrigins) => {
     transports: ["websocket", "polling"],
   });
 
-  // Share the same session middleware instance with Express so that
-  // Socket.IO handshakes read the correct session store.
-  // IMPORTANT: this must be the SAME exported instance used in index.js,
-  // not a second call to session({ … }).
+  // Share the same session middleware instance with Express so Socket.IO
+  // handshakes read from the correct session store.
+  // IMPORTANT: must be the SAME exported instance used in server.js — not a
+  // second session({ … }) call which would use a different store reference.
   _io.engine.use((req, res, next) => {
     sessionMiddleware(req, res, next);
   });
@@ -42,19 +42,57 @@ export const initSocket = (httpServer, corsOrigins) => {
       rooms: [...socket.rooms],
     });
 
-    // ── Waitlist events ──────────────────────────────────────
+    // ── Per-socket rate limiting for waitlist actions ─────────────────────
+    // Simple in-memory throttle — no Redis needed since limits are per-socket,
+    // not per-user across instances. 1 action per second per socket.
+    const lastWaitlistAction = new Map();
+
+    const isRateLimited = (key) => {
+      const now = Date.now();
+      if (now - (lastWaitlistAction.get(key) ?? 0) < 1000) return true;
+      lastWaitlistAction.set(key, now);
+      return false;
+    };
+
+    // ── Waitlist: join ────────────────────────────────────────────────────
     socket.on("waitlist:join", async (payload) => {
       try {
+        if (isRateLimited("join")) {
+          return socket.emit("waitlist:error", { message: "Too many requests. Slow down." });
+        }
+
+        // FIX: validate payload before spreading into service call.
+        // Previously `{ ...payload, sessionId }` spread arbitrary user-supplied
+        // keys directly into joinWaitlist — pollution/injection risk.
+        const slotId = Number(payload?.slotId);
+        if (!Number.isInteger(slotId) || slotId < 1) {
+          return socket.emit("waitlist:error", { message: "Invalid slot ID." });
+        }
+
+        const userName  = typeof payload?.userName  === "string" ? payload.userName.slice(0, 128)  : undefined;
+        const userEmail = typeof payload?.userEmail === "string" ? payload.userEmail.slice(0, 255) : undefined;
+
         const { joinWaitlist } = await import("../services/waitlistService.js");
-        const result = await joinWaitlist({ ...payload, sessionId });
+        const result = await joinWaitlist({ slotId, sessionId, userName, userEmail });
         socket.emit("waitlist:joined", result);
       } catch (err) {
         socket.emit("waitlist:error", { message: err.message });
       }
     });
 
-    socket.on("waitlist:leave", async ({ slotId }) => {
+    // ── Waitlist: leave ───────────────────────────────────────────────────
+    socket.on("waitlist:leave", async (payload) => {
       try {
+        if (isRateLimited("leave")) {
+          return socket.emit("waitlist:error", { message: "Too many requests. Slow down." });
+        }
+
+        // FIX: validate slotId explicitly — don't destructure blindly
+        const slotId = Number(payload?.slotId);
+        if (!Number.isInteger(slotId) || slotId < 1) {
+          return socket.emit("waitlist:error", { message: "Invalid slot ID." });
+        }
+
         const { leaveWaitlist } = await import("../services/waitlistService.js");
         await leaveWaitlist({ slotId, sessionId });
         socket.emit("waitlist:left", { slotId });
