@@ -8,11 +8,19 @@ import {
   toggleInstance,
 } from "../services/slotTemplateService.js";
 import { emitSlotUpdated } from "../utils/socketEmitter.js";
+import { cacheKey, getCache, setCache, invalidateBookingCaches } from "../utils/cache.js";
+
+const SLOTS_TTL_SEC = Number(process.env.CACHE_SLOTS_TTL_SEC) || 15;
 
 // ── Public ─────────────────────────────────────────────────────
 export const getPublicSlots = async (req, res, next) => {
   try {
+    const key    = cacheKey.publicSlots();
+    const cached = await getCache(key);
+    if (cached) return R.ok(res, cached, "Slots fetched.");
+
     const data = await slotService.getPublicSlots();
+    await setCache(key, data, SLOTS_TTL_SEC);
     return R.ok(res, data, "Slots fetched.");
   } catch (err) { next(err); }
 };
@@ -29,6 +37,7 @@ export const getAllSlots = async (req, res, next) => {
 export const deleteSlot = async (req, res, next) => {
   try {
     const result = await slotService.deleteSlot(req.params.id);
+    await invalidateBookingCaches();
     return R.ok(res, result, "Slot deleted.");
   } catch (err) { next(err); }
 };
@@ -69,6 +78,7 @@ export const toggleSlotInstance = async (req, res, next) => {
       status:     result.status,
     });
 
+    await invalidateBookingCaches();
     return R.ok(res, result, "Slot instance toggled.");
   } catch (err) { next(err); }
 };
