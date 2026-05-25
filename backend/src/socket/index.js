@@ -8,11 +8,11 @@ let _io = null;
 export const initSocket = (httpServer, corsOrigins) => {
   _io = new Server(httpServer, {
     cors: {
-      origin:      corsOrigins,
+      origin: corsOrigins,
       credentials: true,
     },
-    pingTimeout:    20_000,
-    pingInterval:   25_000,
+    pingTimeout: 20_000,
+    pingInterval: 25_000,
     connectTimeout: 10_000,
     transports: ["websocket", "polling"],
   });
@@ -26,16 +26,16 @@ export const initSocket = (httpServer, corsOrigins) => {
   });
 
   _io.on("connection", (socket) => {
-    const session   = socket.request.session;
+    const session = socket.request.session;
     const sessionId = session?.id ?? socket.id;
-    const isAdmin   = !!session?.userId && session?.role === "admin";
+    const isAdmin = !!session?.userId && session?.role === "admin";
 
     socket.join("public:slots");
     if (isAdmin) socket.join("admin");
     socket.join(`user:${sessionId}`);
 
     logger.info({
-      message:  "socket:connected",
+      message: "socket:connected",
       socketId: socket.id,
       sessionId,
       isAdmin,
@@ -69,7 +69,7 @@ export const initSocket = (httpServer, corsOrigins) => {
           return socket.emit("waitlist:error", { message: "Invalid slot ID." });
         }
 
-        const userName  = typeof payload?.userName  === "string" ? payload.userName.slice(0, 128)  : undefined;
+        const userName = typeof payload?.userName === "string" ? payload.userName.slice(0, 128) : undefined;
         const userEmail = typeof payload?.userEmail === "string" ? payload.userEmail.slice(0, 255) : undefined;
 
         const { joinWaitlist } = await import("../services/waitlistService.js");
