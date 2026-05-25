@@ -4,6 +4,7 @@ import { createClient } from "redis";
 import logger from "../utils/logger.js";
 
 export const redisClient = createClient({ url: process.env.REDIS_URL });
+const isProd = process.env.NODE_ENV === "production";
 
 redisClient.on("error",   (err) => logger.error("Redis client error", { err: err.toString(), stack: err.stack }));
 redisClient.on("connect", ()    => logger.info("Redis connected"));
@@ -28,8 +29,8 @@ export const sessionMiddleware = session({
   unset:             "destroy",
   cookie: {
     httpOnly: true,
-    secure:   process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure:   isProd,
+    sameSite: isProd ? "none" : "lax",
     maxAge:   7 * 24 * 60 * 60 * 1000,
     path:     "/",
     domain:   process.env.COOKIE_DOMAIN || undefined,
