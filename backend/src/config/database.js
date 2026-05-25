@@ -13,7 +13,7 @@ const pool = mysql.createPool({
   // Enable SSL when connecting to an external / TLS-enforced MySQL.
   // Set DB_SSL=true in Railway env vars if using PlanetScale, RDS, etc.
   // Railway's internal MySQL plugin uses a private network — SSL optional there.
-  ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: true } : undefined,
+ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : undefined,
 
   waitForConnections: true,
   connectionLimit: 10,
