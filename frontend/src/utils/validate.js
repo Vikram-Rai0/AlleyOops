@@ -13,8 +13,8 @@ export const validate = (schema, data) => {
   const result = schema.safeParse(data);
   return {
     success: result.success,
-    data:    result.success ? result.data : null,
-    error:   result.success ? null : result.error.format(),
+    data: result.success ? result.data : null,
+    error: result.success ? null : result.error.format(),
   };
 };
 
@@ -51,8 +51,8 @@ export const loginSchema = z.object({
 });
 
 export const courtSchema = z.object({
-  sport_type:  z.enum(VALID_SPORTS),
-  court_name:  z.string().min(2).max(100),
+  sport_type: z.enum(VALID_SPORTS),
+  court_name: z.string().min(2).max(100),
   hourly_rate: z
     .string()
     .regex(/^\d+(\.\d+)?$/)
@@ -62,12 +62,12 @@ export const courtSchema = z.object({
 
 export const slotSchema = z
   .object({
-    court_id:   z.number(),
-    date:       z.string(),
+    court_id: z.number(),
+    date: z.string(),
     start_time: z.string(),
-    end_time:   z.string(),
+    end_time: z.string(),
   })
   .refine((d) => d.end_time > d.start_time, {
     message: "End time must be after start time",
-    path:    ["end_time"],
+    path: ["end_time"],
   });
