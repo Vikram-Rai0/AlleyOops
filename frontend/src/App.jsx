@@ -1,99 +1,91 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { Suspense, lazy } from "react";
-import { Toaster } from "react-hot-toast";
-import { AuthProvider } from "./context/AuthContext";
-import ProtectedRoute from "./components/ui/ProtectedRoute";
+import { ErrorBoundary }  from "./components/ErrorBoundary";
+import { useAuth }        from "./context/AuthContext.js";
+import { AuthProvider }   from "./context/AuthProvider.jsx";
+import AdminLayout        from "./layouts/AdminLayout.jsx";
+import { PageLoader }     from "./components/ui/Spinner";
 
-// Layouts
-import PublicLayout from "./layouts/PublicLayout";
-import AdminLayout from "./layouts/AdminLayout";
+// ── Public pages (lazy — not needed immediately) ──────────────
+const HomePage  = lazy(() => import("./pages/HomePage"));
+const BookPage  = lazy(() => import("./pages/BookPage"));
+const Taekwondo = lazy(() => import("./pages/Taekwondo")); 
+const BasketballPage = lazy(() => import("./pages/BasketballPage"));
+const PickleballPage = lazy(() => import("./pages/PickleballPage"));
 
-/* ─────────────────────────────
-   LAZY LOADED PAGES (PERFORMANCE)
-───────────────────────────── */
-const HomePage = lazy(() => import("./pages/HomePage"));
-const AboutPage = lazy(() => import("./pages/AboutPage"));
-const SportsPage = lazy(() => import("./pages/SportsPage"));
-const BookCourtPage = lazy(() => import("./pages/BookCourtPage"));
-const ContactPage = lazy(() => import("./pages/ContactPage"));
+// ── Admin pages ───────────────────────────────────────────────
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const Dashboard  = lazy(() => import("./pages/admin/Dashboard"));
+const Bookings   = lazy(() => import("./pages/admin/Bookings"));
+const Courts     = lazy(() => import("./pages/admin/Courts"));
+const TimeSlots  = lazy(() => import("./pages/admin/TimeSlots"));
 
-const AdminLoginPage = lazy(() => import("./pages/AdminLoginPage"));
-const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage"));
-const AdminBookingsPage = lazy(() => import("./pages/AdminBookingsPage"));
-const AdminCourtsPage = lazy(() => import("./pages/AdminCourtsPage"));
-const AdminSlotsPage = lazy(() => import("./pages/AdminSlotsPage"));
+// ── AdminGuard ────────────────────────────────────────────────
+function AdminGuard({ children }) {
+  const { admin, loading } = useAuth();
+  if (loading)  return <PageLoader />;
+  if (!admin)   return <Navigate to="/admin/login" replace />;
+  return children;
+}
 
-/* ─────────────────────────────
-   LOADING UI
-───────────────────────────── */
-const Loader = () => (
-  <div className="flex items-center justify-center min-h-screen text-gray-500">
-    Loading...
-  </div>
-);
+// ── LoginGuard ────────────────────────────────────────────────
+function LoginGuard({ children }) {
+  const { admin, loading } = useAuth();
+  if (loading) return <PageLoader />;
+  if (admin)   return <Navigate to="/admin/dashboard" replace />;
+  return children;
+}
+
+function AppRoutes() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        {/* Public */}
+        <Route path="/"          element={<ErrorBoundary><HomePage /></ErrorBoundary>} />
+        <Route path="/book"      element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
+        <Route path="/taekwondo" element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
+        <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
+        <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
+
+
+        {/* Admin login */}
+        <Route
+          path="/admin/login"
+          element={
+            <LoginGuard>
+              <AdminLogin />
+            </LoginGuard>
+          }
+        />
+
+        {/* Protected admin shell */}
+        <Route
+          path="/admin"
+          element={
+            <AdminGuard>
+              <ErrorBoundary>
+                <AdminLayout />
+              </ErrorBoundary>
+            </AdminGuard>
+          }
+        >
+          <Route index         element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+          <Route path="bookings"  element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
+          <Route path="courts"    element={<ErrorBoundary><Courts /></ErrorBoundary>} />
+          <Route path="slots"     element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-
-        {/* Toasts */}
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: "#1e293b",
-              color: "#f1f5f9",
-              fontSize: "14px",
-              borderRadius: "12px",
-              padding: "12px 16px",
-            },
-            success: { iconTheme: { primary: "#22c55e", secondary: "#f1f5f9" } },
-            error: { iconTheme: { primary: "#ef4444", secondary: "#f1f5f9" } },
-          }}
-        />
-
-        {/* Suspense for lazy loading */}
-        <Suspense fallback={<Loader />}>
-          <Routes>
-
-            {/* ───── PUBLIC ROUTES ───── */}
-            <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
-            <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
-            <Route path="/sports" element={<PublicLayout><SportsPage /></PublicLayout>} />
-            <Route path="/sports/:slug" element={<PublicLayout><SportsPage /></PublicLayout>} />
-            <Route path="/book-court" element={<PublicLayout><BookCourtPage /></PublicLayout>} />
-            <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
-
-            {/* ───── ADMIN LOGIN ───── */}
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-
-            {/* ───── ADMIN PROTECTED WRAPPER ───── */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute>
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="dashboard" element={<AdminDashboardPage />} />
-              <Route path="bookings" element={<AdminBookingsPage />} />
-              <Route path="courts" element={<AdminCourtsPage />} />
-              <Route path="slots" element={<AdminSlotsPage />} />
-            </Route>
-
-            {/* ───── REDIRECTS ───── */}
-            <Route path="/admin/" element={<Navigate to="/admin/dashboard" replace />} />
-
-            {/* ───── 404 PAGE ───── */}
-            <Route path="*" element={<div className="p-10 text-center">404 - Page Not Found</div>} />
-
-          </Routes>
-        </Suspense>
-
-      </AuthProvider>
-    </BrowserRouter>
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
   );
 }
