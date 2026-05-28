@@ -8,33 +8,40 @@ import { publicApi } from "../api/index";
 import { ArrowRight } from "lucide-react";
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
-import heroBg from "../components/public/heroSectionBg.jpg";
+import heroBg from "../assets/heroSectionBg.jpg";
 
-const TODAY_STR = format(new Date(), "yyyy-MM-dd");
-const TOMORROW_STR = format(addDays(new Date(), 1), "yyyy-MM-dd");
-const DAY2_STR = format(addDays(new Date(), 2), "yyyy-MM-dd");
+/* ─── Helper (stable, no deps) ──────────────────────────────── */
+function getDayOptions() {
+  const today = new Date();
+  return [
+    { key: "today", label: "TODAY", date: today },
+    {
+      key: "tomorrow",
+      label: format(addDays(today, 1), "EEE").toUpperCase(),
+      date: addDays(today, 1),
+    },
+    {
+      key: "day_after",
+      label: format(addDays(today, 2), "EEE").toUpperCase(),
+      date: addDays(today, 2),
+    },
+  ];
+}
 
 /* ─── Hero ──────────────────────────────────────────────────── */
 function Hero() {
   return (
     <section className="relative isolate overflow-hidden  text-white ">
-      {/* Background Image */}
-
       <img
         src={heroBg}
         alt="court"
         className="absolute inset-0 w-full h-full object-cover brightness-75"
       />
-
-      <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#020617]/45 to-black/70 bg-slate-700/45 " />
-      {/* Content */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#020617]/45 to-black/70 bg-slate-700/40 " />
       <div className="container-page relative py-12 md:py-40 ">
-        {/* Top label */}
         <span className="font-sans label-eyebrow text-white/70 animate-fade-in text-[12px] font-semibold   ">
           SPORTZONE KATHMANDU · EST. 2018
         </span>
-
-        {/* Heading */}
         <h1
           className="mt-4max-w-4xl font-display  scale-y-100 leading-[0.90]  from-neutral-50 tracking-tight font-semibold text-balance animate-fade-in-up "
           style={{ fontSize: "clamp(3.75rem, 6vw, 6rem)" }}
@@ -43,14 +50,10 @@ function Hero() {
           <br />
           TODAY
         </h1>
-
-        {/* Description */}
         <p className="mt-6 max-w-xl text-md text-white/80 animate-fade-in-up [animation-delay:120ms]">
           Five professional courts. Open every day 7AM to 10PM. Instant booking,
           confirmed within 24 hours.
         </p>
-
-        {/* Buttons */}
         <div className="mt-10 flex flex-wrap gap-4 animate-fade-in-up [animation-delay:200ms]">
           <Link
             to="/book"
@@ -58,7 +61,6 @@ function Hero() {
           >
             Book a Court →
           </Link>
-
           <a
             href="#availability"
             className="inline-flex items-center gap-2 rounded-md border border-white/30 bg-white/5 px-7 py-4 font-semibold text-white backdrop-blur transition hover:bg-white/10"
@@ -67,8 +69,6 @@ function Hero() {
           </a>
         </div>
       </div>
-
-      {/* Bottom Stats Bar */}
       <div className="relative border-t border-white/10 bg-[#191825]/60 backdrop-blur">
         <div className="container-page grid grid-cols-3 divide-x divide-white/10">
           {[
@@ -102,7 +102,7 @@ function Sports() {
   const sports = [
     {
       name: "Basketball",
-      emoji: "🏀",
+      emoji: "fa-solid fa-basketball",
       tag: "MOST POPULAR",
       desc: "Regulation NBA-spec multi-purpose court with cushioned acrylic surface and pro hoops.",
       rate: "Rs. 1,000/hr",
@@ -110,7 +110,7 @@ function Sports() {
     },
     {
       name: "Pickleball",
-      emoji: "🏓",
+      emoji: "fa-solid fa-table-tennis",
       tag: "TRENDING",
       desc: "Same premium surface, lined for pickleball with regulation nets and paddles on request.",
       rate: "Rs. 1,000/hr",
@@ -157,7 +157,8 @@ function Sports() {
                 style={{ background: s.color }}
               />
               <div className="flex items-start justify-between mb-5">
-                <span className="text-4xl sm:text-5xl">{s.emoji}</span>
+                <i className={`${s.emoji} text-4xl sm:text-5xl`} style={{ color: s.color }} />
+
                 <span
                   className="text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
                   style={{ background: s.color + "15", color: s.color }}
@@ -221,7 +222,7 @@ function HowItWorks() {
           How it works
         </p>
         <h2
-          className="font-display uppercase scale-y-110 font-bold text-gray-900 mb-14 sm:mb-20 leading-[0.9]"
+          className="font-display uppercase scale-y-110 font-bold text-gray-900 mb-10 sm:mb-15 leading-[0.9]"
           style={{ fontSize: "clamp(26px,4vw,48px)" }}
         >
           Booking in Four Simple Steps.
@@ -236,10 +237,10 @@ function HowItWorks() {
                 {s.n}
               </p>
               <div className="w-6 h-[2px] bg-[#C8341A] mb-4" />
-              <h3 className="font-display font-black uppercase text-sm sm:text-base tracking-wide mb-2 text-gray-900 leading-tight">
+              <h3 className="font-display font-black uppercase text-lg lg:text-base tracking-wide mb-2 text-gray-900 leading-tight">
                 {s.title}
               </h3>
-              <p className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+              <p className="text-md md:text-md text-gray-500 leading-relaxed">
                 {s.desc}
               </p>
             </div>
@@ -253,7 +254,29 @@ function HowItWorks() {
 /* ─── Availability ───────────────────────────────────────────── */
 function Availability() {
   const navigate = useNavigate();
+
+  // ✅ ALL useState calls declared together, before any useEffect
   const [activeDay, setActiveDay] = useState("today");
+  const [midnightVersion, setMidnightVersion] = useState(0);
+  const [dayOptions, setDayOptions] = useState(getDayOptions); // lazy init — no () needed
+
+  // ✅ useEffect after all state declarations
+  // Schedules a single timer to fire at the next midnight.
+  // When it fires, updates dayOptions and bumps midnightVersion,
+  // which re-runs this effect to arm the next midnight timer.
+  useEffect(() => {
+    const now = new Date();
+    const nextMidnight = new Date();
+    nextMidnight.setHours(24, 0, 0, 0);
+    const delay = nextMidnight.getTime() - now.getTime();
+
+    const timer = setTimeout(() => {
+      setDayOptions(getDayOptions());
+      setMidnightVersion((v) => v + 1); // triggers effect re-run to re-arm
+    }, delay);
+
+    return () => clearTimeout(timer); // clean up on unmount or re-run
+  }, [midnightVersion]); // re-arms once per midnight tick
 
   const {
     data: slotData = { today: [], tomorrow: [], day_after: [] },
@@ -279,55 +302,15 @@ function Availability() {
   const hours = Array.from({ length: 16 }, (_, i) => {
     const h = 7 + i;
     const pad = String(h).padStart(2, "0");
-    const label =
-      h === 12 ? "12:00 PM" : h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`;
-    return { pad, label };
+    const period = h < 12 ? "AM" : "PM";
+    const startH = h > 12 ? h - 12 : h === 0 ? 12 : h;
+    const endRaw = h + 1;
+    const endH = endRaw > 12 ? endRaw - 12 : endRaw === 0 ? 12 : endRaw;
+    const endPeriod = endRaw < 12 ? "AM" : "PM";
+    return { pad, period, startH, endH, endPeriod };
   });
-
   const getStatus = (padH) => slotMap[padH + ":00"]?.status || null;
 
-  const getDayOptions = () => {
-    const today = new Date();
-
-    return [
-      {
-        key: "today",
-        label: "today",
-        date: today,
-      },
-      {
-        key: "tomorrow",
-        label: "tomorrow",
-        date: addDays(today, 1),
-      },
-      {
-        key: "day_after",
-        label: "day after",
-        date: addDays(today, 2),
-      },
-    ];
-  };
-  const [dayOptions, setDayOptions] = useState(getDayOptions());
-  useEffect(() => {
-    const scheduleMidnightUpdate = () => {
-      const now = new Date();
-      const nextMidnight = new Date();
-
-      nextMidnight.setHours(24, 0, 0, 0);
-
-      const timeout = nextMidnight.getTime() - now.getTime();
-
-      const timer = setTimeout(() => {
-        setDayOptions(getDayOptions());
-        scheduleMidnightUpdate(); // re-arm next day
-      }, timeout);
-
-      return () => clearTimeout(timer);
-    };
-
-    const cleanup = scheduleMidnightUpdate();
-    return cleanup;
-  }, []);
   const statusCount = {
     available: slots.filter((s) => s.status === "available").length,
     booked: slots.filter((s) => s.status === "booked").length,
@@ -342,7 +325,7 @@ function Availability() {
       <div className="max-w-[77rem] mx-auto">
         <div className="flex items-center gap-2.5 mb-3">
           <span className="w-2 h-2 rounded-full bg-[#C8341A] animate-pulse" />
-          <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#C8341A]">
+          <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-[#C8341A]">
             Live Availability
           </p>
         </div>
@@ -354,60 +337,38 @@ function Availability() {
           >
             Real-Time Court Schedule.
           </h2>
-          {!isLoading && slots.length > 0 && (
-            <div className="flex items-center gap-4 text-xs font-bold">
-              <span className="flex items-center gap-1.5 text-green-700">
-                <span className="w-2 h-2 bg-green-500 rounded-full" />
-                {statusCount.available} open
-              </span>
-              {statusCount.pending > 0 && (
-                <span className="flex items-center gap-1.5 text-amber-600">
-                  <span className="w-2 h-2 bg-amber-400 rounded-full" />
-                  {statusCount.pending} pending
-                </span>
-              )}
-              {statusCount.booked > 0 && (
-                <span className="flex items-center gap-1.5 text-red-600">
-                  <span className="w-2 h-2 bg-[#C8341A] rounded-full" />
-                  {statusCount.booked} booked
-                </span>
-              )}
-            </div>
-          )}
         </div>
 
-        <p className="text-gray-500 text-sm max-w-lg mb-8 sm:mb-10 leading-relaxed">
+        <p className="text-gray-600 text-md max-w-lg mb-8 sm:mb-10 leading-relaxed">
           One court, both sports. If a slot is taken it's unavailable for all
           sports.
         </p>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
-          <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
+          <div className="flex gap-3">
             {dayOptions.map((d) => (
               <button
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
-                className={`flex flex-col items-start px-3 sm:px-4 py-3 sm:py-3.5 rounded-xl border-2 transition-all ${activeDay === d.key
-                  ? "border-[#C8341A]  bg-[#C8341A] shadow-sm"
+                className={`flex flex-col items-center justify-center w-14 sm:w-16 h-[72px] sm:h-[80px] rounded-md border-2 transition-all ${activeDay === d.key
+                  ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
                   : "border-gray-200 bg-white/60 hover:border-gray-300"
                   }`}
               >
                 <span
-                  className={`text-[11px] sm:text-sm font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-500"
+                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-500"
                     }`}
                 >
                   {d.label}
                 </span>
-
                 <span
-                  className={`text-2xl sm:text-3xl font-black leading-none mt-1 ${activeDay === d.key ? "text-white" : "text-gray-800"
+                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${activeDay === d.key ? "text-white" : "text-gray-800"
                     }`}
                 >
                   {format(d.date, "d")}
                 </span>
-
                 <span
-                  className={`text-xs sm:text-sm font-semibold uppercase tracking-widest mt-1 ${activeDay === d.key ? "text-white/90" : "text-gray-500"
+                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${activeDay === d.key ? "text-white/90" : "text-gray-500"
                     }`}
                 >
                   {format(d.date, "MMM")}
@@ -416,16 +377,26 @@ function Availability() {
             ))}
           </div>
           <div className="sm:ml-auto flex items-center gap-4 sm:gap-5 text-[11px] text-gray-500 font-semibold flex-wrap">
-            {[
-              ["bg-[#1D7245]", "Available"],
-              ["bg-[#F9A410]", "Pending"],
-              ["bg-red-600", "Booked"],
-            ].map(([bg, label]) => (
-              <span key={label} className="flex items-center gap-1.5">
-                <span className={`w-2.5 h-2.5 ${bg} rounded-full`} />
-                {label}
-              </span>
-            ))}
+            {!isLoading && slots.length > 0 && (
+              <div className="flex items-center gap-4 text-xs font-bold">
+                <span className="flex items-center gap-1.5 text-green-700">
+                  <span className="w-2 h-2 bg-[#1D7245] rounded-full" />
+                  {statusCount.available} open
+                </span>
+                {statusCount.pending > 0 && (
+                  <span className="flex items-center gap-1.5 text-amber-600">
+                    <span className="w-2 h-2 bg-[#F9A410] rounded-full" />
+                    {statusCount.pending} pending
+                  </span>
+                )}
+                {statusCount.booked > 0 && (
+                  <span className="flex items-center gap-1.5 text-red-600">
+                    <span className="w-2 h-2 bg-[#D33422] rounded-full" />
+                    {statusCount.booked} booked
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -445,7 +416,7 @@ function Availability() {
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5">
-              {hours.map(({ pad, label }) => {
+              {hours.map(({ pad, period, startH, endH, endPeriod }) => {
                 const status = getStatus(pad);
                 const available = status === "available";
                 const pending = status === "pending";
@@ -455,27 +426,39 @@ function Availability() {
                     key={pad}
                     onClick={() => available && navigate("/book")}
                     disabled={!available}
-                    className={`py-3 sm:py-3.5 px-2 rounded-xl text-center transition-all ${booked
-                      ? "bg-[#F9FAFB] border  text-red-600 cursor-not-allowed"
-                      : pending
-                        ? " border border-amber-100 text-[#F9A410] cursor-not-allowed"
-                        : available
-                          ? "#1D7245 border-[0.5px]  border-[#a8c1b4] text-[#1D7245] hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:shadow-lg hover:shadow-green-500/20 cursor-pointer active:scale-95"
-                          : "bg-gray-50 border border-gray-100 text-gray-200 cursor-not-allowed"
-                      }`}
-                  >
-                    <p className="font-display font-semibold text-[15px] sm:text-[18px] leading-none">
-                      {label}
-                    </p>
-                    <p className="text-[11px] font-bold uppercase tracking-wide mt-1.5 opacity-80">
-                      {booked
-                        ? "Booked"
+                    className={`
+    flex flex-col items-center justify-between min-h-[82px]
+    px-2 py-2.5 rounded-[10px] border transition-all duration-150 gap-1.5
+    ${booked
+                        ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
                         : pending
-                          ? "Pending"
+                          ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
                           : available
-                            ? "Open"
-                            : "—"}
+                            ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
+                            : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
+                      }
+  `}
+                  >
+                    {/* Period */}
+                    <span className="text-[10px] font-bold tracking-[0.12em] uppercase opacity-55 leading-none">
+                      {period}
+                    </span>
+
+                    {/* Time range */}
+                    <p className="text-[13px] font-bold leading-snug tracking-tight text-center">
+                      {startH}:00 – {endH}:00
+                      {endPeriod !== period && (
+                        <sup className="text-[9px] font-bold opacity-60 ml-0.5">{endPeriod}</sup>
+                      )}
                     </p>
+
+                    {/* Thin divider */}
+                    <div className="w-5 h-px bg-current opacity-15" />
+
+                    {/* Status */}
+                    <span className="text-[10px] font-bold uppercase tracking-[0.08em] opacity-75 leading-none">
+                      {booked ? "Booked" : pending ? "Pending" : available ? "Available" : "—"}
+                    </span>
                   </button>
                 );
               })}
@@ -500,22 +483,20 @@ function Location() {
     >
       <div className="max-w-[77rem] mx-auto grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-center">
         <div>
-          <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
+          <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
             Find us
           </p>
           <h2
             className="font-display uppercase text-gray-900 font-bold scale-y-110 mb-7 sm:mb-8 leading-[0.88]"
             style={{ fontSize: "clamp(34px,5vw,64px)" }}
           >
-            Lazimpat,
-            <br />
-            Kathmandu.
+            Lazimpat, Kathmandu.
           </h2>
-          <p className="text-gray-500 text-sm leading-relaxed mb-8 max-w-sm">
+          <p className="text-gray-600 text-md leading-relaxed mb-8 max-w-md">
             Centrally located, walking distance from Lazimpat hotels. Free
             on-site parking, lockers and showers.
           </p>
-          <div className="space-y-4 mb-8 sm:mb-10">
+          <div className="space-y-4 mb-8 md:mb-10">
             {[
               [
                 "📍",
@@ -531,7 +512,7 @@ function Location() {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-gray-800">{line1}</p>
-                  <p className="text-sm text-gray-500 mt-0.5">{line2}</p>
+                  <p className="text-sm text-gray-600 mt-0.5">{line2}</p>
                 </div>
               </div>
             ))}
@@ -540,7 +521,7 @@ function Location() {
             {["Free parking", "Lockers", "Showers", "Open 7 days"].map((a) => (
               <span
                 key={a}
-                className="text-[11px] font-bold text-gray-500 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
+                className="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
               >
                 {a}
               </span>
@@ -563,7 +544,6 @@ function Location() {
             allowFullScreen
             loading="lazy"
           />
-          {/* <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe> */}
         </div>
       </div>
     </section>
@@ -579,17 +559,14 @@ function Taekwondo() {
           <span className="label-eyebrow text-white/60">
             New · Premium training
           </span>
-
-          <h2 className="mt-2 font-display text-5xl leading-[1] tracking-wide md:text-6xl">
-            Taekwondo by <span className="text-[#C8341A]">SportZone</span>.
+          <h2 className="mt-2 font-display text-5xl leading-[1] uppercase tracking-wide md:text-6xl">
+            Taekwondo by <span className="text-[#C8341A]">ALLEYOOPS</span>.
           </h2>
-
           <p className="mt-4 max-w-md text-white/80">
             Kukkiwon-certified masters, structured belt progression, and
             programs for kids, teens & adults. Forge discipline, power, and
             confidence.
           </p>
-
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/taekwondo"
@@ -598,7 +575,6 @@ function Taekwondo() {
               Explore Taekwondo
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
             </Link>
-
             <Link
               to="/taekwondo#contact"
               className="inline-flex items-center gap-2 rounded-md border border-white/30 bg-white/5 px-7 py-4 font-semibold text-white backdrop-blur transition hover:bg-white/10"
@@ -607,7 +583,6 @@ function Taekwondo() {
             </Link>
           </div>
         </div>
-
         <div className="relative">
           <div className="grid grid-cols-2 gap-4">
             {[
@@ -623,7 +598,6 @@ function Taekwondo() {
                 <div className="font-display text-4xl tracking-wide text-white">
                   {s.k}
                 </div>
-
                 <div className="mt-1 text-xs uppercase tracking-widest text-white/60">
                   {s.l}
                 </div>
@@ -635,6 +609,7 @@ function Taekwondo() {
     </section>
   );
 }
+
 /* ─── CTA ────────────────────────────────────────────────────── */
 function CTA() {
   return (
@@ -669,6 +644,7 @@ function CTA() {
   );
 }
 
+/* ─── Page ───────────────────────────────────────────────────── */
 export default function HomePage() {
   return (
     <>
