@@ -1,7 +1,6 @@
-// src/components/public/Navbar.jsx
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, ChevronDown } from "lucide-react";
 
 /* ─── Shared logo ────────────────────────────────────────────── */
 export function SZLogo({ dark = false }) {
@@ -27,31 +26,109 @@ export function SZLogo({ dark = false }) {
   );
 }
 
-const links = [
-  { label: "Home",         href: "/#home"         },
-  { label: "Book",         href: "/book"           },
-  { label: "Availability", href: "/#availability"  },
-  { label: "Sports",       href: "/#sports"        },
-  { label: "Taekwondo",    href: "/taekwondo"      },
-  { label: "Location",     href: "/#location"      },
+/* ─── Training sub-links ─────────────────────────────────────── */
+const trainingLinks = [
+  { label: "Basketball", href: "/basketball" },
+  { label: "Pickleball", href: "/pickleball" },
+  { label: "Taekwondo", href: "/taekwondo" },
 ];
+
+const links = [
+  { label: "Home", href: "/#home" },
+  { label: "Book", href: "/book" },
+  { label: "Availability", href: "/#availability" },
+  { label: "Sports", href: "/#sports" },
+  { label: "Location", href: "/#location" },
+];
+
+/* ─── Training Dropdown (desktop) ───────────────────────────── */
+function TrainingDropdown() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  // Close on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  // Close on Escape
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-2
+                   text-white/70 transition-colors duration-150
+                   hover:bg-white/8 hover:text-white
+                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+      >
+        Training
+        <ChevronDown
+          size={14}
+          strokeWidth={2.5}
+          aria-hidden="true"
+          className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {/* Dropdown panel */}
+      <div
+        className={[
+          "flex justify-center",
+          "absolute left-0 top-full z-50  w-40",
+          "rounded-md border border-white/10 bg-[#1e1e2e]",
+          "shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl",
+          "transition-all duration-200 origin-top",
+          open
+            ? "opacity-100 scale-y-100 pointer-events-auto translate-y-0"
+            : "opacity-0 scale-y-95 pointer-events-none -translate-y-1",
+        ].join(" ")}
+        role="menu"
+      >
+        <div className="p-1.5 space-y-0.5">
+          {trainingLinks.map((t) => (
+            <Link
+              key={t.label}
+              to={t.href}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 border-white  px- py-2
+                         text-sm font-medium text-white/75
+                         transition-colors duration-150
+                         hover:bg-white/8  hover:text-white"
+            >
+              {t.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ─── Navbar ──────────────────────────────────────────────────── */
 export default function Navbar() {
-  const [open, setOpen]         = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const loc                     = useLocation();
-  const drawerRef               = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [mobileTrainingOpen, setMobileTrainingOpen] = useState(false);
+  const loc = useLocation();
+  const drawerRef = useRef(null);
 
   // Close on route change
-  useEffect(() => setOpen(false), [loc.pathname]);
-
-  // Scroll detection
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    setOpen(false);
+    setMobileTrainingOpen(false);
+  }, [loc.pathname]);
 
   // Lock body scroll while drawer is open
   useEffect(() => {
@@ -77,9 +154,7 @@ export default function Navbar() {
         aria-label="Main navigation"
         className={[
           "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-          scrolled
-            ? "border-b border-white/10 bg-[#181825]/95 shadow-elevated backdrop-blur-xl"
-            : "border-b border-transparent bg-[#181825]/80 backdrop-blur-md",
+          "border-b border-white/10 bg-[#181825] shadow-elevated backdrop-blur-xl",
         ].join(" ")}
       >
         <div
@@ -104,6 +179,8 @@ export default function Navbar() {
                 {l.label}
               </a>
             ))}
+            {/* Training dropdown (desktop only) */}
+            <TrainingDropdown />
           </div>
 
           {/* CTA — desktop */}
@@ -118,7 +195,7 @@ export default function Navbar() {
             Book a Court
           </Link>
 
-          {/* Hamburger — mobile only, 44 × 44 touch target */}
+          {/* Hamburger — mobile only */}
           <button
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
@@ -131,7 +208,7 @@ export default function Navbar() {
                        md:hidden"
           >
             {open
-              ? <X    size={20} strokeWidth={2} aria-hidden="true" />
+              ? <X size={20} strokeWidth={2} aria-hidden="true" />
               : <Menu size={20} strokeWidth={2} aria-hidden="true" />
             }
           </button>
@@ -183,6 +260,51 @@ export default function Navbar() {
               {l.label}
             </a>
           ))}
+
+          {/* Training accordion (mobile) */}
+          <div>
+            <button
+              onClick={() => setMobileTrainingOpen((v) => !v)}
+              aria-expanded={mobileTrainingOpen}
+              className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-4 py-3
+                         text-sm font-medium text-white/70
+                         transition-colors duration-150
+                         hover:bg-white/6 hover:text-white"
+            >
+              Training
+              <ChevronDown
+                size={14}
+                strokeWidth={2.5}
+                aria-hidden="true"
+                className={`transition-transform duration-200 ${mobileTrainingOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {/* Sub-items */}
+            <div
+              className={[
+                "overflow-hidden transition-all duration-300",
+                mobileTrainingOpen ? "max-h-48 opacity-100" : "max-h-0 opacity-0",
+              ].join(" ")}
+            >
+              <div className="ml-4 space-y-0.5 border-l border-white/10 pl-3 pb-1">
+                {trainingLinks.map((t) => (
+                  <Link
+                    key={t.label}
+                    to={t.href}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5
+                               text-sm font-medium text-white/60
+                               transition-colors duration-150
+                               hover:bg-white/6 hover:text-white"
+                  >
+                    <span className="text-base" aria-hidden="true">{t.emoji}</span>
+                    {t.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
 
           {/* CTA — mobile, full-width */}
           <div className="pb-2 pt-2">
