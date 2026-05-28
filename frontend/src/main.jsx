@@ -1,36 +1,31 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
-
-import App from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import App from "./App.jsx";
 import "./index.css";
 
-// Optional: Auth (can remove if not using yet)
-import { AuthProvider } from "./context/AuthContext";
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+});
 
-// Get root element safely
-const root = document.getElementById("root");
-
-if (!root) {
-  throw new Error("Root element not found");
-}
-
-ReactDOM.createRoot(root).render(
+ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-
-      </AuthProvider>
-      {/* Global Toast Notifications */}
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 4000,
-          style: { fontSize: "14px" },
-        }}
-      />
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <ErrorBoundary>
+          <App />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: { fontFamily: "'Barlow',sans-serif", fontSize: 14 },
+              duration: 3500,
+            }}
+          />
+        </ErrorBoundary>
+      </BrowserRouter>
+    </QueryClientProvider>
   </React.StrictMode>
 );
