@@ -1,0 +1,22 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+!ENV.example
+
+# Dependencies & build output
+node_modules/
+dist/
+build/
+logs/
+*.log
+
+# Archives / local dumps
+*.zip
+backend/src.zip
+frontend.zip
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
