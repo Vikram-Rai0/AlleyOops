@@ -1,0 +1,472 @@
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  Award,
+  Shield,
+  Zap,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  Sparkles,
+  Target,
+  Heart,
+  Trophy,
+} from "lucide-react";
+
+import Navbar from "../components/public/Navbar";
+import Footer from "../components/public/Footer";
+import TaekwondoImg from "../assets/taekwondo.jpg";
+
+/* -------------------------------------------------------------------------- */
+/*                                   DATA                                     */
+/* -------------------------------------------------------------------------- */
+
+const pillars = [
+  {
+    icon: Shield,
+    title: "Discipline",
+    description:
+      "Build mental focus and respect through structured traditional practice.",
+  },
+  {
+    icon: Zap,
+    title: "Power & Speed",
+    description:
+      "Explosive kicks, fast footwork, and athletic conditioning.",
+  },
+  {
+    icon: Heart,
+    title: "Confidence",
+    description:
+      "Self-defense skills that translate to real-world self-belief.",
+  },
+  {
+    icon: Trophy,
+    title: "Competition Ready",
+    description:
+      "Pathway from beginner forms to WT-style sparring.",
+  },
+];
+
+const programs = [
+  {
+    id: 1,
+    tag: "Ages 5–9",
+    title: "Little Tigers",
+    icon: "🥋",
+    description:
+      "Playful introduction to balance, coordination, and respect.",
+    schedule: "Mon · Wed · Fri · 4:30 – 5:30 PM",
+    duration: "60 min sessions",
+    price: "Rs. 4,500/month",
+  },
+  {
+    id: 2,
+    tag: "Ages 10–15",
+    title: "Junior Warriors",
+    icon: "🥷",
+    description:
+      "Forms, sparring, and full kicking curriculum.",
+    schedule: "Mon · Wed · Fri · 5:30 – 7:00 PM",
+    duration: "90 min sessions",
+    price: "Rs. 5,500/month",
+  },
+  {
+    id: 3,
+    tag: "Ages 16+",
+    title: "Adult Black Belt Track",
+    icon: "🥇",
+    description:
+      "Advanced sparring and conditioning.",
+    schedule: "Tue · Thu · Sat · 6:30 – 8:00 PM",
+    duration: "90 min sessions",
+    price: "Rs. 6,500/month",
+  },
+];
+
+const belts = [
+  "White",
+  "Yellow",
+  "Green",
+  "Blue",
+  "Red",
+  "Black",
+];
+
+const instructors = [
+  {
+    id: 1,
+    name: "Master Rajan Shrestha",
+    rank: "5th Dan Kukkiwon",
+    years: "18 yrs",
+    role: "Head Instructor",
+  },
+  {
+    id: 2,
+    name: "Sabin Tamang",
+    rank: "3rd Dan",
+    years: "9 yrs",
+    role: "Junior & Sparring Coach",
+  },
+  {
+    id: 3,
+    name: "Anjali Gurung",
+    rank: "2nd Dan",
+    years: "6 yrs",
+    role: "Little Tigers Lead",
+  },
+];
+
+/* -------------------------------------------------------------------------- */
+/*                                  COMPONENT                                 */
+/* -------------------------------------------------------------------------- */
+
+export default function Taekwondo() {
+  return (
+    <div className="min-h-screen bg-white text-[#191825]">
+      <Navbar />
+
+      {/* ------------------------------------------------------------------ */}
+      {/* HERO */}
+      {/* ------------------------------------------------------------------ */}
+
+      <section
+        aria-labelledby="taekwondo-heading"
+        className="relative isolate overflow-hidden bg-[#191825] text-white"
+      >
+        <img
+          src={TaekwondoImg}
+          alt="Taekwondo students training at SportZone"
+          loading="eager"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover opacity-55"
+        />
+
+        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black/95" />
+
+        <div className="container-page relative py-24 sm:py-28 md:py-40">
+          <span className="label-eyebrow inline-flex items-center gap-2 text-white/70">
+            <Sparkles
+              className="h-3.5 w-3.5 text-[#C8341A]"
+              aria-hidden="true"
+            />
+            Kukkiwon-certified · WT style
+          </span>
+
+          <h1
+            id="taekwondo-heading"
+            className="mt-4 max-w-4xl font-display text-5xl uppercase leading-[0.95] tracking-wide sm:text-6xl md:text-7xl lg:text-8xl"
+          >
+            Taekwondo.
+            <br />
+            <span className="text-[#C8341A]">
+              Forge your spirit.
+            </span>
+          </h1>
+
+          <p className="mt-6 max-w-xl text-base text-white/80 sm:text-lg">
+            Train under master instructors in Kathmandu&apos;s
+            most disciplined dojang.
+          </p>
+
+          <div className="mt-10 flex flex-wrap gap-4">
+            <a
+              href="#programs"
+              className="group inline-flex items-center gap-2 rounded-md bg-[#C8341A] px-7 py-4 font-semibold text-white transition-transform duration-200 hover:bg-[#b02e17] hover:motion-safe:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[#C8341A] focus:ring-offset-2 focus:ring-offset-black"
+            >
+              Explore programs
+
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </a>
+
+            <a
+              href="#contact"
+              className="inline-flex items-center gap-2 rounded-md border border-white/30 bg-white/5 px-7 py-4 font-semibold text-white backdrop-blur transition-colors duration-200 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black"
+            >
+              Free trial class
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* PILLARS */}
+      {/* ------------------------------------------------------------------ */}
+
+      <section className="container-page py-20 md:py-24">
+        <span className="label-eyebrow">
+          Why train with us
+        </span>
+
+        <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+          More than martial arts.
+        </h2>
+
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {pillars.map((pillar) => {
+            const Icon = pillar.icon;
+
+            return (
+              <article
+                key={pillar.title}
+                className="rounded-xl border border-gray-200 bg-white p-7 shadow-sm transition-transform duration-200 hover:-translate-y-1"
+              >
+                <div className="grid h-12 w-12 place-items-center rounded-lg bg-[#C8341A]/10 text-[#C8341A]">
+                  <Icon
+                    className="h-6 w-6"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <h3 className="mt-5 font-display text-2xl">
+                  {pillar.title}
+                </h3>
+
+                <p className="mt-2 text-sm leading-relaxed text-gray-500">
+                  {pillar.description}
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* PROGRAMS */}
+      {/* ------------------------------------------------------------------ */}
+
+      <section
+        id="programs"
+        className="bg-[#F9F8F5] py-20 md:py-24"
+      >
+        <div className="container-page">
+          <span className="label-eyebrow">
+            Programs
+          </span>
+
+          <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+            Built for every age.
+          </h2>
+
+          <div className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {programs.map((program) => (
+              <article
+                key={program.id}
+                className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm transition-transform duration-200 hover:-translate-y-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-4xl"
+                    aria-hidden="true"
+                  >
+                    {program.icon}
+                  </span>
+
+                  <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
+                    {program.tag}
+                  </span>
+                </div>
+
+                <h3 className="mt-6 font-display text-3xl">
+                  {program.title}
+                </h3>
+
+                <p className="mt-2 text-sm leading-relaxed text-gray-500">
+                  {program.description}
+                </p>
+
+                <div className="mt-6 space-y-3 text-sm text-gray-700">
+                  <div className="flex items-center gap-2">
+                    <Calendar
+                      className="h-4 w-4 text-[#C8341A]"
+                      aria-hidden="true"
+                    />
+
+                    <span>{program.schedule}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Clock
+                      className="h-4 w-4 text-[#C8341A]"
+                      aria-hidden="true"
+                    />
+
+                    <span>{program.duration}</span>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
+                  <span className="font-display text-2xl text-[#C8341A]">
+                    {program.price}
+                  </span>
+
+                  <a
+                    href="#contact"
+                    className="text-sm font-semibold transition-colors duration-200 hover:text-[#C8341A] focus:outline-none focus:text-[#C8341A]"
+                  >
+                    Enroll →
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* BELTS */}
+      {/* ------------------------------------------------------------------ */}
+
+      <section className="container-page py-20 md:py-24">
+        <div className="grid gap-12 lg:grid-cols-2">
+          <div>
+            <span className="label-eyebrow">
+              The path
+            </span>
+
+            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+              From white belt to black belt.
+            </h2>
+
+            <ul className="mt-8 space-y-4">
+              {[
+                "Quarterly belt exams",
+                "Official Kukkiwon certification",
+                "Tournament participation",
+                "Free dobok on enrollment",
+              ].map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-start gap-3 text-sm text-gray-700"
+                >
+                  <CheckCircle2
+                    className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600"
+                    aria-hidden="true"
+                  />
+
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Target
+                className="h-4 w-4 text-[#C8341A]"
+                aria-hidden="true"
+              />
+
+              Belt progression
+            </div>
+
+            <div className="mt-6 space-y-3">
+              {belts.map((belt, index) => (
+                <div
+                  key={belt}
+                  className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3"
+                >
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-gray-100 text-sm font-medium">
+                    {index + 1}
+                  </span>
+
+                  <div className="h-2 flex-1 rounded-full bg-gray-300" />
+
+                  <span className="w-16 text-right font-display text-lg">
+                    {belt}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* INSTRUCTORS */}
+      {/* ------------------------------------------------------------------ */}
+
+      <section className="bg-[#191825] py-20 text-white md:py-24">
+        <div className="container-page">
+          <span className="label-eyebrow text-white/60">
+            Masters
+          </span>
+
+          <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+            Train with certified masters.
+          </h2>
+
+          <div className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {instructors.map((instructor) => (
+              <article
+                key={instructor.id}
+                className="rounded-2xl border border-white/10 bg-white/5 p-7 backdrop-blur-sm"
+              >
+                <div className="grid h-14 w-14 place-items-center rounded-full bg-[#C8341A]/20 text-[#C8341A]">
+                  <Award
+                    className="h-7 w-7"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <h3 className="mt-5 font-display text-2xl">
+                  {instructor.name}
+                </h3>
+
+                <p className="text-sm text-white/60">
+                  {instructor.role}
+                </p>
+
+                <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/50">
+                  <span>{instructor.rank}</span>
+
+                  <span>{instructor.years}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* CTA */}
+      {/* ------------------------------------------------------------------ */}
+
+      <section
+        id="contact"
+        className="bg-[#C8341A] text-white"
+      >
+        <div className="container-page py-20 text-center">
+          <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
+            Your first class is on us.
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-xl text-white/85">
+            Walk in for a free trial class.
+          </p>
+
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <a
+              href="tel:+97714001234"
+              className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4 font-semibold text-[#C8341A] transition-colors duration-200 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#C8341A]"
+            >
+              Call +977 1 4001234
+            </a>
+
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-md border border-white/40 bg-white/5 px-8 py-4 font-semibold transition-colors duration-200 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#C8341A]"
+            >
+              Back to home
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}
