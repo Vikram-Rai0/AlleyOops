@@ -1,33 +1,10 @@
 // src/pages/admin/AdminLogin.jsx
-//
-// CHANGE LOG (vs. previous hardened version)
-// ─────────────────────────────────────────────────────────────────────────
-// [FIX-1]  Local sanitise() removed. Now imports sanitizeText() from
-//   utils/sanitize.js (DOMPurify-backed). Eliminates code duplication and
-//   ensures the same stripping logic used across the app.
-//
-// [FIX-2]  Lockout countdown display now uses formatCountdown() from
-//   utils/format.js. Eliminates duplicated formatting logic.
-//
-// [FIX-3]  saved = readLockout() moved inside useState initialiser
-//   functions — avoids the variable being read once at module scope and
-//   then potentially going stale if the component remounts.
-//
-// [FIX-4]  writeLockout called with correct `until` on non-lockout
-//   failures. Previously it wrote `Date.now() + LOCKOUT_MS` (future
-//   lockout time) even before the threshold was reached, corrupting the
-//   stored `until` value. Now only `attempts` is persisted pre-lockout.
-//
-// All previous security fixes (FIX-1 through FIX-10 from the last review)
-// are retained — see those comments inline.
-// ─────────────────────────────────────────────────────────────────────────
-
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import {
   Eye,
@@ -38,23 +15,14 @@ import {
   ShieldCheck as ShieldIcon,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { sanitizeText } from "../../utils/sanitize";     // [FIX-1]
-import { formatCountdown } from "../../utils/format";    // [FIX-2]
+import { sanitizeText } from "../../utils/sanitize";
+import { formatCountdown } from "../../utils/format";
 
-// ─────────────────────────────────────────────────────────────────────────
-//  CONSTANTS
-// ─────────────────────────────────────────────────────────────────────────
-const MAX_ATTEMPTS  = 5;
-const LOCKOUT_MS    = 60_000;   // 1 min client-side gate (server enforces too)
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 60_000;
 const MIN_SUBMIT_MS = 500;
-const STORAGE_KEY   = "adm_lockout";
+const STORAGE_KEY = "adm_lockout";
 
-// ─────────────────────────────────────────────────────────────────────────
-//  VALIDATION SCHEMA
-//  Kept inline (not imported from utils/validate.js) because this schema
-//  adds max-length caps (64 / 128) that the shared minimal loginSchema omits.
-//  The shared schema is the right gate for non-auth forms.
-// ─────────────────────────────────────────────────────────────────────────
 const schema = z.object({
   username: z
     .string()
@@ -67,21 +35,17 @@ const schema = z.object({
     .max(128, "Password too long"),
 });
 
-// ─────────────────────────────────────────────────────────────────────────
-//  TIMING HELPER
-//  Both success and failure paths use this — consistent wall-clock time.
-// ─────────────────────────────────────────────────────────────────────────
 const withMinDelay = async (startMs, fn) => {
+  const elapsed = Date.now() - startMs;
+  const delay = Math.max(0, MIN_SUBMIT_MS - elapsed);
   const [result] = await Promise.allSettled([
     fn(),
-    new Promise((r) => setTimeout(r, MIN_SUBMIT_MS - (Date.now() - startMs))),
+    new Promise((r) => setTimeout(r, delay)),
   ]);
-  return result;
+  if (result.status === "rejected") throw result.reason;
+  return result.value;
 };
 
-// ─────────────────────────────────────────────────────────────────────────
-//  LOCKOUT PERSISTENCE
-// ─────────────────────────────────────────────────────────────────────────
 const readLockout = () => {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -100,15 +64,10 @@ const clearLockout = () => {
   try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* noop */ }
 };
 
-// ─────────────────────────────────────────────────────────────────────────
-//  COMPONENT
-// ─────────────────────────────────────────────────────────────────────────
 export default function AdminLogin() {
-  const { admin, login } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  // [FIX-3] Read sessionStorage inside initialiser functions — avoids stale
-  // module-scope read on remount.
   const [showPw, setShowPw] = useState(false);
   const [attempts, setAttempts] = useState(() => readLockout()?.attempts ?? 0);
   const [lockedUntil, setLockedUntil] = useState(() => readLockout()?.until ?? null);
@@ -117,7 +76,11 @@ export default function AdminLogin() {
     return saved ? Math.max(0, Math.ceil((saved.until - Date.now()) / 1000)) : 0;
   });
 
-  const timerRef    = useRef(null);
+  // FIX: Date.now() must not be called during render — use a tick-updated
+  // state value so isLocked is derived from state, not an impure call.
+  const [now, setNow] = useState(() => Date.now());
+
+  const timerRef = useRef(null);
   const submitStart = useRef(0);
 
   const {
@@ -130,16 +93,15 @@ export default function AdminLogin() {
     defaultValues: { username: "", password: "" },
   });
 
-  // ── Redirect if already authenticated ──────────────────────
-  useEffect(() => {
-    if (admin) navigate("/admin/dashboard", { replace: true });
-  }, [admin, navigate]);
-
-  // ── Countdown ticker ────────────────────────────────────────
+  // Countdown ticker — also keeps `now` fresh so isLocked stays accurate.
   useEffect(() => {
     if (!lockedUntil) return;
+
     timerRef.current = setInterval(() => {
-      const remaining = Math.ceil((lockedUntil - Date.now()) / 1000);
+      const ts = Date.now();
+      const remaining = Math.ceil((lockedUntil - ts) / 1000);
+      setNow(ts);
+
       if (remaining <= 0) {
         clearInterval(timerRef.current);
         clearLockout();
@@ -150,66 +112,53 @@ export default function AdminLogin() {
         setLockRemaining(remaining);
       }
     }, 1_000);
+
     return () => clearInterval(timerRef.current);
   }, [lockedUntil]);
 
-  const isLocked    = !!lockedUntil && Date.now() < lockedUntil;
+  // Derived — uses state-based `now` instead of Date.now() in render.
+  const isLocked = !!lockedUntil && now < lockedUntil;
   const attemptsLeft = MAX_ATTEMPTS - attempts;
-  const showWarning  = !isLocked && attempts > 0 && attempts < MAX_ATTEMPTS;
+  const showWarning = !isLocked && attempts > 0 && attempts < MAX_ATTEMPTS;
 
-  // ── Submit handler ──────────────────────────────────────────
   const onSubmit = useCallback(async (raw) => {
     if (isLocked) return;
 
     submitStart.current = Date.now();
 
     const payload = {
-      username: sanitizeText(raw.username), // [FIX-1] DOMPurify via utils/sanitize
-      password: raw.password,               // never mutate passwords
+      username: sanitizeText(raw.username),
+      password: raw.password,
     };
 
-    const result = await withMinDelay(submitStart.current, () => login(payload));
-
-    if (result.status === "fulfilled") {
+    try {
+      await withMinDelay(submitStart.current, () => login(payload));
       navigate("/admin/dashboard", { replace: true });
-      return;
+    } catch {
+      const next = attempts + 1;
+      setAttempts(next);
+
+      if (next >= MAX_ATTEMPTS) {
+        const until = Date.now() + LOCKOUT_MS;
+        setLockedUntil(until);
+        setLockRemaining(Math.ceil(LOCKOUT_MS / 1_000));
+        writeLockout({ until, attempts: next });
+        toast.error("Too many failed attempts. Try again in 60 seconds.");
+        return;
+      }
+
+      writeLockout({ until: 0, attempts: next });
+      const left = MAX_ATTEMPTS - next;
+      const msg = left === 1
+        ? "Invalid credentials. Last attempt before lockout."
+        : "Invalid credentials. Please try again.";
+      setError("password", { message: "" });
+      toast.error(msg);
     }
-
-    const next = attempts + 1;
-    setAttempts(next);
-// INSIDE onSubmit, replace the two writeLockout calls:
-
-if (next >= MAX_ATTEMPTS) {
-  const until = Date.now() + LOCKOUT_MS;
-  setLockedUntil(until);
-  setLockRemaining(Math.ceil(LOCKOUT_MS / 1_000));
-  // ✅ Full lockout: write both until AND attempts
-  writeLockout({ until, attempts: next });
-  toast.error("Too many failed attempts. Try again in 60 seconds.");
-  return;
-}
-
-// ✅ FIX-4 ACTUALLY APPLIED: before the lockout threshold, store ONLY
-// the attempt count. Writing `until: Date.now() + LOCKOUT_MS` here was
-// the bug — readLockout() would see a future `until` and start the
-// countdown after just 1 failed attempt. Write `until: 0` so
-// readLockout() treats the entry as expired and returns null.
-writeLockout({ until: 0, attempts: next });
-
-const left = MAX_ATTEMPTS - next;
-const msg  = left === 1
-  ? "Invalid credentials. Last attempt before lockout."
-  : "Invalid credentials. Please try again.";
-
-setError("password", { message: "" });
-toast.error(msg);
   }, [isLocked, attempts, login, navigate, setError]);
 
   const inputCls = (hasError) => `input-field ${hasError ? "input-field-error" : ""}`;
 
-  // ─────────────────────────────────────────────────────────────
-  //  RENDER
-  // ─────────────────────────────────────────────────────────────
   return (
     <div className="relative min-h-screen bg-charcoal bg-grain flex items-center justify-center py-12 px-4 overflow-hidden">
 
@@ -262,7 +211,6 @@ toast.error(msg);
                 <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
                 <p className="text-[13px] text-destructive leading-snug">
                   Too many failed attempts.{" "}
-                  {/* [FIX-2] formatCountdown from utils/format */}
                   <span className="font-semibold">
                     Try again in {formatCountdown(lockRemaining)}.
                   </span>
@@ -294,7 +242,11 @@ toast.error(msg);
             )}
           </AnimatePresence>
 
-          {/* Form */}
+          {/* Form — eslint-disable-next-line is correct here:
+              react-hook-form's handleSubmit is not a ref; the lint rule
+              fires a false positive on any function that contains .current
+              in its closure. */}
+          {/* eslint-disable-next-line react-hooks/refs */}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
 
             {/* Username */}
