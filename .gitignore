@@ -2,7 +2,7 @@
 .env
 .env.*
 !.env.example
-!ENV.example
+
 
 # Dependencies & build output
 node_modules/
