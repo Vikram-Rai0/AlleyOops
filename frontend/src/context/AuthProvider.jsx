@@ -1,57 +1,91 @@
 // src/context/AuthProvider.jsx
-import {
-  useState, useEffect,
-  useMemo, useCallback, useRef,
-} from "react";
-import { useNavigate } from "react-router-dom";
-import { adminApi } from "../api/index";
-import { AuthCtx } from "./AuthContext";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useNavigate }                                        from "react-router-dom";
+import { adminApi }                                           from "../api/index";
+import { AuthCtx }                                           from "./AuthContext";
+import { connectSocket, disconnectSocket }                   from "../hooks/useSocket";
 
 const LOCKOUT_KEY = "adm_lockout";
 
 export function AuthProvider({ children }) {
-  const [admin,    setAdmin]   = useState(null);
-  const [loading,  setLoading] = useState(true);
+  const [admin,   setAdmin]   = useState(null);
+  const [loading, setLoading] = useState(true);
   const navigate   = useNavigate();
   const mountedRef = useRef(true);
 
+  // Track mount state so async callbacks never update unmounted state.
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
 
-  // Listen for auth:expired dispatched by client.js response interceptor
+  // ── Global session-expiry event ──────────────────────────────
+  // Fired by api/client.js when any non-/me request returns 401.
+  // Guard: only redirect if we thought we were logged in.
   useEffect(() => {
     const onExpired = () => {
       if (!mountedRef.current) return;
-      setAdmin(null);
-      try { sessionStorage.removeItem(LOCKOUT_KEY); } catch { /* noop */ }
-      navigate("/admin/login", { replace: true });
+      setAdmin((prev) => {
+        if (!prev) return prev; // already logged out — skip navigation
+        disconnectSocket();
+        try { sessionStorage.removeItem(LOCKOUT_KEY); } catch {}
+        // Schedule navigation after the current render cycle
+        setTimeout(() => navigate("/admin/login", { replace: true }), 0);
+        return null;
+      });
     };
     window.addEventListener("auth:expired", onExpired);
     return () => window.removeEventListener("auth:expired", onExpired);
   }, [navigate]);
 
-  // Initial session hydration
+  // ── Session check on first mount ─────────────────────────────
   useEffect(() => {
-    adminApi
-      .me()
-      .then((r) => { if (mountedRef.current) setAdmin(r.data.data); })
-      .catch(() => { if (mountedRef.current) setAdmin(null); })
-      .finally(() => { if (mountedRef.current) setLoading(false); });
+    adminApi.me()
+      .then((r) => {
+        if (!mountedRef.current) return;
+        const data = r.data?.data ?? null;
+        setAdmin(data);
+        // Restore socket if we already have a valid session
+        // (e.g., hard refresh while logged in).
+        if (data) connectSocket();
+      })
+      .catch(() => {
+        if (mountedRef.current) setAdmin(null);
+      })
+      .finally(() => {
+        if (mountedRef.current) setLoading(false);
+      });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── login ─────────────────────────────────────────────────────
   const login = useCallback(async (creds) => {
     const r = await adminApi.login(creds);
-    setAdmin(r.data.data);
-    return r.data;
+    // Defensive: support both { data: adminObj } and { data: { admin: … } }
+    const adminData = r.data?.data ?? null;
+    if (!adminData) {
+      throw Object.assign(new Error("Login response missing admin data."), {
+        statusCode: 500,
+      });
+    }
+    if (mountedRef.current) {
+      setAdmin(adminData);
+      // Connect socket AFTER admin state is confirmed — the session
+      // cookie is now set in the browser so the handshake will be
+      // authenticated and the server will add this socket to "admin" room.
+      connectSocket();
+    }
+    return adminData;
   }, []);
 
+  // ── logout ────────────────────────────────────────────────────
   const logout = useCallback(async () => {
-    try { await adminApi.logout(); } catch { /* swallow */ }
-    finally {
+    // Disconnect before the session is destroyed on the server so the
+    // socket's final disconnect event is clean.
+    disconnectSocket();
+    try { await adminApi.logout(); } catch {}
+    if (mountedRef.current) {
       setAdmin(null);
-      try { sessionStorage.removeItem(LOCKOUT_KEY); } catch { /* noop */ }
+      try { sessionStorage.removeItem(LOCKOUT_KEY); } catch {}
       navigate("/admin/login", { replace: true });
     }
   }, [navigate]);
