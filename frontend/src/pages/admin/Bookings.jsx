@@ -77,7 +77,7 @@ function StatusBadge({ status }) {
 // ── StatusTabs ────────────────────────────────────────────────
 function StatusTabs({ value, onChange, counts }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1 shadow-card">
+    <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1 shadow-card">
       {STATUSES.map((s) => {
         const active = value === s;
         const count = counts[s] ?? null;
@@ -316,7 +316,7 @@ function RowMenu({
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.1 }}
             className="absolute right-0 z-50 mt-1.5 min-w-[168px] overflow-hidden
-                       rounded-xl border border-border bg-card shadow-elevated"
+                       rounded-lg border border-border bg-card shadow-elevated"
           >
             {items.map((item) => (
               <button
@@ -391,7 +391,7 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
     >
       {booking && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-off-white p-4 text-sm">
+          <div className="rounded-lg border border-border bg-off-white p-4 text-sm">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
                 <User className="h-3.5 w-3.5" />{booking.name}
@@ -413,9 +413,9 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
           <div>
             <p className="label-eyebrow mb-2">Assigned Court</p>
             {courtsLoading ? (
-              <div className="h-12 animate-pulse rounded-xl bg-muted" />
+              <div className="h-12 animate-pulse rounded-lg bg-muted" />
             ) : court ? (
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-off-white px-4 py-3 text-sm">
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-off-white px-4 py-3 text-sm">
                 <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ background: GREEN }} />
                 <span className="font-semibold text-foreground">{court.court_name}</span>
                 <span className="ml-auto font-mono text-xs text-muted-foreground">
@@ -716,7 +716,7 @@ export default function Bookings() {
       </AnimatePresence>
 
       {/* ── Table ──────────────────────────────────────────── */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+      <section className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-off-white text-left">

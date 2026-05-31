@@ -552,7 +552,7 @@ function Step2({ onNext, onBack }) {
                                 key={d.value}
                                 type="button"
                                 onClick={() => handleDayChange(d.value)}
-                                className={`flex flex-col items-start px-4 py-2.5 rounded-xl border-2 transition-all
+                                className={`flex flex-col items-start px-4 py-2.5 rounded-lg border-2 transition-all
                   ${selectedDate === d.value
                                         ? "border-red-500 bg-red-50"
                                         : "border-gray-200 hover:border-gray-300"
@@ -706,7 +706,7 @@ function Step3({ data, onBack, onSubmit, loading }) {
             <h3 className="font-display font-black uppercase text-lg sm:text-xl mb-5 text-gray-900 tracking-wide">
                 Confirm Your Booking
             </h3>
-            <div className="border border-gray-200 rounded-2xl overflow-hidden mb-6 bg-white shadow-sm">
+            <div className="border border-gray-200 rounded-lg overflow-hidden mb-6 bg-white shadow-sm">
                 {rows.map(([k, v]) => (
                     <div
                         key={k}
@@ -722,7 +722,7 @@ function Step3({ data, onBack, onSubmit, loading }) {
                 ))}
             </div>
 
-            <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 sm:p-4 mb-5 flex gap-2 text-xs sm:text-sm text-amber-800 shadow-sm">
+            <div className="bg-amber-50/80 border border-amber-200 rounded-lg p-3 sm:p-4 mb-5 flex gap-2 text-xs sm:text-sm text-amber-800 shadow-sm">
                 <AlertCircle
                     size={14}
                     className="flex-shrink-0 mt-0.5 text-amber-600"
@@ -738,7 +738,7 @@ function Step3({ data, onBack, onSubmit, loading }) {
                     type="button"
                     onClick={onBack}
                     className="w-full sm:w-auto text-sm font-medium text-gray-600 hover:text-gray-900
-            px-4 py-2.5 border border-gray-200 rounded-xl bg-white hover:bg-gray-50
+            px-4 py-2.5 border border-gray-200 rounded-lg bg-white hover:bg-gray-50
             transition-all duration-200"
                 >
                     Back
@@ -748,7 +748,7 @@ function Step3({ data, onBack, onSubmit, loading }) {
                     onClick={onSubmit}
                     disabled={loading}
                     className="w-full sm:w-auto bg-red-600 hover:bg-red-700 disabled:opacity-60
-            disabled:cursor-not-allowed text-white font-semibold px-6 py-2.5 rounded-xl
+            disabled:cursor-not-allowed text-white font-semibold px-6 py-2.5 rounded-lg
             text-sm transition-all duration-200 shadow-sm hover:shadow-md
             flex items-center justify-center gap-2"
                 >
@@ -874,7 +874,7 @@ export default function BookPage() {
                 <>
                     <main className="flex-1 pt-16">
                         <div className="max-w-2xl mx-auto px-6 py-16">
-                            <div className="bg-white rounded-xl border border-gray-100 p-8 shadow-sm">
+                            <div className="bg-white rounded-lg border border-gray-100 p-8 shadow-sm">
                                 <Success booking={success} onReset={handleReset} />
                             </div>
                         </div>

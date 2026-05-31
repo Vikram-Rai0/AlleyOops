@@ -86,14 +86,14 @@ function CourtCard({ court, onEdit, onToggle, togglingId, query }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
-      className="rounded-2xl border border-border bg-card p-4 shadow-card
+      className="rounded-lg border border-border bg-card p-4 shadow-card
                  transition hover:shadow-elevated"
     >
       {/* Top row */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="grid h-10 w-10 flex-none place-items-center rounded-xl"
+            className="grid h-10 w-10 flex-none place-items-center rounded-lg"
             style={{
               background: isActive ? `${GREEN}15` : "hsl(var(--muted))",
               color:      isActive ? GREEN         : "hsl(var(--muted-foreground))",
@@ -278,7 +278,7 @@ export default function Courts() {
         ].map(({ label, value, color, icon }) => (
           <div
             key={label}
-            className="group relative overflow-hidden rounded-2xl border border-border
+            className="group relative overflow-hidden rounded-lg border border-border
                        bg-card p-3 sm:p-4 shadow-card transition hover:-translate-y-0.5
                        hover:shadow-elevated"
           >
@@ -310,7 +310,7 @@ export default function Courts() {
 
       {/* ── Info banner ────────────────────────────────────── */}
       <div
-        className="flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm"
+        className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm"
         style={{ background: "#FEF3C7", borderColor: "#FDE68A", color: AMBER }}
       >
         <span className="mt-0.5 flex-shrink-0 text-base" aria-hidden="true">ℹ️</span>
@@ -322,7 +322,7 @@ export default function Courts() {
 
       {/* ── Search + table wrapper ─────────────────────────── */}
       <section
-        className="overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+        className="overflow-hidden rounded-lg border border-border bg-card shadow-card"
         aria-label="Courts"
       >
         <div
@@ -401,7 +401,7 @@ export default function Courts() {
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             <div
-                              className="grid h-9 w-9 flex-none place-items-center rounded-xl"
+                              className="grid h-9 w-9 flex-none place-items-center rounded-lg"
                               style={{
                                 background: c.status === "active" ? `${GREEN}15` : "hsl(var(--muted))",
                                 color:      c.status === "active" ? GREEN        : "hsl(var(--muted-foreground))",

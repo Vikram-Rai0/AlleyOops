@@ -150,7 +150,7 @@ function Sports() {
             <div
               key={s.name}
               onClick={() => navigate("/book")}
-              className="group bg-white border border-gray-200 shadow-sm rounded-xl p-7  sm:p-8 cursor-pointer hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 relative overflow-hidden"
+              className="group bg-white border border-gray-200 shadow-sm rounded-lg p-7  sm:p-8 cursor-pointer hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 relative overflow-hidden"
             >
               <div
                 className="absolute top-0 left-0 right-0 h-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
@@ -400,7 +400,7 @@ function Availability() {
           </div>
         </div>
 
-        <div className="bg-gradient-to-b from-[#FEFEFE] via-[#FAF9F7] to-[#F9F8F5] rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-7">
+        <div className="bg-gradient-to-b from-[#FEFEFE] via-[#FAF9F7] to-[#F9F8F5] rounded-lg border border-gray-100 shadow-sm p-5 sm:p-7">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-14 gap-3">
               <div className="w-8 h-8 border-2 border-gray-100 border-t-[#C8341A] rounded-full animate-spin" />
@@ -481,69 +481,68 @@ function Location() {
       id="location"
       className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10"
     >
-      <div className="max-w-[77rem] mx-auto grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-center">
-        <div>
-          <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
-            Find us
-          </p>
-          <h2
-            className="font-display uppercase text-gray-900 font-bold scale-y-110 mb-7 sm:mb-8 leading-[0.88]"
-            style={{ fontSize: "clamp(34px,5vw,64px)" }}
-          >
-            Lazimpat, Kathmandu.
-          </h2>
-          <p className="text-gray-600 text-md leading-relaxed mb-8 max-w-md">
-            Centrally located, walking distance from Lazimpat hotels. Free
-            on-site parking, lockers and showers.
-          </p>
-          <div className="space-y-4 mb-8 md:mb-10">
-            {[
-              [
-                "📍",
-                "SportZone Kathmandu",
-                "Lazimpat Marg, Kathmandu 44600, Nepal",
-              ],
-              ["🕐", "Open daily", "7:00 AM – 10:00 PM"],
-              ["📞", "+977 1 4001234", "hello@sportzone.np"],
-            ].map(([icon, line1, line2]) => (
-              <div key={icon} className="flex gap-4 items-start">
-                <span className="text-base flex-shrink-0 mt-0.5 w-6 text-center">
-                  {icon}
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-gray-800">{line1}</p>
-                  <p className="text-sm text-gray-600 mt-0.5">{line2}</p>
+      <div className="max-w-[77rem] mx-auto">
+        {/* Info + map stacked on mobile, side-by-side on md+ */}
+        <div className="grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-start">
+          <div>
+            <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
+              Find us
+            </p>
+            <h2
+              className="font-display uppercase text-gray-900 font-bold scale-y-110 mb-7 sm:mb-8 leading-[0.88]"
+              style={{ fontSize: "clamp(34px,5vw,64px)" }}
+            >
+              Lazimpat, Kathmandu.
+            </h2>
+            <p className="text-gray-600 text-md leading-relaxed mb-8 max-w-md">
+              Centrally located, walking distance from Lazimpat hotels. Free
+              on-site parking, lockers and showers.
+            </p>
+            <div className="space-y-4 mb-8 md:mb-10">
+              {[
+                ["📍", "SportZone Kathmandu", "Lazimpat Marg, Kathmandu 44600, Nepal"],
+                ["🕐", "Open daily", "7:00 AM – 10:00 PM"],
+                ["📞", "+977 1 4001234", "hello@sportzone.np"],
+              ].map(([icon, line1, line2]) => (
+                <div key={icon} className="flex gap-4 items-start">
+                  <span className="text-base flex-shrink-0 mt-0.5 w-6 text-center">{icon}</span>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">{line1}</p>
+                    <p className="text-sm text-gray-600 mt-0.5">{line2}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2 mb-8">
+              {["Free parking", "Lockers", "Showers", "Open 7 days"].map((a) => (
+                <span
+                  key={a}
+                  className="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
+                >
+                  {a}
+                </span>
+              ))}
+            </div>
+            <a
+            href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2.5 bg-[#0d0d0d] hover:bg-[#1a1a1a] text-white text-sm font-bold px-5 py-3 rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              ↗ Get Directions
+            </a>
           </div>
-          <div className="flex flex-wrap gap-2 mb-8">
-            {["Free parking", "Lockers", "Showers", "Open 7 days"].map((a) => (
-              <span
-                key={a}
-                className="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
-              >
-                {a}
-              </span>
-            ))}
+
+          {/* Map — explicit height at every breakpoint */}
+          <div className="rounded-lg overflow-hidden shadow-xl w-full h-[280px] sm:h-[380px] md:h-[500px] lg:h-[560px]">
+            <iframe
+              title="Map"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp"
+              className="w-full h-full border-0"
+              allowFullScreen
+              loading="lazy"
+            />
           </div>
-          <a
-            href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z/data=!4m6!3m5!1s0x39eb197f8d0e1c59:0x4548d978b797fbfc!8m2!3d27.7302572!4d85.3473209!16s%2Fg%2F11sqf9_ffg?entry=ttu&g_ep=EgoyMDI2MDUwMi4wIKXMDSoASAFQAw%3D%3D"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2.5 bg-[#0d0d0d] hover:bg-[#1a1a1a] text-white text-sm font-bold px-5 py-3 rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-lg"
-          >
-            ↗ Get Directions
-          </a>
-        </div>
-        <div className="rounded-2xl overflow-hidden h-full sm:h-[450px] md:h-full w-full bg-gray-100 relative shadow-xl">
-          <iframe
-            title="Map"
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp"
-            className="absolute inset-0 w-full h-full border-0"
-            allowFullScreen
-            loading="lazy"
-          />
         </div>
       </div>
     </section>
@@ -551,59 +550,68 @@ function Location() {
 }
 
 /* ─── Taekwondo ───────────────────────────────────────────── */
-function Taekwondo() {
+/* ─── Training ───────────────────────────────────────────────── */
+function Training() {
+  const offerings = [
+    {
+      name: "Basketball",
+      icon: "fa-solid fa-basketball",
+      color: "#C8341A",
+      desc: "NBA-spec court, pro coaching, and structured programs for all ages.",
+      href: "/basketball",
+    },
+    {
+      name: "Pickleball",
+      icon: "fa-solid fa-table-tennis",
+      color: "#16a34a",
+      desc: "Fastest-growing racquet sport. Beginner to competitive — all welcome.",
+      href: "/pickleball",
+    },
+    {
+      name: "Taekwondo",
+      icon: "fa-solid fa-person-walking",
+      color: "#7c3aed",
+      desc: "Kukkiwon-certified masters. Belt progression for kids, teens & adults.",
+      href: "/taekwondo",
+    },
+  ];
+
   return (
     <section className="relative isolate overflow-hidden bg-[#191825] text-white">
-      <div className="container-page grid gap-10 py-20 md:grid-cols-2 md:items-center md:py-28">
-        <div>
-          <span className="label-eyebrow text-white/60">
-            New · Premium training
-          </span>
-          <h2 className="mt-2 font-display text-5xl leading-[1] uppercase tracking-wide md:text-6xl">
-            Taekwondo by <span className="text-[#C8341A]">ALLEYOOPS</span>.
-          </h2>
-          <p className="mt-4 max-w-md text-white/80">
-            Kukkiwon-certified masters, structured belt progression, and
-            programs for kids, teens & adults. Forge discipline, power, and
-            confidence.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+      <div className="container-page py-20 md:py-28">
+        <span className="label-eyebrow text-white/60">Three Sports One Destination</span>
+        <h2 className="mt-2 font-display text-4xl md:text-5xl lg:text-6xl uppercase leading-[0.92] tracking-wide">
+          Traning by <span className="text-[#C8341A]">AlleyOops</span>
+        </h2>
+        <p className="mt-4 max-w-xl text-white/70 text-sm leading-relaxed">
+          Whether you're on the court, at the net, or on the mat — we have a
+          best program for you.
+        </p>
+
+        <div className="mt-12 grid sm:grid-cols-3 gap-5">
+          {offerings.map((o) => (
             <Link
-              to="/taekwondo"
-              className="group inline-flex items-center gap-2 rounded-md bg-[#C8341A] px-7 py-4 font-semibold text-white shadow-cta transition hover:bg-[#b02e17] hover:scale-[1.02]"
+              key={o.name}
+              to={o.href}
+              className="group rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur
+                         hover:bg-white/10 hover:-translate-y-1.5 transition-all duration-300"
             >
-              Explore Taekwondo
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              to="/taekwondo#contact"
-              className="inline-flex items-center gap-2 rounded-md border border-white/30 bg-white/5 px-7 py-4 font-semibold text-white backdrop-blur transition hover:bg-white/10"
-            >
-              Free trial class
-            </Link>
-          </div>
-        </div>
-        <div className="relative">
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { k: "350+", l: "Students" },
-              { k: "120+", l: "Black Belts" },
-              { k: "5 Dan", l: "Head Master" },
-              { k: "Free", l: "Trial Class" },
-            ].map((s) => (
-              <div
-                key={s.l}
-                className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur"
+              <i
+                className={`${o.icon} text-4xl mb-5 block`}
+                style={{ color: o.color }}
+              />
+              <h3 className="font-display text-2xl uppercase tracking-wide mb-2">
+                {o.name}
+              </h3>
+              <p className="text-white/60 text-sm leading-relaxed mb-6">{o.desc}</p>
+              <span
+                className="text-sm font-bold flex items-center gap-1.5 group-hover:gap-3 transition-all"
+                style={{ color: o.color }}
               >
-                <div className="font-display text-4xl tracking-wide text-white">
-                  {s.k}
-                </div>
-                <div className="mt-1 text-xs uppercase tracking-widest text-white/60">
-                  {s.l}
-                </div>
-              </div>
-            ))}
-          </div>
+                Learn more →
+              </span>
+            </Link>
+          ))}
         </div>
       </div>
     </section>
@@ -655,7 +663,7 @@ export default function HomePage() {
         <HowItWorks />
         <Availability />
         <Location />
-        <Taekwondo />
+        <Training />
         <CTA />
       </main>
       <Footer />

@@ -225,7 +225,7 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
       title={isLocked ? `Cannot toggle — slot is ${status}` : `Toggle ${label}`}
       aria-label={`${label}: ${isLocked ? status : isAvailable ? "on" : "off"}`}
       className={[
-        "inline-flex w-full items-center gap-2 rounded-xl border px-3 py-2.5",
+        "inline-flex w-full items-center gap-2 rounded-lg border px-3 py-2.5",
         "text-xs font-semibold transition-all duration-150 select-none",
         "min-h-[44px] md:min-h-0 md:w-auto",
         variants[variantKey],
@@ -260,7 +260,7 @@ function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings 
 
   return (
     <div
-      className="space-y-3 rounded-2xl border p-4 shadow-card transition-colors duration-150"
+      className="space-y-3 rounded-lg border p-4 shadow-card transition-colors duration-150"
       style={{
         backgroundColor: s.cardBg ?? "hsl(var(--card))",
         borderColor: s.cardBorder ?? "hsl(var(--border))",
@@ -291,7 +291,7 @@ function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings 
 function EmptyState({ onAdd }) {
   return (
     <div className="flex flex-col items-center justify-center gap-5 px-4 py-16 text-center sm:py-20">
-      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-primary/[0.08]">
+      <div className="grid h-16 w-16 place-items-center rounded-lg bg-primary/[0.08]">
         <Clock className="h-7 w-7 text-primary" aria-hidden="true" />
       </div>
       <div className="space-y-1.5 max-w-xs">
@@ -316,7 +316,7 @@ function InfoBanner() {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2
-                    rounded-xl border border-border bg-muted/40 px-4 py-3
+                    rounded-lg border border-border bg-muted/40 px-4 py-3
                     text-xs text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
         <CalendarDays className="h-3.5 w-3.5 text-primary flex-shrink-0" aria-hidden="true" />
@@ -424,11 +424,11 @@ export default function TimeSlots() {
 
       {/* Content */}
       {isLoading ? (
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+        <section className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
           <PageLoader />
         </section>
       ) : templates.length === 0 ? (
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+        <section className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
           <EmptyState onAdd={() => setAddOpen(true)} />
         </section>
       ) : (
@@ -449,7 +449,7 @@ export default function TimeSlots() {
           </div>
 
           {/* Desktop: table */}
-          <section className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-card md:block">
+          <section className="hidden overflow-hidden rounded-lg border border-border bg-card shadow-card md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>

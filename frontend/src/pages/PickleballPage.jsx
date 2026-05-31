@@ -264,7 +264,7 @@ export default function PickleballPage() {
             return (
               <article
                 key={p.title}
-                className="rounded-xl border border-gray-200 bg-white p-7 shadow-sm
+                className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
                            transition-transform duration-200 hover:-translate-y-1"
               >
                 <div
@@ -298,7 +298,7 @@ export default function PickleballPage() {
             {programs.map((program) => (
               <article
                 key={program.id}
-                className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm
+                className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
                            transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="flex items-center justify-between">
@@ -361,7 +361,7 @@ export default function PickleballPage() {
               {ratings.map((r, i) => (
                 <div
                   key={r.level}
-                  className="flex items-center gap-4 rounded-xl border border-gray-200
+                  className="flex items-center gap-4 rounded-lg border border-gray-200
                              bg-white px-4 py-3.5 transition-transform duration-150 hover:-translate-y-0.5"
                 >
                   <span
@@ -390,7 +390,7 @@ export default function PickleballPage() {
           </div>
 
           {/* Equipment */}
-          <div className="rounded-2xl border border-gray-200 bg-[#F9F8F5] p-8">
+          <div className="rounded-lg border border-gray-200 bg-[#F9F8F5] p-8">
             <div className="flex items-center gap-2 text-sm text-gray-500 mb-6">
               <Activity className="h-4 w-4" style={{ color: ACCENT }} aria-hidden="true" />
               Equipment provided
@@ -432,7 +432,7 @@ export default function PickleballPage() {
             {coaches.map((c) => (
               <article
                 key={c.id}
-                className="rounded-2xl border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+                className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
                            transition-transform duration-200 hover:-translate-y-1"
               >
                 <div

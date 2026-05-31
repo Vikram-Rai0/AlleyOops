@@ -41,7 +41,7 @@ function buildSparkPoints(data, viewW = 96, viewH = 40) {
 function KpiCard({ title, value, sub, icon, accent = CRIMSON, sparkPoints }) {
   return (
     <div
-      className="group relative overflow-hidden rounded-2xl border border-border
+      className="group relative overflow-hidden rounded-lg border border-border
                  bg-card p-4 sm:p-5 shadow-card transition-all duration-200
                  hover:-translate-y-0.5 hover:shadow-elevated"
     >
@@ -61,7 +61,7 @@ function KpiCard({ title, value, sub, icon, accent = CRIMSON, sparkPoints }) {
         </div>
         <div
           className="grid h-10 w-10 sm:h-11 sm:w-11 flex-none place-items-center
-                     rounded-xl transition-transform duration-200 group-hover:scale-110"
+                     rounded-lg transition-transform duration-200 group-hover:scale-110"
           style={{ background: accent + "18", color: accent }}
           aria-hidden="true"
         >
@@ -113,7 +113,7 @@ function SportBadge({ sport }) {
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-elevated">
+    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-elevated">
       <p className="mb-0.5 text-muted-foreground">{label}</p>
       <p className="font-semibold text-foreground">{payload[0].value} bookings</p>
     </div>
@@ -224,7 +224,7 @@ export default function Dashboard() {
           {/* Sport filter pills */}
           <div
             className="inline-flex min-w-0 flex-1 items-center gap-1 overflow-x-auto
-                       rounded-xl border border-border bg-card p-1 shadow-card md:flex-none"
+                       rounded-lg border border-border bg-card p-1 shadow-card md:flex-none"
           >
             <Filter
               className="ml-1.5 h-3.5 w-3.5 flex-shrink-0 text-muted-foreground"
@@ -281,7 +281,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
         {isLoading
           ? [1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl sm:h-36" />
+            <Skeleton key={i} className="h-28 rounded-lg sm:h-36" />
           ))
           : (
             <>
@@ -325,7 +325,7 @@ export default function Dashboard() {
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
         {/* Booking trend */}
         <section
-          className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6 lg:col-span-2"
+          className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-6 lg:col-span-2"
           aria-label="Booking trend chart"
         >
           <header className="flex flex-wrap items-center justify-between gap-3">
@@ -346,7 +346,7 @@ export default function Dashboard() {
 
           <div className="mt-4 h-52 w-full sm:mt-6 sm:h-64">
             {isLoading ? (
-              <Skeleton className="h-full rounded-xl" />
+              <Skeleton className="h-full rounded-lg" />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={trend} margin={{ left: -16, right: 8, top: 8, bottom: 0 }}>
@@ -381,7 +381,7 @@ export default function Dashboard() {
 
         {/* Sport breakdown */}
         <section
-          className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6"
+          className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-6"
           aria-label="Sport breakdown chart"
         >
           <span className="label-eyebrow">Sport mix</span>
@@ -390,7 +390,7 @@ export default function Dashboard() {
           </h2>
 
           {isLoading ? (
-            <Skeleton className="mt-4 h-48 rounded-xl" />
+            <Skeleton className="mt-4 h-48 rounded-lg" />
           ) : (
             <>
               <div className="relative mt-4 h-44 sm:h-48">
@@ -479,7 +479,7 @@ export default function Dashboard() {
 
       {/* ── Recent Bookings ───────────────────────────────── */}
       <section
-        className="overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+        className="overflow-hidden rounded-lg border border-border bg-card shadow-card"
         aria-label="Recent bookings"
       >
         <header className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-6 sm:py-4">
@@ -578,7 +578,7 @@ export default function Dashboard() {
           {isLoading ? (
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="p-4">
-                <Skeleton className="h-16 rounded-xl" />
+                <Skeleton className="h-16 rounded-lg" />
               </div>
             ))
           ) : recentSlice.length === 0 ? (

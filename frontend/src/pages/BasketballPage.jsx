@@ -237,7 +237,7 @@ export default function BasketballPage() {
             return (
               <article
                 key={p.title}
-                className="rounded-xl border border-gray-200 bg-white p-7 shadow-sm
+                className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
                            transition-transform duration-200 hover:-translate-y-1"
               >
                 <div
@@ -268,7 +268,7 @@ export default function BasketballPage() {
             {programs.map((program) => (
               <article
                 key={program.id}
-                className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm
+                className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
                            transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="flex items-center justify-between">
@@ -352,7 +352,7 @@ export default function BasketballPage() {
             ].map((s) => (
               <div
                 key={s.l}
-                className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm
+                className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm
                            transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="font-display text-4xl tracking-wide" style={{ color: ACCENT }}>
@@ -381,7 +381,7 @@ export default function BasketballPage() {
             {coaches.map((c) => (
               <article
                 key={c.id}
-                className="rounded-2xl border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+                className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
                            transition-transform duration-200 hover:-translate-y-1"
               >
                 <div

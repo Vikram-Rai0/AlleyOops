@@ -183,7 +183,7 @@ export default function AdminLogin() {
         </div>
 
         {/* Card */}
-        <div className="rounded-2xl bg-card p-8 shadow-elevated ring-1 ring-white/[0.06]">
+        <div className="rounded-lg bg-card p-8 shadow-elevated ring-1 ring-white/[0.06]">
 
           <span className="label-eyebrow text-primary">Admin Portal</span>
           <h1 className="mt-2 font-display text-[1.85rem] tracking-normal text-foreground">
@@ -203,7 +203,7 @@ export default function AdminLogin() {
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.97 }}
-                className="mb-5 flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/[0.07] px-4 py-3"
+                className="mb-5 flex items-start gap-3 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-4 py-3"
                 role="alert"
                 aria-live="assertive"
                 aria-atomic="true"
@@ -227,7 +227,7 @@ export default function AdminLogin() {
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.97 }}
-                className="mb-5 flex items-start gap-3 rounded-xl border border-accent/25 bg-accent/[0.07] px-4 py-3"
+                className="mb-5 flex items-start gap-3 rounded-lg border border-accent/25 bg-accent/[0.07] px-4 py-3"
                 role="status"
                 aria-live="polite"
               >

@@ -5,6 +5,7 @@ import { useAuth }        from "./context/AuthContext.js";
 import { AuthProvider }   from "./context/AuthProvider.jsx";
 import AdminLayout        from "./layouts/AdminLayout.jsx";
 import { PageLoader }     from "./components/ui/Spinner";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 
 // ── Public pages (lazy — not needed immediately) ──────────────
 const HomePage  = lazy(() => import("./pages/HomePage"));
@@ -19,6 +20,7 @@ const Dashboard  = lazy(() => import("./pages/admin/Dashboard"));
 const Bookings   = lazy(() => import("./pages/admin/Bookings"));
 const Courts     = lazy(() => import("./pages/admin/Courts"));
 const TimeSlots  = lazy(() => import("./pages/admin/TimeSlots"));
+
 
 // ── AdminGuard ────────────────────────────────────────────────
 function AdminGuard({ children }) {
@@ -39,6 +41,7 @@ function LoginGuard({ children }) {
 function AppRoutes() {
   return (
     <Suspense fallback={<PageLoader />}>
+       <ScrollToTop /> 
       <Routes>
         {/* Public */}
         <Route path="/"          element={<ErrorBoundary><HomePage /></ErrorBoundary>} />

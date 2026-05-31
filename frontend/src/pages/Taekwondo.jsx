@@ -212,7 +212,7 @@ export default function Taekwondo() {
             return (
               <article
                 key={pillar.title}
-                className="rounded-xl border border-gray-200 bg-white p-7 shadow-sm transition-transform duration-200 hover:-translate-y-1"
+                className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="grid h-12 w-12 place-items-center rounded-lg bg-[#C8341A]/10 text-[#C8341A]">
                   <Icon
@@ -255,7 +255,7 @@ export default function Taekwondo() {
             {programs.map((program) => (
               <article
                 key={program.id}
-                className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm transition-transform duration-200 hover:-translate-y-1"
+                className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="flex items-center justify-between">
                   <span
@@ -353,7 +353,7 @@ export default function Taekwondo() {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+          <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <Target
                 className="h-4 w-4 text-[#C8341A]"
@@ -367,7 +367,7 @@ export default function Taekwondo() {
               {belts.map((belt, index) => (
                 <div
                   key={belt}
-                  className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3"
+                  className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3"
                 >
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-gray-100 text-sm font-medium">
                     {index + 1}
@@ -403,7 +403,7 @@ export default function Taekwondo() {
             {instructors.map((instructor) => (
               <article
                 key={instructor.id}
-                className="rounded-2xl border border-white/10 bg-white/5 p-7 backdrop-blur-sm"
+                className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm"
               >
                 <div className="grid h-14 w-14 place-items-center rounded-full bg-[#C8341A]/20 text-[#C8341A]">
                   <Award
