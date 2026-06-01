@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#C8341A" />
 
     <!-- Primary SEO -->
     <title>SportZone – Book a Basketball & Pickleball Court in Kathmandu</title>
@@ -10,7 +11,6 @@
       name="description"
       content="Book professional basketball and pickleball courts at SportZone Kathmandu. Open daily 7AM–10PM. Instant booking, confirmed within 24 hours. No deposit required."
     />
-    <meta name="theme-color" content="#C8341A" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -25,17 +25,29 @@
     <!-- Canonical -->
     <link rel="canonical" href="https://sportzone.np/" />
 
-    <!-- Fonts — preconnect first, then load -->
+    <!-- DNS prefetch for faster API calls -->
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+
+    <!-- Preconnect — must come before the stylesheet request -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!--
+      Fonts: only the weights actually used in tailwind.config.js.
+      display=swap already set — text shows in fallback font immediately.
+      Bebas Neue has only one weight so no wght range needed.
+    -->
     <link
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&family=Bebas+Neue&display=swap"
       rel="stylesheet"
     />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-    />
+
+    <!--
+      Font Awesome removed — was blocking first paint with ~500 KB.
+      Use lucide-react (already in your project) for all icons instead.
+      If you need a specific FA icon, grab just that SVG inline.
+    -->
   </head>
   <body>
     <div id="root"></div>
