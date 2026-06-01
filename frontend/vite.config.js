@@ -2,31 +2,40 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react({
+      fastRefresh: true,
+    }),
+  ],
 
   build: {
     target: "es2020",
     sourcemap: false,
-    // Increase the warning threshold — recharts alone exceeds 500 kB
+    cssCodeSplit: true,
     chunkSizeWarningLimit: 800,
+    minify: "terser",
+    terserOptions: {
+      compress: {
+        drop_console: true,
+        drop_debugger: true,
+        pure_funcs: ["console.log", "console.info", "console.warn"],
+        passes: 2,
+      },
+      mangle: { safari10: true },
+    },
     rollupOptions: {
       output: {
+        chunkFileNames: "assets/js/[name]-[hash].js",
+        entryFileNames: "assets/js/[name]-[hash].js",
+        assetFileNames: "assets/[ext]/[name]-[hash].[ext]",
         manualChunks: {
-          // React core — shared by everything
           "vendor-react": ["react", "react-dom"],
-          // Router
           "vendor-router": ["react-router-dom"],
-          // Data layer — query client + axios
           "vendor-query": ["@tanstack/react-query", "axios"],
-          // Charts — recharts is only used in Dashboard
           "vendor-charts": ["recharts"],
-          // Animation — framer-motion used on admin + book pages
           "vendor-motion": ["framer-motion"],
-          // Forms + validation
           "vendor-forms": ["react-hook-form", "@hookform/resolvers", "zod"],
-          // Real-time
           "vendor-socket": ["socket.io-client"],
-          // Dates
           "vendor-dates": ["date-fns"],
         },
       },
