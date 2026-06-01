@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
+import { CiTrophy, CiStar } from "react-icons/ci";
+import { PiBasketballLight } from "react-icons/pi";
 
 /* ─── Brand accent ──────────────────────────────────────────── */
 const ACCENT = "#C8341A";
@@ -52,7 +54,7 @@ const programs = [
     id: 1,
     tag: "Ages 6–11",
     title: "Mini Ballers",
-    icon: "🏀",
+    icon: <PiBasketballLight style={{ color: ACCENT }}/>,
     description:
       "Dribbling fundamentals, layups, and joyful introduction to basketball IQ.",
     schedule: "Sat · Sun · 9:00 – 10:30 AM",
@@ -63,18 +65,18 @@ const programs = [
     id: 2,
     tag: "Ages 12–17",
     title: "Rising Stars",
-    icon: "⭐",
+    icon: <CiStar style={{ color: ACCENT }}/>,
     description:
       "Position-specific skills, competitive scrimmages, and physical conditioning.",
     schedule: "Mon · Wed · Fri · 4:00 – 6:00 PM",
     duration: "2 hr sessions",
-    price: "Rs. 5,500/month",
+    price: "Rs. 5,600/month",
   },
   {
     id: 3,
     tag: "Ages 18+",
     title: "Pro Performance",
-    icon: "🏆",
+    icon: <CiTrophy style={{ color: ACCENT }}/>,
     description:
       "Film study, advanced analytics, and elite conditioning for serious players.",
     schedule: "Tue · Thu · Sat · 7:00 – 9:00 PM",
@@ -87,7 +89,7 @@ const courtFeatures = [
   "NBA-regulation 28 × 15 m hardwood surface",
   "Cushioned acrylic flooring — joint-friendly",
   "Pro Spalding backboards & breakaway rims",
-  "Full LED lighting at 1,500+ lux",
+  "Full LED lighting at 1,600+ lux",
   "Shot clock & scoreboard",
   "Air-conditioned facility",
 ];
@@ -154,7 +156,7 @@ export default function BasketballPage() {
         />
         {/* Large faded ball silhouette */}
         <div
-          className="pointer-events-none absolute -right-20 -top-20 h-[500px] w-[500px]
+          className="pointer-events-none absolute -right-20 -top-20 h-[600px] w-[600px]
                      rounded-full opacity-[0.06] blur-3xl"
           style={{ background: ACCENT }}
           aria-hidden="true"
@@ -209,7 +211,7 @@ export default function BasketballPage() {
             {[
               ["3", "Training Levels"],
               ["NBA-Spec", "Court"],
-              ["1,500+", "Lux Lighting"],
+              ["1,600+", "Lux Lighting"],
             ].map(([val, label]) => (
               <div key={label} className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
@@ -247,7 +249,7 @@ export default function BasketballPage() {
                   <Icon className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-500">{p.description}</p>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">{p.description}</p>
               </article>
             );
           })}
@@ -279,7 +281,7 @@ export default function BasketballPage() {
                 </div>
 
                 <h3 className="mt-6 font-display text-3xl">{program.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-500">{program.description}</p>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">{program.description}</p>
 
                 <div className="mt-6 space-y-3 text-sm text-gray-700">
                   <div className="flex items-center gap-2">
@@ -348,7 +350,7 @@ export default function BasketballPage() {
               { k: "28m", l: "Court length" },
               { k: "15m", l: "Court width" },
               { k: "6.75m", l: "3-point arc" },
-              { k: "1,500+", l: "Lux lighting" },
+              { k: "1,600+", l: "Lux lighting" },
             ].map((s) => (
               <div
                 key={s.l}
@@ -358,7 +360,7 @@ export default function BasketballPage() {
                 <div className="font-display text-4xl tracking-wide" style={{ color: ACCENT }}>
                   {s.k}
                 </div>
-                <div className="mt-1 text-xs uppercase tracking-widest text-gray-500">
+                <div className="mt-1 text-xs uppercase tracking-widest text-gray-600">
                   {s.l}
                 </div>
               </div>

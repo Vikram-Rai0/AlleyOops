@@ -124,12 +124,12 @@ function StepIndicator({ step }) {
                     <div key={n} className="flex items-center gap-3">
                         <div
                             className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 transition-all
-              ${done ? "bg-[#1D7245] text-white" : current ? "bg-red-600 text-white" : "bg-gray-200 text-gray-500"}`}
+              ${done ? "bg-[#1D7245] text-white" : current ? "bg-red-600 text-white" : "bg-gray-200 text-gray-600"}`}
                         >
                             {done ? "✓" : n}
                         </div>
                         <span
-                            className={`text-sm font-medium ${current ? "text-gray-900" : done ? "text-[#1D7245]" : "text-gray-500"}`}
+                            className={`text-sm font-medium ${current ? "text-gray-900" : done ? "text-[#1D7245]" : "text-gray-600"}`}
                         >
                             {label}
                         </span>
@@ -144,7 +144,7 @@ function StepIndicator({ step }) {
 function CashNotice() {
     return (
         <div className="bg-[#F9EFDE] border border-amber-100 rounded-lg p-4 flex gap-3">
-            <span className="text-amber-500 text-lg flex-shrink-0">🧾</span>
+            <span className="text-amber-600 text-lg flex-shrink-0">🧾</span>
             <div>
                 <p className="text-sm font-semibold text-amber-800">
                     Cash payment only on arrival.
@@ -169,15 +169,15 @@ function Step1({ onNext }) {
 
     const field = (name) =>
         `w-full px-4 py-3 border rounded-lg text-sm outline-none transition-all
-     focus:border-red-500 focus:ring-2 focus:ring-red-500/10
+     focus:border-red-600 focus:ring-2 focus:ring-red-600/10
      ${errors[name] ? "border-red-400 bg-red-50" : "border-gray-200"}`;
 
     return (
         <form onSubmit={handleSubmit(onNext)}>
             <div className="space-y-5">
                 <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
-                        Full Name <span className="text-red-500">*</span>
+                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">
+                        Full Name <span className="text-red-600">*</span>
                     </label>
                     <input
                         {...register("name")}
@@ -185,13 +185,13 @@ function Step1({ onNext }) {
                         className={field("name")}
                     />
                     {errors.name && (
-                        <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>
+                        <p className="text-red-600 text-xs mt-1">{errors.name.message}</p>
                     )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
-                            Phone <span className="text-red-500">*</span>
+                        <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">
+                            Phone <span className="text-red-600">*</span>
                         </label>
                         <input
                             {...register("phone")}
@@ -199,13 +199,13 @@ function Step1({ onNext }) {
                             className={field("phone")}
                         />
                         {errors.phone && (
-                            <p className="text-red-500 text-xs mt-1">
+                            <p className="text-red-600 text-xs mt-1">
                                 {errors.phone.message}
                             </p>
                         )}
                     </div>
                     <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
+                        <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">
                             Email{" "}
                             <span className="text-gray-400 font-normal normal-case">
                                 (optional)
@@ -218,7 +218,7 @@ function Step1({ onNext }) {
                             className={field("email")}
                         />
                         {errors.email && (
-                            <p className="text-red-500 text-xs mt-1">
+                            <p className="text-red-600 text-xs mt-1">
                                 {errors.email.message}
                             </p>
                         )}
@@ -228,7 +228,7 @@ function Step1({ onNext }) {
             <div className="flex justify-between items-center mt-8">
                 <Link
                     to="/"
-                    className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+                    className="text-sm text-gray-600 hover:text-gray-700 transition-colors"
                 >
                     ← Back
                 </Link>
@@ -337,7 +337,7 @@ function SlotGrid({ slots, selectedTime, duration, onSelect, onBlockError }) {
                         cls = [
                             "border border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245]",
                             "hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245]",
-                            "hover:-translate-y-0.5 hover:shadow-md hover:shadow-green-500/15",
+                            "hover:-translate-y-0.5 hover:shadow-md hover:shadow-green-600/15",
                             "cursor-pointer active:scale-95",
                         ].join(" ");
                     }
@@ -479,19 +479,19 @@ function Step2({ onNext, onBack }) {
             <div className="space-y-6">
                 {/* Sport */}
                 <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">
-                        Sport <span className="text-red-500">*</span>
+                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
+                        Sport <span className="text-red-600">*</span>
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                         {[
-                            { value: "basketball", label: "🏀 Basketball" },
-                            { value: "pickleball", label: "🏓 Pickleball" },
+                            { value: "basketball", label: "Basketball" },
+                            { value: "pickleball", label: "Pickleball" },
                         ].map((s) => (
                             <label
                                 key={s.value}
                                 className={`flex items-center gap-2.5 border rounded-lg px-4 py-3 cursor-pointer transition-all text-sm font-semibold
                   ${watch("sport_type") === s.value
-                                        ? "border-red-500 bg-red-50 text-red-700"
+                                        ? "border-red-600 bg-red-50 text-red-700"
                                         : "border-gray-200 hover:border-gray-300"
                                     }`}
                             >
@@ -506,7 +506,7 @@ function Step2({ onNext, onBack }) {
                         ))}
                     </div>
                     {errors.sport_type && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p className="text-red-600 text-xs mt-1">
                             {errors.sport_type.message}
                         </p>
                     )}
@@ -514,7 +514,7 @@ function Step2({ onNext, onBack }) {
 
                 {/* Duration */}
                 <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">
+                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
                         How many hours?
                     </label>
                     <div className="flex gap-2 flex-wrap">
@@ -543,8 +543,8 @@ function Step2({ onNext, onBack }) {
 
                 {/* Day */}
                 <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">
-                        Day <span className="text-red-500">*</span>
+                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
+                        Day <span className="text-red-600">*</span>
                     </label>
                     <div className="flex gap-2 flex-wrap">
                         {DAY_TABS.map((d) => (
@@ -554,19 +554,19 @@ function Step2({ onNext, onBack }) {
                                 onClick={() => handleDayChange(d.value)}
                                 className={`flex flex-col items-start px-4 py-2.5 rounded-lg border-2 transition-all
                   ${selectedDate === d.value
-                                        ? "border-red-500 bg-red-50"
+                                        ? "border-red-600 bg-red-50"
                                         : "border-gray-200 hover:border-gray-300"
                                     }`}
                             >
                                 <span
                                     className={`text-xs font-bold uppercase tracking-wide
-                  ${selectedDate === d.value ? "text-red-600" : "text-gray-500"}`}
+                  ${selectedDate === d.value ? "text-red-600" : "text-gray-600"}`}
                                 >
                                     {d.label}
                                 </span>
                                 <span
                                     className={`text-[11px] mt-0.5
-                  ${selectedDate === d.value ? "text-red-500" : "text-gray-400"}`}
+                  ${selectedDate === d.value ? "text-red-600" : "text-gray-400"}`}
                                 >
                                     {d.sub}
                                 </span>
@@ -574,7 +574,7 @@ function Step2({ onNext, onBack }) {
                         ))}
                     </div>
                     {errors.requested_date && (
-                        <p className="text-red-500 text-xs mt-1">
+                        <p className="text-red-600 text-xs mt-1">
                             {errors.requested_date.message}
                         </p>
                     )}
@@ -582,13 +582,13 @@ function Step2({ onNext, onBack }) {
 
                 {/* Time Slot Grid */}
                 <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-2">
-                        Pick a Start Time <span className="text-red-500">*</span>
+                    <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
+                        Pick a Start Time <span className="text-red-600">*</span>
                     </label>
 
                     {isLoading ? (
                         <div className="flex items-center gap-2 py-4 text-xs text-gray-400">
-                            <div className="w-4 h-4 border-2 border-gray-100 border-t-red-500 rounded-full animate-spin" />
+                            <div className="w-4 h-4 border-2 border-gray-100 border-t-red-600 rounded-full animate-spin" />
                             Loading available slots…
                         </div>
                     ) : (
@@ -612,7 +612,7 @@ function Step2({ onNext, onBack }) {
                         <div className="flex items-start gap-2 mt-2 bg-red-50 border border-red-100 rounded-lg px-3 py-2.5">
                             <AlertCircle
                                 size={14}
-                                className="text-red-500 flex-shrink-0 mt-0.5"
+                                className="text-red-600 flex-shrink-0 mt-0.5"
                             />
                             <p className="text-red-600 text-xs leading-snug">
                                 {blockError || errors.requested_time?.message}
@@ -644,7 +644,7 @@ function Step2({ onNext, onBack }) {
                 {/* Notes */}
                 <div>
                     <div className="flex justify-between items-center mb-1.5">
-                        <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-500">
+                        <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600">
                             Notes (optional)
                         </label>
                         <span className="text-xs text-gray-400">{notes.length}/240</span>
@@ -654,10 +654,10 @@ function Step2({ onNext, onBack }) {
                         maxLength={240}
                         placeholder="Anything we should know? (e.g. number of players, special requests)"
                         className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm outline-none
-              focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all resize-none h-24"
+              focus:border-red-600 focus:ring-2 focus:ring-red-600/10 transition-all resize-none h-24"
                     />
                     {errors.notes && (
-                        <p className="text-red-500 text-xs mt-1">{errors.notes.message}</p>
+                        <p className="text-red-600 text-xs mt-1">{errors.notes.message}</p>
                     )}
                 </div>
             </div>
@@ -666,7 +666,7 @@ function Step2({ onNext, onBack }) {
                 <button
                     type="button"
                     onClick={onBack}
-                    className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+                    className="text-sm text-gray-600 hover:text-gray-700 transition-colors"
                 >
                     ← Back
                 </button>
@@ -684,7 +684,16 @@ function Step2({ onNext, onBack }) {
 /* ─── Step 3 ─────────────────────────────────────────────────── */
 function Step3({ data, onBack, onSubmit, loading }) {
     const startHour = Number(data.requested_time?.slice(0, 2));
-    const endTime = `${String(startHour + data.duration).padStart(2, "0")}:00`;
+    const endHour24 = startHour + data.duration;
+
+    const to12 = (h24) => {
+        const period = h24 < 12 ? "AM" : "PM";
+        const h = h24 === 0 ? 12 : h24 > 12 ? h24 - 12 : h24;
+        return `${h}:00 ${period}`;
+    };
+
+    const startTime12 = to12(startHour);
+    const endTime12 = to12(endHour24);
 
     const rows = [
         ["Name", data.name],
@@ -692,11 +701,11 @@ function Step3({ data, onBack, onSubmit, loading }) {
         ["Email", data.email || "—"],
         [
             "Sport",
-            data.sport_type === "basketball" ? "🏀 Basketball" : "🏓 Pickleball",
+            data.sport_type === "basketball" ? " Basketball" : "Pickleball",
         ],
         ["Day", getDayLabel(data.requested_date)],
         ["Date", data.requested_date],
-        ["Time", `${data.requested_time?.slice(0, 5)} – ${endTime}`],
+       ["Time", `${startTime12} – ${endTime12}`],
         ["Duration", `${data.duration} hour${data.duration > 1 ? "s" : ""}`],
         ["Notes", data.notes || "—"],
     ];
@@ -712,7 +721,7 @@ function Step3({ data, onBack, onSubmit, loading }) {
                         key={k}
                         className="grid grid-cols-1 sm:grid-cols-2 border-b border-gray-100 last:border-0"
                     >
-                        <span className="px-4 sm:px-5 py-2.5 sm:py-3.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500 bg-gray-50">
+                        <span className="px-4 sm:px-5 py-2.5 sm:py-3.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-600 bg-gray-50">
                             {k}
                         </span>
                         <span className="px-4 sm:px-5 py-3 text-sm text-gray-800 font-medium bg-white break-words">
@@ -780,13 +789,13 @@ function Success({ booking, onReset }) {
             <h2 className="font-display font-bold uppercase text-3xl text-gray-900 mb-3">
                 Booking Received!
             </h2>
-            <p className="text-gray-500 text-md leading-relaxed mb-5 max-w-md">
+            <p className="text-gray-600 text-md leading-relaxed mb-5 max-w-md">
                 Thanks {booking.name} — we've got your request and will confirm it
                 shortly.
             </p>
 
             <div className="bg-[#F9F8F5] rounded-md px-6 py-3 mb-8 w-full max-w-md border border-gray-100">
-                <p className="text-[12px] font-bold uppercase tracking-widest text-gray-500 mb-1">
+                <p className="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1">
                     Booking ID
                 </p>
                 <p className="font-display font-bold text-3xl text-[#D33422]">
@@ -889,17 +898,17 @@ export default function BookPage() {
                             <div className="md:col-span-2">
                                 <a
                                     href="/"
-                                    className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-6 transition-colors"
+                                    className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-6 transition-colors"
                                 >
                                     ← Back
                                 </a>
-                                <p className="text-[12px] font-bold tracking-widest uppercase text-gray-500 mb-1">
+                                <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
                                     Reservation
                                 </p>
                                 <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-3 text-4xl sm:text-5xl">
                                     Book a Court.
                                 </h1>
-                                <p className="text-md text-gray-500 mb-8 leading-relaxed">
+                                <p className="text-md text-gray-600 mb-8 leading-relaxed">
                                     Three quick steps. We'll confirm within 24 hours.
                                 </p>
                                 <StepIndicator step={step} />

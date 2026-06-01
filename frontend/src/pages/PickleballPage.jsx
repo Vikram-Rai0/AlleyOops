@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
+import { FaMedal } from "react-icons/fa";
 
 /* ─── Brand accent (pickleball green — matches HomePage) ─────── */
 const ACCENT = "#1D7245";
@@ -59,7 +60,7 @@ const programs = [
       "Rules, scoring, grip, and serve fundamentals. Walk in knowing nothing, leave able to rally.",
     schedule: "Sat · Sun · 8:00 – 9:30 AM",
     duration: "90 min sessions",
-    price: "Rs. 3,500/month",
+    price: "Rs. 3,600/month",
   },
   {
     id: 2,
@@ -76,12 +77,12 @@ const programs = [
     id: 3,
     tag: "4.0+ Level",
     title: "Competition Ready",
-    icon: "🥇",
+    icon: <FaMedal />,
     description:
       "Advanced speed-up sequences, reset mechanics, video review, and tournament prep.",
     schedule: "Tue · Thu · Sat · 7:00 – 9:00 PM",
     duration: "2 hr sessions",
-    price: "Rs. 6,500/month",
+    price: "Rs. 6,600/month",
   },
 ];
 
@@ -275,7 +276,7 @@ export default function PickleballPage() {
                 </div>
                 <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
                 <p
-                  className="mt-2 text-sm leading-relaxed text-gray-500"
+                  className="mt-2 text-sm leading-relaxed text-gray-600"
                   dangerouslySetInnerHTML={{ __html: p.description }}
                 />
               </article>
@@ -309,7 +310,7 @@ export default function PickleballPage() {
                 </div>
 
                 <h3 className="mt-6 font-display text-3xl">{program.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-500">{program.description}</p>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">{program.description}</p>
 
                 <div className="mt-6 space-y-3 text-sm text-gray-700">
                   <div className="flex items-center gap-2">
@@ -373,7 +374,7 @@ export default function PickleballPage() {
                   </span>
                   <div className="min-w-0">
                     <p className="font-semibold text-sm">{r.label}</p>
-                    <p className="text-xs text-gray-500 truncate">{r.desc}</p>
+                    <p className="text-xs text-gray-600 truncate">{r.desc}</p>
                   </div>
                   {i === 0 && (
                     <span
@@ -391,7 +392,7 @@ export default function PickleballPage() {
 
           {/* Equipment */}
           <div className="rounded-lg border border-gray-200 bg-[#F9F8F5] p-8">
-            <div className="flex items-center gap-2 text-sm text-gray-500 mb-6">
+            <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
               <Activity className="h-4 w-4" style={{ color: ACCENT }} aria-hidden="true" />
               Equipment provided
             </div>
@@ -399,7 +400,7 @@ export default function PickleballPage() {
             <h3 className="font-display text-3xl mb-2">
               Everything you need — included.
             </h3>
-            <p className="text-sm text-gray-500 mb-8 leading-relaxed">
+            <p className="text-sm text-gray-600 mb-8 leading-relaxed">
               Show up in athletic wear. We handle the rest.
             </p>
 
@@ -464,8 +465,8 @@ export default function PickleballPage() {
             <h3 className="mt-1 font-display text-2xl uppercase sm:text-3xl">
               Every Sunday 10AM – 12PM
             </h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Drop-in doubles for all ratings. Rs. 500 per person — paddles included.
+            <p className="mt-1 text-sm text-gray-600">
+              Drop-in doubles for all ratings. Rs. 600 per person — paddles included.
             </p>
           </div>
           <a

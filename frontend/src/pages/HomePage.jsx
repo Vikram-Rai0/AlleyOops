@@ -51,7 +51,7 @@ function Hero() {
           TODAY
         </h1>
         <p className="mt-6 max-w-xl text-md text-white/80 animate-fade-in-up [animation-delay:120ms]">
-          Five professional courts. Open every day 7AM to 10PM. Instant booking,
+          Open every day 6AM to 8PM. Instant booking,
           confirmed within 24 hours.
         </p>
         <div className="mt-10 flex flex-wrap gap-4 animate-fade-in-up [animation-delay:200ms]">
@@ -72,9 +72,9 @@ function Hero() {
       <div className="relative border-t border-white/10 bg-[#191825]/60 backdrop-blur">
         <div className="container-page grid grid-cols-3 divide-x divide-white/10">
           {[
-            ["5", "Courts"],
-            ["7AM–10PM", "Open Daily"],
-            ["24h", "Confirmation"],
+            ["1", "Courts"],
+            ["6AM–8PM", "Open Daily"],
+            ["2h", "Confirmation"],
           ].map(([val, label]) => (
             <div
               key={label}
@@ -103,8 +103,8 @@ function Sports() {
     {
       name: "Basketball",
       emoji: "fa-solid fa-basketball",
-      tag: "MOST POPULAR",
-      desc: "Regulation NBA-spec multi-purpose court with cushioned acrylic surface and pro hoops.",
+      tag: "Half_court_3x3",
+      desc: "Modern 3x3 Half basketball court, professional hoop setup, LED lighting, and a tournament-ready playing surface.",
       rate: "Rs. 1,000/hr",
       color: "#C8341A",
     },
@@ -114,7 +114,7 @@ function Sports() {
       tag: "TRENDING",
       desc: "Same premium surface, lined for pickleball with regulation nets and paddles on request.",
       rate: "Rs. 1,000/hr",
-      color: "#16a34a",
+      color: "#1D7245",
     },
   ];
   return (
@@ -125,14 +125,14 @@ function Sports() {
       <div className="max-w-[77rem] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12">
           <div>
-            <p className="text-[12px]  font-bold tracking-[0.2em] uppercase text-gray-500  mb-3">
+            <p className="text-[12px]  font-bold tracking-[0.2em] uppercase text-gray-600  mb-3">
               What we offer
             </p>
             <h2
               className="font-display  font-bold uppercase leading-[0.88] text-gray-900 scale-y-110"
               style={{ fontSize: "clamp(28px,5vw,52px)" }}
             >
-              Two Sports - One World-Class Court.
+              Two Sports - One Best-Class Court.
             </h2>
           </div>
           <button
@@ -169,7 +169,7 @@ function Sports() {
               <h3 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide mb-3 text-gray-900">
                 {s.name}
               </h3>
-              <p className="text-gray-500 text-sm leading-relaxed mb-8">
+              <p className="text-gray-600 text-sm leading-relaxed mb-8">
                 {s.desc}
               </p>
               <div className="flex items-center justify-between border-t border-gray-200 pt-5">
@@ -218,7 +218,7 @@ function HowItWorks() {
   return (
     <section className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10">
       <div className="max-w-[77rem] mx-auto">
-        <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
+        <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
           How it works
         </p>
         <h2
@@ -240,7 +240,7 @@ function HowItWorks() {
               <h3 className="font-display font-black uppercase text-lg lg:text-base tracking-wide mb-2 text-gray-900 leading-tight">
                 {s.title}
               </h3>
-              <p className="text-md md:text-md text-gray-500 leading-relaxed">
+              <p className="text-md md:text-md text-gray-600 leading-relaxed">
                 {s.desc}
               </p>
             </div>
@@ -337,7 +337,7 @@ function Availability() {
           >
             Real-Time Court Schedule.
           </h2>
-        </div>
+        </div>  
 
         <p className="text-gray-600 text-md max-w-lg mb-8 sm:mb-10 leading-relaxed">
           One court, both sports. If a slot is taken it's unavailable for all
@@ -350,13 +350,13 @@ function Availability() {
               <button
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
-                className={`flex flex-col items-center justify-center w-14 sm:w-16 h-[72px] sm:h-[80px] rounded-md border-2 transition-all ${activeDay === d.key
+                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${activeDay === d.key
                   ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
                   : "border-gray-200 bg-white/60 hover:border-gray-300"
                   }`}
               >
                 <span
-                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-500"
+                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-600"
                     }`}
                 >
                   {d.label}
@@ -368,7 +368,7 @@ function Availability() {
                   {format(d.date, "d")}
                 </span>
                 <span
-                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${activeDay === d.key ? "text-white/90" : "text-gray-500"
+                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${activeDay === d.key ? "text-white/90" : "text-gray-600"
                     }`}
                 >
                   {format(d.date, "MMM")}
@@ -376,10 +376,10 @@ function Availability() {
               </button>
             ))}
           </div>
-          <div className="sm:ml-auto flex items-center gap-4 sm:gap-5 text-[11px] text-gray-500 font-semibold flex-wrap">
+          <div className="sm:ml-auto flex items-center gap-4 sm:gap-5 text-[11px] text-gray-600 font-semibold flex-wrap">
             {!isLoading && slots.length > 0 && (
               <div className="flex items-center gap-4 text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-green-700">
+                <span className="flex items-center gap-1.5 text-[#1D7245]">
                   <span className="w-2 h-2 bg-[#1D7245] rounded-full" />
                   {statusCount.available} open
                 </span>
@@ -464,8 +464,8 @@ function Availability() {
               })}
             </div>
           )}
-          <p className="text-center text-[11px] text-gray-500 mt-6 font-medium">
-            Tap any open slot to start your booking · Same court, all sports ·
+          <p className="text-center text-[11px] text-gray-600 mt-6 font-medium">
+            Tap any open slot to start your booking · Same court, both sports ·
             Times in NPT
           </p>
         </div>
@@ -485,7 +485,7 @@ function Location() {
         {/* Info + map stacked on mobile, side-by-side on md+ */}
         <div className="grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-start">
           <div>
-            <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-500 mb-3">
+            <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
               Find us
             </p>
             <h2
@@ -502,7 +502,7 @@ function Location() {
               {[
                 ["📍", "SportZone Kathmandu", "Lazimpat Marg, Kathmandu 44600, Nepal"],
                 ["🕐", "Open daily", "7:00 AM – 10:00 PM"],
-                ["📞", "+977 1 4001234", "hello@sportzone.np"],
+                ["📞", "9769361113", "hello@sportzone.np"],
               ].map(([icon, line1, line2]) => (
                 <div key={icon} className="flex gap-4 items-start">
                   <span className="text-base flex-shrink-0 mt-0.5 w-6 text-center">{icon}</span>
@@ -524,7 +524,7 @@ function Location() {
               ))}
             </div>
             <a
-            href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z"
+              href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2.5 bg-[#0d0d0d] hover:bg-[#1a1a1a] text-white text-sm font-bold px-5 py-3 rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-lg"
@@ -534,7 +534,7 @@ function Location() {
           </div>
 
           {/* Map — explicit height at every breakpoint */}
-          <div className="rounded-lg overflow-hidden shadow-xl w-full h-[280px] sm:h-[380px] md:h-[500px] lg:h-[560px]">
+          <div className="rounded-lg overflow-hidden shadow-xl w-full h-[280px] sm:h-[380px] md:h-[600px] lg:h-[560px]">
             <iframe
               title="Map"
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp"
@@ -549,7 +549,6 @@ function Location() {
   );
 }
 
-/* ─── Taekwondo ───────────────────────────────────────────── */
 /* ─── Training ───────────────────────────────────────────────── */
 function Training() {
   const offerings = [
@@ -570,7 +569,7 @@ function Training() {
     {
       name: "Taekwondo",
       icon: "fa-solid fa-person-walking",
-      color: "#7c3aed",
+      color: "#C8341A",
       desc: "Kukkiwon-certified masters. Belt progression for kids, teens & adults.",
       href: "/taekwondo",
     },

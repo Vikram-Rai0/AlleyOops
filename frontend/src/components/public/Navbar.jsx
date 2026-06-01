@@ -276,7 +276,7 @@ export default function Navbar() {
                 size={14}
                 strokeWidth={2.5}
                 aria-hidden="true"
-                className={`transition-transform duration-200 ${mobileTrainingOpen ? "rotate-180" : ""}`}
+                className={` backdrop:transition-transform duration-200 ${mobileTrainingOpen ? "rotate-180" : ""}`}
               />
             </button>
 

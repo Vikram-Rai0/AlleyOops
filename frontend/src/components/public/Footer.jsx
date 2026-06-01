@@ -75,10 +75,10 @@ export default function Footer() {
             <ColHead>Contact</ColHead>
             <div className="space-y-2.5 mb-6">
               <a
-                href="tel:+97714001234"
+                href="tel:9769361113"
                 className="block text-sm text-gray-400 hover:text-white transition-colors duration-150"
               >
-                +977 1 400 1234
+                9769361113
               </a>
               <a
                 href="mailto:hello@sportzone.np"

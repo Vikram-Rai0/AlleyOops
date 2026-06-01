@@ -16,6 +16,8 @@ import {
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
 import TaekwondoImg from "../assets/taekwondo.jpg";
+import { PiMedalMilitaryLight } from "react-icons/pi";
+import { LiaUserNinjaSolid } from "react-icons/lia";
 
 /* -------------------------------------------------------------------------- */
 /*                                   DATA                                     */
@@ -31,8 +33,7 @@ const pillars = [
   {
     icon: Zap,
     title: "Power & Speed",
-    description:
-      "Explosive kicks, fast footwork, and athletic conditioning.",
+    description: "Explosive kicks, fast footwork, and athletic conditioning.",
   },
   {
     icon: Heart,
@@ -43,54 +44,50 @@ const pillars = [
   {
     icon: Trophy,
     title: "Competition Ready",
-    description:
-      "Pathway from beginner forms to WT-style sparring.",
+    description: "Pathway from beginner forms to WT-style sparring.",
   },
 ];
-
+const ACCENT = "#C8341A";
 const programs = [
   {
     id: 1,
     tag: "Ages 5–9",
     title: "Little Tigers",
     icon: "🥋",
-    description:
-      "Playful introduction to balance, coordination, and respect.",
+    description: "Playful introduction to balance, coordination, and respect.",
     schedule: "Mon · Wed · Fri · 4:30 – 5:30 PM",
     duration: "60 min sessions",
-    price: "Rs. 4,500/month",
+    price: "Rs. 4,600/month",
   },
   {
     id: 2,
     tag: "Ages 10–15",
     title: "Junior Warriors",
-    icon: "🥷",
-    description:
-      "Forms, sparring, and full kicking curriculum.",
+    icon: <LiaUserNinjaSolid style={{ color: ACCENT }}/>,
+    description: "Forms, sparring, and full kicking curriculum.",
     schedule: "Mon · Wed · Fri · 5:30 – 7:00 PM",
     duration: "90 min sessions",
-    price: "Rs. 5,500/month",
+    price: "Rs. 5,600/month",
   },
   {
     id: 3,
     tag: "Ages 16+",
     title: "Adult Black Belt Track",
-    icon: "🥇",
-    description:
-      "Advanced sparring and conditioning.",
+    icon: <PiMedalMilitaryLight style={{ color: ACCENT }}/>,
+    description: "Advanced sparring and conditioning.",
     schedule: "Tue · Thu · Sat · 6:30 – 8:00 PM",
     duration: "90 min sessions",
-    price: "Rs. 6,500/month",
+    price: "Rs. 6,600/month",
   },
 ];
 
 const belts = [
-  "White",
-  "Yellow",
-  "Green",
-  "Blue",
-  "Red",
-  "Black",
+  { name: "White", color: "#FFFFFF", border: "#d1d5db" },
+  { name: "Yellow", color: "#EAB308", border: "#EAB308" },
+  { name: "Green", color: "#16a34a", border: "#16a34a" },
+  { name: "Blue", color: "#2563EB", border: "#2563EB" },
+  { name: "Red", color: "#DC2626", border: "#DC2626" },
+  { name: "Black", color: "#111827", border: "#111827" },
 ];
 
 const instructors = [
@@ -159,14 +156,12 @@ export default function Taekwondo() {
           >
             Taekwondo.
             <br />
-            <span className="text-[#C8341A]">
-              Forge your spirit.
-            </span>
+            <span className="text-[#C8341A]">Forge your spirit.</span>
           </h1>
 
           <p className="mt-6 max-w-xl text-base text-white/80 sm:text-lg">
-            Train under master instructors in Kathmandu&apos;s
-            most disciplined dojang.
+            Train under master instructors in Kathmandu&apos;s most disciplined
+            dojang.
           </p>
 
           <div className="mt-10 flex flex-wrap gap-4">
@@ -175,7 +170,6 @@ export default function Taekwondo() {
               className="group inline-flex items-center gap-2 rounded-md bg-[#C8341A] px-7 py-4 font-semibold text-white transition-transform duration-200 hover:bg-[#b02e17] hover:motion-safe:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[#C8341A] focus:ring-offset-2 focus:ring-offset-black"
             >
               Explore programs
-
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
                 aria-hidden="true"
@@ -197,9 +191,7 @@ export default function Taekwondo() {
       {/* ------------------------------------------------------------------ */}
 
       <section className="container-page py-20 md:py-24">
-        <span className="label-eyebrow">
-          Why train with us
-        </span>
+        <span className="label-eyebrow">Why train with us</span>
 
         <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
           More than martial arts.
@@ -215,17 +207,12 @@ export default function Taekwondo() {
                 className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="grid h-12 w-12 place-items-center rounded-lg bg-[#C8341A]/10 text-[#C8341A]">
-                  <Icon
-                    className="h-6 w-6"
-                    aria-hidden="true"
-                  />
+                  <Icon className="h-6 w-6" aria-hidden="true" />
                 </div>
 
-                <h3 className="mt-5 font-display text-2xl">
-                  {pillar.title}
-                </h3>
+                <h3 className="mt-5 font-display text-2xl">{pillar.title}</h3>
 
-                <p className="mt-2 text-sm leading-relaxed text-gray-500">
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">
                   {pillar.description}
                 </p>
               </article>
@@ -238,14 +225,9 @@ export default function Taekwondo() {
       {/* PROGRAMS */}
       {/* ------------------------------------------------------------------ */}
 
-      <section
-        id="programs"
-        className="bg-[#F9F8F5] py-20 md:py-24"
-      >
+      <section id="programs" className="bg-[#F9F8F5] py-20 md:py-24">
         <div className="container-page">
-          <span className="label-eyebrow">
-            Programs
-          </span>
+          <span className="label-eyebrow">Programs</span>
 
           <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
             Built for every age.
@@ -258,10 +240,7 @@ export default function Taekwondo() {
                 className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="flex items-center justify-between">
-                  <span
-                    className="text-4xl"
-                    aria-hidden="true"
-                  >
+                  <span className="text-4xl" aria-hidden="true">
                     {program.icon}
                   </span>
 
@@ -270,11 +249,9 @@ export default function Taekwondo() {
                   </span>
                 </div>
 
-                <h3 className="mt-6 font-display text-3xl">
-                  {program.title}
-                </h3>
+                <h3 className="mt-6 font-display text-3xl">{program.title}</h3>
 
-                <p className="mt-2 text-sm leading-relaxed text-gray-500">
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">
                   {program.description}
                 </p>
 
@@ -323,9 +300,7 @@ export default function Taekwondo() {
       <section className="container-page py-20 md:py-24">
         <div className="grid gap-12 lg:grid-cols-2">
           <div>
-            <span className="label-eyebrow">
-              The path
-            </span>
+            <span className="label-eyebrow">The path</span>
 
             <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
               From white belt to black belt.
@@ -354,29 +329,32 @@ export default function Taekwondo() {
           </div>
 
           <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Target
-                className="h-4 w-4 text-[#C8341A]"
-                aria-hidden="true"
-              />
-
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <Target className="h-4 w-4 text-[#C8341A]" aria-hidden="true" />
               Belt progression
             </div>
 
             <div className="mt-6 space-y-3">
               {belts.map((belt, index) => (
                 <div
-                  key={belt}
+                  key={belt.name}
                   className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3"
                 >
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-gray-100 text-sm font-medium">
                     {index + 1}
                   </span>
 
-                  <div className="h-2 flex-1 rounded-full bg-gray-300" />
+                  {/* Colored belt bar */}
+                  <div
+                    className="h-2.5 flex-1 rounded-full"
+                    style={{
+                      backgroundColor: belt.color,
+                      border: `1px solid ${belt.border}`,
+                    }}
+                  />
 
                   <span className="w-16 text-right font-display text-lg">
-                    {belt}
+                    {belt.name}
                   </span>
                 </div>
               ))}
@@ -391,9 +369,7 @@ export default function Taekwondo() {
 
       <section className="bg-[#191825] py-20 text-white md:py-24">
         <div className="container-page">
-          <span className="label-eyebrow text-white/60">
-            Masters
-          </span>
+          <span className="label-eyebrow text-white/60">Masters</span>
 
           <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
             Train with certified masters.
@@ -406,19 +382,14 @@ export default function Taekwondo() {
                 className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm"
               >
                 <div className="grid h-14 w-14 place-items-center rounded-full bg-[#C8341A]/20 text-[#C8341A]">
-                  <Award
-                    className="h-7 w-7"
-                    aria-hidden="true"
-                  />
+                  <Award className="h-7 w-7" aria-hidden="true" />
                 </div>
 
                 <h3 className="mt-5 font-display text-2xl">
                   {instructor.name}
                 </h3>
 
-                <p className="text-sm text-white/60">
-                  {instructor.role}
-                </p>
+                <p className="text-sm text-white/60">{instructor.role}</p>
 
                 <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/50">
                   <span>{instructor.rank}</span>
@@ -435,10 +406,7 @@ export default function Taekwondo() {
       {/* CTA */}
       {/* ------------------------------------------------------------------ */}
 
-      <section
-        id="contact"
-        className="bg-[#C8341A] text-white"
-      >
+      <section id="contact" className="bg-[#C8341A] text-white">
         <div className="container-page py-20 text-center">
           <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
             Your first class is on us.
