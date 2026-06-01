@@ -14,15 +14,15 @@
     --card-foreground: 240 22% 12%;
     --border: 220 14% 90%;
     --input: 220 14% 88%;
-    --ring: 14 77% 45%; /* crimson focus ring */
+    --ring: 14 77% 45%;
 
     /* ── Primary = Crimson #C8341A ── */
-    --primary: 14 77% 45%; /* hsl ≈ #C8341A */
+    --primary: 14 77% 45%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 14 77% 36%; /* #a82a14 */
+    --primary-hover: 14 77% 36%;
 
     /* ── Accent = Forest Green #1D7245 ── */
-    --accent: 148 59% 28%; /* hsl ≈ #1D7245 */
+    --accent: 148 59% 28%;
     --accent-foreground: 0 0% 100%;
 
     /* ── Surfaces ── */
@@ -30,7 +30,7 @@
     --muted-foreground: 220 10% 42%;
     --secondary: 220 14% 93%;
     --secondary-foreground: 240 22% 18%;
-    --destructive: 14 77% 45%; /* same as primary */
+    --destructive: 14 77% 45%;
     --destructive-foreground: 0 0% 100%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 22% 12%;
@@ -120,7 +120,9 @@
       0 8px 40px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.04);
   }
 
-  * {
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
     @apply border-border;
   }
@@ -129,11 +131,21 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    /* Prevent font scaling in landscape on iOS */
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: "Barlow", system-ui, sans-serif;
+    /* Smooth momentum scrolling on iOS */
+    -webkit-overflow-scrolling: touch;
+    /* Kill rubber-band / overscroll bounce jank */
+    overscroll-behavior-y: none;
+    /* Remove 300ms tap delay on all touch devices */
+    touch-action: manipulation;
   }
 
   h1,
@@ -185,13 +197,16 @@
            text-white font-semibold px-6 py-3 rounded-xl
            transition-all duration-200 shadow-cta;
     background: var(--gradient-primary);
+    /* GPU layer — prevents repaint on hover */
+    transform: translateZ(0);
+    will-change: transform;
   }
   .btn-cta:hover {
     @apply shadow-cta-hover;
-    transform: translateY(-1px);
+    transform: translateY(-1px) translateZ(0);
   }
   .btn-cta:active {
-    transform: translateY(0);
+    transform: translateY(0) translateZ(0);
   }
 
   .btn-primary {
@@ -201,6 +216,7 @@
            transition-all duration-150
            hover:bg-primary/90 hover:shadow-cta-hover
            disabled:opacity-50 disabled:cursor-not-allowed;
+    transform: translateZ(0);
   }
 
   .btn-ghost {
@@ -240,6 +256,28 @@
     background-repeat: repeat;
     background-size: 200px 200px;
   }
+
+  /* ── Backdrop blur — force GPU layer to prevent scroll jank ── */
+  .backdrop-blur,
+  .backdrop-blur-sm,
+  .backdrop-blur-md,
+  .backdrop-blur-lg {
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+
+  /* ── Skeleton loader shimmer ── */
+  .skeleton {
+    @apply bg-muted rounded animate-shimmer;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 25%,
+      hsl(var(--muted-foreground) / 0.1) 50%,
+      hsl(var(--muted)) 75%
+    );
+    background-size: 200% 100%;
+  }
 }
 
 /* =========================================================
@@ -256,13 +294,21 @@
 
   .hover-lift {
     @apply transition-all duration-300;
+    transform: translateZ(0);
+    will-change: transform;
   }
   .hover-lift:hover {
-    transform: translateY(-2px);
+    transform: translateY(-2px) translateZ(0);
   }
 
   /* Glow backdrop behind hero elements */
   .glow-primary {
     box-shadow: var(--shadow-glow);
+  }
+
+  /* Remove tap highlight on mobile buttons/links */
+  .no-tap-highlight {
+    -webkit-tap-highlight-color: transparent;
+    tap-highlight-color: transparent;
   }
 }
