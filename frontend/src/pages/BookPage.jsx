@@ -705,7 +705,7 @@ function Step3({ data, onBack, onSubmit, loading }) {
         ],
         ["Day", getDayLabel(data.requested_date)],
         ["Date", data.requested_date],
-       ["Time", `${startTime12} – ${endTime12}`],
+        ["Time", `${startTime12} – ${endTime12}`],
         ["Duration", `${data.duration} hour${data.duration > 1 ? "s" : ""}`],
         ["Notes", data.notes || "—"],
     ];
@@ -895,7 +895,7 @@ export default function BookPage() {
                     <main className="flex-1 pt-16">
                         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 grid md:grid-cols-5 gap-8 md:gap-10 items-start">
                             {/* Left sidebar */}
-                            <div className="md:col-span-2">
+                            <div className="hidden md:block md:col-span-2">
                                 <a
                                     href="/"
                                     className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-6 transition-colors"
@@ -916,7 +916,7 @@ export default function BookPage() {
                             </div>
 
                             {/* Form panel */}
-                            <div className="md:col-span-3 w-full h-full max-w-5xl">
+                            <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
                                 <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
                                     <AnimatePresence mode="wait">
                                         {step === 1 && (

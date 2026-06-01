@@ -252,6 +252,7 @@ export default {
         "count-up": "count-up 0.5s cubic-bezier(0.16,1,0.3,1) both",
         "nav-underline": "nav-underline 0.25s ease-out both",
       },
+      
     },
   },
   plugins: [animate],
