@@ -11,11 +11,18 @@ const COOKIE_OPTS = {
   domain: process.env.COOKIE_DOMAIN || undefined,
 };
 
+/** Expose token to cross-origin SPAs via header (document.cookie is blocked by CHIPS). */
+const exposeCsrfHeader = (res, token) => {
+  if (token) res.setHeader("X-CSRF-Token", token);
+};
+
 export const attachCsrf = (req, res, next) => {
   if (!req.session.csrfToken) {
     req.session.csrfToken = crypto.randomBytes(32).toString("hex");
   }
-  res.cookie("csrf_token", req.session.csrfToken, COOKIE_OPTS);
+  const token = req.session.csrfToken;
+  res.cookie("csrf_token", token, COOKIE_OPTS);
+  exposeCsrfHeader(res, token);
   next();
 };
 
@@ -56,4 +63,12 @@ export const validateCsrf = (req, res, next) => {
 export const rotateCsrf = (req, res) => {
   req.session.csrfToken = crypto.randomBytes(32).toString("hex");
   res.cookie("csrf_token", req.session.csrfToken, COOKIE_OPTS);
+  exposeCsrfHeader(res, req.session.csrfToken);
+};
+
+/** Include in JSON `data` payloads when the client cannot read the cookie. */
+export const withCsrf = (req, data) => {
+  const token = req.session?.csrfToken;
+  if (!token || data == null || typeof data !== "object") return data;
+  return { ...data, csrfToken: token };
 };
