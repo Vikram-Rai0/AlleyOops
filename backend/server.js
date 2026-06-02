@@ -95,7 +95,7 @@ app.use(
     },
     credentials: true,
     allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Request-Id"],
-    exposedHeaders: ["X-Request-Id"],
+    exposedHeaders: ["X-Request-Id", "X-CSRF-Token"],
     maxAge: 86400,
   }),
 );
