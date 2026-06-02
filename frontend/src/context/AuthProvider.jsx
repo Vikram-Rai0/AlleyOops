@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate }                                        from "react-router-dom";
 import { adminApi }                                           from "../api/index";
+import { clearCsrfToken, ensureCsrfToken }                      from "../api/client";
 import { AuthCtx }                                           from "./AuthContext";
 import { connectSocket, disconnectSocket }                   from "../hooks/useSocket";
 
@@ -40,13 +41,13 @@ export function AuthProvider({ children }) {
 
   // ── Session check on first mount ─────────────────────────────
   useEffect(() => {
-    adminApi.me()
+    ensureCsrfToken()
+      .catch(() => {})
+      .then(() => adminApi.me())
       .then((r) => {
         if (!mountedRef.current) return;
         const data = r.data?.data ?? null;
         setAdmin(data);
-        // Restore socket if we already have a valid session
-        // (e.g., hard refresh while logged in).
         if (data) connectSocket();
       })
       .catch(() => {
@@ -59,6 +60,7 @@ export function AuthProvider({ children }) {
 
   // ── login ─────────────────────────────────────────────────────
   const login = useCallback(async (creds) => {
+    await ensureCsrfToken().catch(() => {});
     const r = await adminApi.login(creds);
     // Defensive: support both { data: adminObj } and { data: { admin: … } }
     const adminData = r.data?.data ?? null;
@@ -83,6 +85,7 @@ export function AuthProvider({ children }) {
     // socket's final disconnect event is clean.
     disconnectSocket();
     try { await adminApi.logout(); } catch {}
+    clearCsrfToken();
     if (mountedRef.current) {
       setAdmin(null);
       try { sessionStorage.removeItem(LOCKOUT_KEY); } catch {}
