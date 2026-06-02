@@ -7,13 +7,18 @@ import {
   getAdminById,
 } from "../services/authService.js";
 import { ok, created, unauthorized } from "../utils/response.js";
+import { withCsrf } from "../middleware/csrf.js";
 
 export const login = async (req, res, next) => {
   try {
     const { username, password } = req.body;
     const admin = await attemptLogin(username, password);
     await createSession(req, res, admin);
-    return ok(res, { id: admin.id, username: admin.username, role: "admin" }, "Login successful.");
+    return ok(
+      res,
+      withCsrf(req, { id: admin.id, username: admin.username, role: "admin" }),
+      "Login successful.",
+    );
   } catch (err) {
     next(err);
   }
@@ -34,11 +39,14 @@ export const me = async (req, res, next) => {
     // No DB hit needed for a simple identity check — if the session is valid
     // the account exists. Use getAdminById only if you need live account status
     // (e.g. detecting mid-session deactivation).
-    return ok(res, {
-      id:       req.user.id,
-      username: req.user.username,
-      role:     req.user.role,
-    });
+    return ok(
+      res,
+      withCsrf(req, {
+        id:       req.user.id,
+        username: req.user.username,
+        role:     req.user.role,
+      }),
+    );
   } catch (err) {
     next(err);
   }
