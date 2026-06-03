@@ -5,8 +5,9 @@ const DEFAULT_TTL_SEC = Number(process.env.CACHE_DASHBOARD_TTL_SEC) || 30;
 const SLOTS_TTL_SEC   = Number(process.env.CACHE_SLOTS_TTL_SEC)     || 15;
 
 export const cacheKey = {
-  dashboard:   (sport) => `cache:dashboard:${sport || "all"}`,
-  publicSlots: ()      => "cache:slots:public",
+  dashboard:        (sport) => `cache:dashboard:${sport || "all"}`,
+  publicSlots:      ()      => "cache:slots:public",
+  bookingTabCounts: ()      => "cache:bookings:status-counts",
 };
 
 export const getCache = async (key) => {
@@ -45,6 +46,7 @@ export const invalidateBookingCaches = async () => {
     cacheKey.dashboard("basketball"),
     cacheKey.dashboard("pickleball"),
     cacheKey.publicSlots(),
+    cacheKey.bookingTabCounts(),
   );
 };
 
