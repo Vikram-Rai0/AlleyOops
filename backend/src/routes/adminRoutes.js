@@ -29,6 +29,7 @@ import {
 }                                                   from "../controllers/slotController.js";
 import {
   getNotifications,
+  getUnreadCount,
   markNotificationRead,
   markAllNotificationsRead,
 }                                                   from "../controllers/notificationController.js";
@@ -80,9 +81,16 @@ router.patch("/bookings/:id/unconfirm",  validateIntId,            unconfirmBook
 router.patch("/bookings/:id/complete",   validateIntId,            completeBooking);
 
 // ── Notifications ─────────────────────────────────────────────
-// NOTE: read-all must be defined BEFORE /:id/read so Express does not
-// try to match the literal string "read-all" as a numeric :id.
+// ROUTE ORDER IS CRITICAL — all literal-segment routes must come before
+// param routes so Express never tries to match a string like "unread-count"
+// or "read-all" as a numeric :id.
+//
+//   GET  /notifications              → paginated list + unreadCount in payload
+//   GET  /notifications/unread-count → lightweight badge count only
+//   PATCH /notifications/read-all    → mark all read
+//   PATCH /notifications/:id/read    → mark one read  (param route — last)
 router.get("/notifications",                                       getNotifications);
+router.get("/notifications/unread-count",                          getUnreadCount);
 router.patch("/notifications/read-all",                            markAllNotificationsRead);
 router.patch("/notifications/:id/read",  validateIntId,            markNotificationRead);
 
