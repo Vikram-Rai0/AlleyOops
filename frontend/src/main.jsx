@@ -8,7 +8,15 @@ import App from "./App.jsx";
 import "./index.css";
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 30_000,
+      gcTime: 5 * 60_000,
+      // Admin uses sockets for live updates; avoid refetch storms on tab focus.
+      refetchOnWindowFocus: false,
+    },
+  },
 });
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -17,6 +25,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <BrowserRouter>
         <ErrorBoundary>
           <App />
+        </ErrorBoundary>
           <Toaster
             position="top-right"
             toastOptions={{
@@ -24,7 +33,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
               duration: 3500,
             }}
           />
-        </ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   </React.StrictMode>
