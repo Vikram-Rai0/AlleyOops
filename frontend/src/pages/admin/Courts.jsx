@@ -291,9 +291,13 @@ export default function Courts() {
             <div className="relative flex items-start justify-between gap-2">
               <div>
                 <span className="label-eyebrow text-[10px]">{label}</span>
-                <div className="mt-1 font-display text-2xl sm:text-3xl leading-none tracking-tight">
-                  {isLoading ? "—" : value}
-                </div>
+               {isLoading ? (
+  <div className="mt-1 h-7 w-10 rounded-md bg-gray-100 animate-pulse" />
+) : (
+  <div className="mt-1 font-display text-2xl sm:text-3xl leading-none tracking-tight">
+    {value}
+  </div>
+)}
               </div>
               <div
                 className="grid h-8 w-8 flex-none place-items-center rounded-lg
