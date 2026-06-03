@@ -38,7 +38,6 @@ const getActiveCourt = async () => {
 
 // ── Instance generator ─────────────────────────────────────────
 // Uses INSERT IGNORE — fully idempotent, safe to call concurrently.
-// Concurrent calls before a transaction starts cannot create duplicate rows.
 export const ensureInstances = async (dateStr, courtId) => {
   if (!isValidBookingDate(dateStr)) return;
 
@@ -47,13 +46,23 @@ export const ensureInstances = async (dateStr, courtId) => {
     [courtId],
   );
 
-  for (const tpl of templates) {
-    await pool.execute(
-      `INSERT IGNORE INTO time_slots (court_id, template_id, date, start_time, end_time, status)
-       VALUES (?, ?, ?, ?, ?, 'available')`,
-      [courtId, tpl.id, dateStr, tpl.start_time, tpl.end_time],
-    );
-  }
+  if (!templates.length) return;
+
+  // Was N round-trips (one INSERT per template) — single batch INSERT is much faster.
+  const placeholders = templates.map(() => "(?, ?, ?, ?, ?, 'available')").join(", ");
+  const values = templates.flatMap((tpl) => [
+    courtId,
+    tpl.id,
+    dateStr,
+    tpl.start_time,
+    tpl.end_time,
+  ]);
+
+  await pool.execute(
+    `INSERT IGNORE INTO time_slots (court_id, template_id, date, start_time, end_time, status)
+     VALUES ${placeholders}`,
+    values,
+  );
 };
 
 // ── Admin: list templates with 3-day instance status ──────────
@@ -64,23 +73,30 @@ export const listTemplates = async () => {
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
-  await ensureInstances(today,    court.id);
-  await ensureInstances(tomorrow, court.id);
-  await ensureInstances(dayAfter, court.id);
+  // Was 3 sequential ensureInstances calls — parallel for the 3 bookable dates.
+  await Promise.all([
+    ensureInstances(today,    court.id),
+    ensureInstances(tomorrow, court.id),
+    ensureInstances(dayAfter, court.id),
+  ]);
 
+  // Was 6 correlated subqueries per template row — JOINs use idx on (template_id, date).
   const [rows] = await pool.execute(
     `SELECT
        st.id, st.start_time, st.end_time, st.is_active, st.created_at,
-       (SELECT ts.status FROM time_slots ts WHERE ts.template_id = st.id AND ts.date = ? LIMIT 1) AS today_status,
-       (SELECT ts.id     FROM time_slots ts WHERE ts.template_id = st.id AND ts.date = ? LIMIT 1) AS today_slot_id,
-       (SELECT ts.status FROM time_slots ts WHERE ts.template_id = st.id AND ts.date = ? LIMIT 1) AS tomorrow_status,
-       (SELECT ts.id     FROM time_slots ts WHERE ts.template_id = st.id AND ts.date = ? LIMIT 1) AS tomorrow_slot_id,
-       (SELECT ts.status FROM time_slots ts WHERE ts.template_id = st.id AND ts.date = ? LIMIT 1) AS day_after_status,
-       (SELECT ts.id     FROM time_slots ts WHERE ts.template_id = st.id AND ts.date = ? LIMIT 1) AS day_after_slot_id
+       ts_today.id     AS today_slot_id,
+       ts_today.status AS today_status,
+       ts_tmr.id       AS tomorrow_slot_id,
+       ts_tmr.status   AS tomorrow_status,
+       ts_da.id        AS day_after_slot_id,
+       ts_da.status    AS day_after_status
      FROM slot_templates st
+     LEFT JOIN time_slots ts_today ON ts_today.template_id = st.id AND ts_today.date = ?
+     LEFT JOIN time_slots ts_tmr   ON ts_tmr.template_id   = st.id AND ts_tmr.date   = ?
+     LEFT JOIN time_slots ts_da    ON ts_da.template_id    = st.id AND ts_da.date    = ?
      WHERE st.court_id = ?
      ORDER BY st.start_time ASC`,
-    [today, today, tomorrow, tomorrow, dayAfter, dayAfter, court.id],
+    [today, tomorrow, dayAfter, court.id],
   );
 
   return { templates: rows, today, tomorrow, dayAfter };
@@ -105,13 +121,21 @@ export const createTemplate = async ({ start_time, end_time }) => {
     [court.id, start_time, end_time],
   );
 
-  for (const dateStr of [todayStr(), tomorrowStr(), dayAfterStr()]) {
-    await pool.execute(
-      `INSERT IGNORE INTO time_slots (court_id, template_id, date, start_time, end_time, status)
-       VALUES (?, ?, ?, ?, ?, 'available')`,
-      [court.id, result.insertId, dateStr, start_time, end_time],
-    );
-  }
+  const dates = [todayStr(), tomorrowStr(), dayAfterStr()];
+  const placeholders = dates.map(() => "(?, ?, ?, ?, ?, 'available')").join(", ");
+  const values = dates.flatMap((dateStr) => [
+    court.id,
+    result.insertId,
+    dateStr,
+    start_time,
+    end_time,
+  ]);
+
+ await pool.query(
+  `INSERT IGNORE INTO time_slots (court_id, template_id, date, start_time, end_time, status)
+   VALUES ${placeholders}`,
+  values,
+);
 
   return { id: result.insertId, court_id: court.id, start_time, end_time, is_active: 1 };
 };
@@ -121,14 +145,26 @@ export const createTemplate = async ({ start_time, end_time }) => {
 export const deleteTemplate = async (rawId) => {
   const id = safeId(rawId);
 
+  const today    = todayStr();
+  const tomorrow = tomorrowStr();
+  const dayAfter = dayAfterStr();
+
   const [activeBookings] = await pool.execute(
     `SELECT b.id FROM bookings b
      JOIN booking_slots bs ON bs.booking_id = b.id
      JOIN time_slots ts    ON ts.id = bs.slot_id
-     WHERE ts.template_id = ? AND b.status IN ('pending', 'confirmed') LIMIT 1`,
-    [id],
+     WHERE ts.template_id = ?
+       AND ts.date IN (?, ?, ?)
+       AND b.status IN ('pending', 'confirmed')
+     LIMIT 1`,
+    [id, today, tomorrow, dayAfter],
   );
-  if (activeBookings.length > 0) throw error("Cannot delete template with active bookings.", 409);
+  if (activeBookings.length > 0) {
+    throw error(
+      "Cannot delete this template — it has a pending or confirmed booking on today, tomorrow, or the day after.",
+      409,
+    );
+  }
 
   const [slotRows] = await pool.execute(
     `SELECT id FROM time_slots WHERE template_id = ?`,
