@@ -4,8 +4,15 @@ export const ok = (res, data = null, message = "Success", status = 200) =>
 export const created = (res, data = null, message = "Created") =>
   res.status(201).json({ success: true, message, data, error: null });
 
-export const paginated = (res, data, pagination, message = "Success") =>
-  res.status(200).json({ success: true, message, data, pagination, error: null });
+export const paginated = (res, data, pagination, message = "Success", extra = null) =>
+  res.status(200).json({
+    success: true,
+    message,
+    data,
+    pagination,
+    ...(extra && typeof extra === "object" ? extra : {}),
+    error: null,
+  });
 
 export const badRequest = (res, message = "Bad request") =>
   res.status(400).json({ success: false, message, data: null, error: "BAD_REQUEST" });
