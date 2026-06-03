@@ -42,9 +42,11 @@ export const getPublicSlots = async () => {
   );
   if (!court) return { today: [], tomorrow: [], day_after: [] };
 
-  await ensureInstances(today,    court.id);
-  await ensureInstances(tomorrow, court.id);
-  await ensureInstances(dayAfter, court.id);
+  await Promise.all([
+    ensureInstances(today,    court.id),
+    ensureInstances(tomorrow, court.id),
+    ensureInstances(dayAfter, court.id),
+  ]);
 
   const [rows] = await pool.execute(
     `SELECT ts.id, ts.date, ts.start_time, ts.end_time, ts.status,
