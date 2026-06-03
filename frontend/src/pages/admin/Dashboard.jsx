@@ -1,4 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useRef, useCallback ,useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSocket } from "../../hooks/useSocket";
 import { Link } from "react-router-dom";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip,
@@ -154,12 +156,30 @@ function BookingCard({ b }) {
 export default function Dashboard() {
   const [sportFilter, setSportFilter] = useState(null);
   const { admin } = useAuth();
+  const qc = useQueryClient();
+
+ // AFTER (replace with this)
+const debounceTimer = useRef(null);
+
+const invalidateDashboard = useCallback(() => {
+  clearTimeout(debounceTimer.current);
+  debounceTimer.current = setTimeout(() => {
+    qc.invalidateQueries({ queryKey: ["dashboard"] });
+  }, 400);
+}, [qc]);
+
+useSocket({
+  isAuthenticated: !!admin,
+  onDashboardRefresh: invalidateDashboard,
+  onBookingNew:       invalidateDashboard,
+  onBookingUpdated:   invalidateDashboard,
+});
 
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", sportFilter],
     queryFn: () => adminApi.dashboard(sportFilter ? { sport: sportFilter } : {}),
     select: (r) => r.data.data,
-    refetchInterval: 60_000,
+    // Socket invalidates on booking events — polling removed to cut redundant /dashboard load.
     enabled: !!admin,
     retry: false,
     throwOnError: false,
@@ -344,11 +364,17 @@ export default function Dashboard() {
             </span>
           </header>
 
-          <div className="mt-4 h-52 w-full sm:mt-6 sm:h-64">
-            {isLoading ? (
-              <Skeleton className="h-full rounded-lg" />
+          <div className="mt-4 h-52 w-full min-h-[13rem] min-w-0 sm:mt-6 sm:h-64">
+            {isLoading || trend.length === 0 ? (
+              isLoading ? (
+                <Skeleton className="h-full rounded-lg" />
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  No trend data yet
+                </div>
+              )
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={208}>
                 <LineChart data={trend} margin={{ left: -16, right: 8, top: 8, bottom: 0 }}>
                   <XAxis
                     dataKey="day"
@@ -393,8 +419,8 @@ export default function Dashboard() {
             <Skeleton className="mt-4 h-48 rounded-lg" />
           ) : (
             <>
-              <div className="relative mt-4 h-44 sm:h-48">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="relative mt-4 h-44 min-h-[11rem] min-w-0 sm:h-48">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={176}>
                   <PieChart>
                     <Pie
                       data={pieData.length ? pieData : [{ name: "None", value: 1 }]}
