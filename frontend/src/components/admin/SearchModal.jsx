@@ -11,7 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { adminApi } from "../../api/index";
-import { useSearch } from "../ui/SearchContext";
+import { useSearch } from "../../context/SearchContext";
 import { useDebounce } from "../../hooks/useDebounce";
 import { CRIMSON, GREEN, AMBER, BLUE } from "../../constants/brand";
 
