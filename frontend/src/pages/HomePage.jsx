@@ -1,7 +1,8 @@
 // src/pages/HomePage.jsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSocket } from "../hooks/useSocket";
 import { motion } from "framer-motion";
 import { format, addDays } from "date-fns";
 import { publicApi } from "../api/index";
@@ -9,6 +10,7 @@ import { ArrowRight } from "lucide-react";
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
 import heroBg from "../assets/heroSectionBg.jpg";
+import { usePageVisible } from "../hooks/usePageVisible";
 
 /* ─── Helper (stable, no deps) ──────────────────────────────── */
 function getDayOptions() {
@@ -44,15 +46,14 @@ function Hero() {
         </span>
         <h1
           className="mt-4max-w-4xl font-display  scale-y-100 leading-[0.90]  from-neutral-50 tracking-tight font-semibold text-balance animate-fade-in-up "
-          style={{ fontSize: "clamp(3.75rem, 6vw, 6rem)" }}
+          style={{ fontSize: "clamp(3.75rem, 5.5vw, 5.5rem)" }}
         >
           BOOK YOUR COURT
           <br />
           TODAY
         </h1>
         <p className="mt-6 max-w-xl text-md text-white/80 animate-fade-in-up [animation-delay:120ms]">
-          Open every day 6AM to 8PM. Instant booking,
-          confirmed within 24 hours.
+          Open every day 6AM to 8PM. Instant booking, confirmed within 24 hours.
         </p>
         <div className="mt-10 flex flex-wrap gap-4 animate-fade-in-up [animation-delay:200ms]">
           <Link
@@ -157,7 +158,10 @@ function Sports() {
                 style={{ background: s.color }}
               />
               <div className="flex items-start justify-between mb-5">
-                <i className={`${s.emoji} text-4xl sm:text-5xl`} style={{ color: s.color }} />
+                <i
+                  className={`${s.emoji} text-4xl sm:text-5xl`}
+                  style={{ color: s.color }}
+                />
 
                 <span
                   className="text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
@@ -254,6 +258,18 @@ function HowItWorks() {
 /* ─── Availability ───────────────────────────────────────────── */
 function Availability() {
   const navigate = useNavigate();
+  const pageVisible = usePageVisible();
+
+  const qc = useQueryClient();
+  const invalidateSlots = useCallback(() => {
+    qc.invalidateQueries({ queryKey: ["publicSlots"] });
+  }, [qc]);
+
+  useSocket({
+    publicSlotEvents: true,
+    onSlotUpdated: invalidateSlots,
+    onSlotsBatch: invalidateSlots,
+  });
 
   // ✅ ALL useState calls declared together, before any useEffect
   const [activeDay, setActiveDay] = useState("today");
@@ -285,8 +301,8 @@ function Availability() {
     queryKey: ["publicSlots"],
     queryFn: () => publicApi.getSlots(),
     select: (r) => r.data.data || { today: [], tomorrow: [], day_after: [] },
-    staleTime: 10_000,
-    refetchInterval: 20_000,
+    staleTime: 15_000,
+    refetchInterval: pageVisible ? 45_000 : false,
   });
 
   const slots =
@@ -337,7 +353,7 @@ function Availability() {
           >
             Real-Time Court Schedule.
           </h2>
-        </div>  
+        </div>
 
         <p className="text-gray-600 text-md max-w-lg mb-8 sm:mb-10 leading-relaxed">
           One court, both sports. If a slot is taken it's unavailable for all
@@ -350,26 +366,30 @@ function Availability() {
               <button
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
-                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${activeDay === d.key
-                  ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
-                  : "border-gray-200 bg-white/60 hover:border-gray-300"
-                  }`}
+                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${
+                  activeDay === d.key
+                    ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
+                    : "border-gray-200 bg-white/60 hover:border-gray-300"
+                }`}
               >
                 <span
-                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-600"
-                    }`}
+                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${
+                    activeDay === d.key ? "text-white" : "text-gray-600"
+                  }`}
                 >
                   {d.label}
                 </span>
                 <span
-                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${activeDay === d.key ? "text-white" : "text-gray-800"
-                    }`}
+                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${
+                    activeDay === d.key ? "text-white" : "text-gray-800"
+                  }`}
                 >
                   {format(d.date, "d")}
                 </span>
                 <span
-                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${activeDay === d.key ? "text-white/90" : "text-gray-600"
-                    }`}
+                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${
+                    activeDay === d.key ? "text-white/90" : "text-gray-600"
+                  }`}
                 >
                   {format(d.date, "MMM")}
                 </span>
@@ -402,9 +422,13 @@ function Availability() {
 
         <div className="bg-gradient-to-b from-[#FEFEFE] via-[#FAF9F7] to-[#F9F8F5] rounded-lg border border-gray-100 shadow-sm p-5 sm:p-7">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-14 gap-3">
-              <div className="w-8 h-8 border-2 border-gray-100 border-t-[#C8341A] rounded-full animate-spin" />
-              <p className="text-xs text-gray-400">Loading schedule…</p>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5">
+              {Array.from({ length: 16 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-[82px] rounded-[10px] bg-gray-100 animate-pulse"
+                />
+              ))}
             </div>
           ) : slots.length === 0 ? (
             <div className="text-center py-14">
@@ -429,14 +453,15 @@ function Availability() {
                     className={`
     flex flex-col items-center justify-between min-h-[82px]
     px-2 py-2.5 rounded-[10px] border transition-all duration-150 gap-1.5
-    ${booked
-                        ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
-                        : pending
-                          ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
-                          : available
-                            ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
-                            : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
-                      }
+    ${
+      booked
+        ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
+        : pending
+          ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
+          : available
+            ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
+            : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
+    }
   `}
                   >
                     {/* Period */}
@@ -448,7 +473,9 @@ function Availability() {
                     <p className="text-[13px] font-bold leading-snug tracking-tight text-center">
                       {startH}:00 – {endH}:00
                       {endPeriod !== period && (
-                        <sup className="text-[9px] font-bold opacity-60 ml-0.5">{endPeriod}</sup>
+                        <sup className="text-[9px] font-bold opacity-60 ml-0.5">
+                          {endPeriod}
+                        </sup>
                       )}
                     </p>
 
@@ -457,7 +484,13 @@ function Availability() {
 
                     {/* Status */}
                     <span className="text-[10px] font-bold uppercase tracking-[0.08em] opacity-75 leading-none">
-                      {booked ? "Booked" : pending ? "Pending" : available ? "Available" : "—"}
+                      {booked
+                        ? "Booked"
+                        : pending
+                          ? "Pending"
+                          : available
+                            ? "Available"
+                            : "—"}
                     </span>
                   </button>
                 );
@@ -500,28 +533,38 @@ function Location() {
             </p>
             <div className="space-y-4 mb-8 md:mb-10">
               {[
-                ["📍", "SportZone Kathmandu", "Lazimpat Marg, Kathmandu 44600, Nepal"],
+                [
+                  "📍",
+                  "SportZone Kathmandu",
+                  "Lazimpat Marg, Kathmandu 44600, Nepal",
+                ],
                 ["🕐", "Open daily", "7:00 AM – 10:00 PM"],
                 ["📞", "9769361113", "hello@sportzone.np"],
               ].map(([icon, line1, line2]) => (
                 <div key={icon} className="flex gap-4 items-start">
-                  <span className="text-base flex-shrink-0 mt-0.5 w-6 text-center">{icon}</span>
+                  <span className="text-base flex-shrink-0 mt-0.5 w-6 text-center">
+                    {icon}
+                  </span>
                   <div>
-                    <p className="text-sm font-semibold text-gray-800">{line1}</p>
+                    <p className="text-sm font-semibold text-gray-800">
+                      {line1}
+                    </p>
                     <p className="text-sm text-gray-600 mt-0.5">{line2}</p>
                   </div>
                 </div>
               ))}
             </div>
             <div className="flex flex-wrap gap-2 mb-8">
-              {["Free parking", "Lockers", "Showers", "Open 7 days"].map((a) => (
-                <span
-                  key={a}
-                  className="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
-                >
-                  {a}
-                </span>
-              ))}
+              {["Free parking", "Lockers", "Showers", "Open 7 days"].map(
+                (a) => (
+                  <span
+                    key={a}
+                    className="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
+                  >
+                    {a}
+                  </span>
+                ),
+              )}
             </div>
             <a
               href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z"
@@ -578,7 +621,9 @@ function Training() {
   return (
     <section className="relative isolate overflow-hidden bg-[#191825] text-white">
       <div className="container-page py-20 md:py-28">
-        <span className="label-eyebrow text-white/60">Three Sports One Destination</span>
+        <span className="label-eyebrow text-white/60">
+          Three Sports One Destination
+        </span>
         <h2 className="mt-2 font-display text-4xl md:text-5xl lg:text-6xl uppercase leading-[0.92] tracking-wide">
           Traning by <span className="text-[#C8341A]">AlleyOops</span>
         </h2>
@@ -602,7 +647,9 @@ function Training() {
               <h3 className="font-display text-2xl uppercase tracking-wide mb-2">
                 {o.name}
               </h3>
-              <p className="text-white/60 text-sm leading-relaxed mb-6">{o.desc}</p>
+              <p className="text-white/60 text-sm leading-relaxed mb-6">
+                {o.desc}
+              </p>
               <span
                 className="text-sm font-bold flex items-center gap-1.5 group-hover:gap-3 transition-all"
                 style={{ color: o.color }}
