@@ -66,6 +66,7 @@ export const disconnectSocket = () => {
  */
 export const useSocket = ({
   isAuthenticated = false,
+    publicSlotEvents = false, 
   onSlotUpdated,
   onSlotsBatch,
   onBookingNew,
@@ -90,18 +91,22 @@ export const useSocket = ({
   useEffect(() => {
     // ── Auth gate ──────────────────────────────────────────────
     // Do not open a socket connection until the session is confirmed.
-    if (!isAuthenticated) return;
+if (!isAuthenticated && !publicSlotEvents) return;
 
     const socket = connectSocket();
 
-    const handlers = {
-      "slot:updated": (d) => handlersRef.current.onSlotUpdated?.(d),
-      "slots:batch": (d) => handlersRef.current.onSlotsBatch?.(d),
-      "booking:new": (d) => handlersRef.current.onBookingNew?.(d),
-      "booking:updated": (d) => handlersRef.current.onBookingUpdated?.(d),
-      "dashboard:refresh": (d) => handlersRef.current.onDashboardRefresh?.(d),
-      "notification:new": (d) => handlersRef.current.onNotificationNew?.(d),
-    };
+  const handlers = {
+  // Public — available to all connections
+  "slot:updated": (d) => handlersRef.current.onSlotUpdated?.(d),
+  "slots:batch":  (d) => handlersRef.current.onSlotsBatch?.(d),
+};
+
+if (isAuthenticated) {
+  handlers["booking:new"]        = (d) => handlersRef.current.onBookingNew?.(d);
+  handlers["booking:updated"]    = (d) => handlersRef.current.onBookingUpdated?.(d);
+  handlers["dashboard:refresh"]  = (d) => handlersRef.current.onDashboardRefresh?.(d);
+  handlers["notification:new"]   = (d) => handlersRef.current.onNotificationNew?.(d);
+}
 
     Object.entries(handlers).forEach(([event, fn]) => socket.on(event, fn));
 
@@ -110,5 +115,5 @@ export const useSocket = ({
       // Do NOT call socket.disconnect() here — the connection is shared.
       Object.entries(handlers).forEach(([event, fn]) => socket.off(event, fn));
     };
-  }, [isAuthenticated]); // reconnect/disconnect when auth state flips
+  }, [isAuthenticated, publicSlotEvents]); // reconnect/disconnect when auth state flips
 };
