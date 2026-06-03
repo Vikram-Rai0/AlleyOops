@@ -37,8 +37,7 @@ export const publicApi = {
 };
 
 export const notificationApi = {
-  // Fetch paginated notifications
-  // params: { page?, limit?, unread? }
+  getUnreadCount: () => api.get("/admin/notifications/unread-count"),
   getAll: (params) => api.get("/admin/notifications", { params }),
 
   // Mark a single notification read
