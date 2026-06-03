@@ -491,7 +491,6 @@ export default function Bookings() {
 
   const invalidate = useCallback(() => {
     qc.invalidateQueries({ queryKey: ["adminBookings"] });
-    qc.invalidateQueries({ queryKey: ["adminBookingCounts"] });
     qc.invalidateQueries({ queryKey: ["dashboard"] });
   }, [qc]);
 
@@ -515,7 +514,6 @@ export default function Bookings() {
           },
         };
       });
-      qc.invalidateQueries({ queryKey: ["adminBookingCounts"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     }, [qc]),
 
@@ -525,10 +523,9 @@ export default function Bookings() {
   });
 
   const queryOpts = {
-    refetchInterval: 60_000,
-    refetchOnWindowFocus: true,
     enabled: !!admin,
     retry: false,
+    staleTime: 30_000,
   };
 
   const { data, isLoading, isFetching } = useQuery({
@@ -545,22 +542,17 @@ export default function Bookings() {
     ...queryOpts,
   });
 
-  const { data: countsData } = useQuery({
-    queryKey: ["adminBookingCounts"],
-    queryFn: () => adminApi.getBookings({ limit: 1 }),
-    select: (r) => r.data,
-    ...queryOpts,
-  });
-
   const bookings = data?.data || [];
   const pagination = data?.pagination || {};
+  const sc = data?.statusCounts;
+  // Was a second GET /bookings?limit=1 every 60s — tab counts now ride along the list response (Redis-cached).
   const tabCounts = {
-    all: countsData?.pagination?.total ?? null,
-    pending: data?.statusCounts?.pending ?? null,
-    confirmed: data?.statusCounts?.confirmed ?? null,
-    completed: data?.statusCounts?.completed ?? null,
-    auto_completed: data?.statusCounts?.auto_completed ?? null,
-    rejected: data?.statusCounts?.rejected ?? null,
+    all: sc?.all ?? null,
+    pending: sc?.pending ?? null,
+    confirmed: sc?.confirmed ?? null,
+    completed: sc?.completed ?? null,
+    auto_completed: sc?.auto_completed ?? null,
+    rejected: sc?.rejected ?? null,
   };
 
   // True while the debounced value hasn't caught up to what the user typed —
@@ -654,7 +646,7 @@ export default function Bookings() {
         <span className="label-eyebrow">Operations</span>
         <h1 className="mt-1 font-display text-4xl tracking-wide">Bookings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Approve, reject, and manage reservations. Updates live via WebSocket.
+          Approve, reject, and manage reservations. 
         </p>
       </div>
       <div className="mb-1 md:hidden">
