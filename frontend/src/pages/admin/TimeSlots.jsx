@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -16,6 +16,9 @@ import { PageLoader } from "../../components/ui/Spinner";
 import Spinner from "../../components/ui/Spinner";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { errMsg } from "../../utils/helpers";
+import { usePageVisible } from "../../hooks/usePageVisible";
+import { useSocket } from "../../hooks/useSocket";
+import { useAuth } from "../../context/AuthContext.js";
 
 // ── Schema ────────────────────────────────────────────────────
 const templateSchema = z
@@ -28,9 +31,9 @@ const templateSchema = z
     path: ["end_time"],
   });
 
-// ── FIX: compute dates fresh at call time, never at module load ──
-// Module-level constants freeze at import. If the tab is open
-// overnight the dates would still be yesterday's. Use a getter.
+// ── Date helpers ──────────────────────────────────────────────
+// Computed fresh at call time (not module load) so a long-lived
+// tab always gets today's real date.
 function getDateStrings() {
   const now = new Date();
   return {
@@ -43,13 +46,22 @@ function getDateStrings() {
 function getDayTabs() {
   const now = new Date();
   return [
-    { label: "Today", value: format(now, "yyyy-MM-dd"), sub: format(now, "EEE, MMM d") },
-    { label: "Tomorrow", value: format(addDays(now, 1), "yyyy-MM-dd"), sub: format(addDays(now, 1), "EEE, MMM d") },
+    { label: "Today",     value: format(now, "yyyy-MM-dd"),             sub: format(now, "EEE, MMM d") },
+    { label: "Tomorrow",  value: format(addDays(now, 1), "yyyy-MM-dd"), sub: format(addDays(now, 1), "EEE, MMM d") },
     { label: "Day After", value: format(addDays(now, 2), "yyyy-MM-dd"), sub: format(addDays(now, 2), "EEE, MMM d") },
   ];
 }
 
-const fmtTime = (t) => String(t).slice(0, 5);
+// ── 12-hour time formatter ────────────────────────────────────
+// Input: "HH:MM" or "HH:MM:SS"  →  Output: "h:MM AM/PM"
+function fmtTime(t) {
+  const [hStr, mStr] = String(t).slice(0, 5).split(":");
+  let h = parseInt(hStr, 10);
+  const m = mStr ?? "00";
+  const period = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12; // 0 → 12, 13 → 1, etc.
+  return `${h}:${m} ${period}`;
+}
 
 // ── Status helpers ────────────────────────────────────────────
 const getTemplateBlockStatus = (t) => {
@@ -107,6 +119,7 @@ function TimeRangeLabel({ t, blockStatus }) {
 function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
   const blockStatus = getTemplateBlockStatus(template);
   const isBlocked = blockStatus !== null;
+  // deleteMut.mutate(t.id) passes a raw id, so variables IS the id
   const isLoading = deleteMut.isPending && deleteMut.variables === template.id;
   const tip = isBlocked
     ? blockTooltip(blockStatus)
@@ -164,6 +177,8 @@ function TemplateForm({ onSave }) {
     register, handleSubmit, formState: { errors },
   } = useForm({
     resolver: zodResolver(templateSchema),
+    // <input type="time"> always expects HH:MM (24-hour); display conversion
+    // happens separately via fmtTime. Do not change these defaults to 12-hour strings.
     defaultValues: { start_time: "07:00", end_time: "08:00" },
   });
 
@@ -177,7 +192,8 @@ function TemplateForm({ onSave }) {
           <Input {...register("end_time")} type="time" />
         </FormGroup>
       </div>
-      {errors.end_time?.type === "custom" && (
+      {/* Show cross-field refine error (keyed to end_time path) */}
+      {errors.end_time && (
         <p className="text-xs text-destructive -mt-1">{errors.end_time.message}</p>
       )}
       <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground leading-relaxed">
@@ -189,7 +205,7 @@ function TemplateForm({ onSave }) {
 
 // ── DayToggle ─────────────────────────────────────────────────
 function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
-  const isToday = date === dateStrings.today;
+  const isToday    = date === dateStrings.today;
   const isTomorrow = date === dateStrings.tomorrow;
 
   const status = isToday
@@ -199,8 +215,8 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
       : template.day_after_status;
 
   const isAvailable = status === "available";
-  const isLocked = status === "pending" || status === "booked";
-  const isPending =
+  const isLocked    = status === "pending" || status === "booked";
+  const isPending   =
     toggleMut.isPending &&
     toggleMut.variables?.template_id === template.id &&
     toggleMut.variables?.date === date;
@@ -208,13 +224,13 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
   const variantKey = isLocked ? "locked" : isAvailable ? "available" : "off";
   const variants = {
     available: "border-accent/30 bg-accent/[0.07] text-accent hover:bg-accent/10 cursor-pointer",
-    off: "border-border bg-background text-foreground hover:border-border/60 hover:bg-muted/40 cursor-pointer",
-    locked: "border-border bg-muted/50 text-muted-foreground cursor-not-allowed opacity-70",
+    off:       "border-border bg-background text-foreground hover:border-border/60 hover:bg-muted/40 cursor-pointer",
+    locked:    "border-border bg-muted/50 text-muted-foreground cursor-not-allowed opacity-70",
   };
   const pillVariants = {
     available: "bg-accent/15 text-accent",
-    off: "bg-muted text-muted-foreground",
-    locked: "bg-warning/10 text-warning",
+    off:       "bg-muted text-muted-foreground",
+    locked:    "bg-warning/10 text-warning",
   };
 
   return (
@@ -263,7 +279,7 @@ function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings 
       className="space-y-3 rounded-lg border p-4 shadow-card transition-colors duration-150"
       style={{
         backgroundColor: s.cardBg ?? "hsl(var(--card))",
-        borderColor: s.cardBorder ?? "hsl(var(--border))",
+        borderColor:     s.cardBorder ?? "hsl(var(--border))",
       }}
     >
       <div className="flex items-center justify-between gap-3">
@@ -311,7 +327,11 @@ function EmptyState({ onAdd }) {
 // ── InfoBanner ────────────────────────────────────────────────
 function InfoBanner() {
   const dot = (color) => (
-    <span className="inline-block h-2 w-2 rounded-full flex-shrink-0" style={{ background: color }} aria-hidden="true" />
+    <span
+      className="inline-block h-2 w-2 rounded-full flex-shrink-0"
+      style={{ background: color }}
+      aria-hidden="true"
+    />
   );
 
   return (
@@ -340,15 +360,24 @@ function InfoBanner() {
 
 // ── Main ──────────────────────────────────────────────────────
 export default function TimeSlots() {
-  const qc = useQueryClient();
+  const qc          = useQueryClient();
+  const { admin }   = useAuth();
+  const pageVisible = usePageVisible();
   const [addOpen, setAddOpen] = useState(false);
   const { confirm, ConfirmUI } = useConfirm();
 
-  // ── FIX: compute dates fresh on every render (not module-load) ──
-  // These are cheap Date ops and prevent stale dates if the tab is
-  // left open overnight.
-  const dateStrings = useMemo(getDateStrings, []);
-  const dayTabs = useMemo(getDayTabs, []);
+  useSocket({
+    isAuthenticated: !!admin,
+    onDashboardRefresh: useCallback(() => {
+      qc.invalidateQueries({ queryKey: ["admin-templates"] });
+    }, [qc]),
+  });
+
+  // FIX: do NOT memoize with [] — that freezes the date at mount time.
+  // If the tab is left open overnight, dates would never advance.
+  // getDayTabs / getDateStrings are cheap; calling on every render is fine.
+  const dateStrings = getDateStrings();
+  const dayTabs     = getDayTabs();
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["admin-templates"] });
 
@@ -356,7 +385,8 @@ export default function TimeSlots() {
     queryKey: ["admin-templates"],
     queryFn: () => slotApi.listTemplates(),
     select: (r) => r.data.data,
-    refetchInterval: 30_000,
+    staleTime: 30_000,
+    refetchInterval: pageVisible ? 60_000 : false,
   });
 
   const templates = data?.templates ?? [];
@@ -364,7 +394,11 @@ export default function TimeSlots() {
   // ── Mutations ─────────────────────────────────────────────
   const createMut = useMutation({
     mutationFn: (d) => slotApi.createTemplate(d),
-    onSuccess: () => { toast.success("Slot template created!"); setAddOpen(false); invalidate(); },
+    onSuccess: () => {
+      toast.success("Slot template created!");
+      setAddOpen(false);
+      invalidate();
+    },
     onError: (e) => toast.error(errMsg(e)),
   });
 
@@ -378,9 +412,9 @@ export default function TimeSlots() {
     mutationFn: (d) => slotApi.toggleInstance(d),
     onSuccess: (_, vars) => {
       const day =
-        vars.date === dateStrings.today ? "today"
-          : vars.date === dateStrings.tomorrow ? "tomorrow"
-            : "day after";
+        vars.date === dateStrings.today      ? "today"
+        : vars.date === dateStrings.tomorrow ? "tomorrow"
+        : "day after";
       toast.success(`Slot toggled for ${day}.`);
       invalidate();
     },
@@ -455,11 +489,11 @@ export default function TimeSlots() {
                 <thead>
                   <tr className="border-b border-border bg-off-white">
                     {[
-                      { label: "Time Range", cls: "w-44" },
-                      { label: "Today", cls: "" },
-                      { label: "Tomorrow", cls: "" },
-                      { label: "Day After", cls: "" },
-                      { label: "", cls: "w-32" },
+                      { label: "Time Range", cls: "w-52" },
+                      { label: "Today",      cls: "" },
+                      { label: "Tomorrow",   cls: "" },
+                      { label: "Day After",  cls: "" },
+                      { label: "",           cls: "w-32" },
                     ].map(({ label, cls }, i) => (
                       <th
                         key={i}
@@ -526,7 +560,7 @@ export default function TimeSlots() {
 
       {!isLoading && templates.length > 0 && (
         <p className="text-center text-xs text-muted-foreground">
-          {templates.length} template{templates.length !== 1 ? "s" : ""} · auto-refreshes every 30 s
+          {templates.length} template{templates.length !== 1 ? "s" : ""} · auto-refreshes every 60 s
         </p>
       )}
 
