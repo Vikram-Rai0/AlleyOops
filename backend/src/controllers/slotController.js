@@ -2,7 +2,7 @@
 import * as slotService from "../services/slotService.js";
 import * as R from "../utils/response.js";
 import {
-  listTemplates  as listTemplatesSvc,
+  listTemplates as listTemplatesSvc,
   createTemplate as createTemplateSvc,
   deleteTemplate as deleteTemplateSvc,
   toggleInstance,
@@ -15,7 +15,7 @@ const SLOTS_TTL_SEC = Number(process.env.CACHE_SLOTS_TTL_SEC) || 15;
 // ── Public ─────────────────────────────────────────────────────
 export const getPublicSlots = async (req, res, next) => {
   try {
-    const key    = cacheKey.publicSlots();
+    const key = cacheKey.publicSlots();
     const cached = await getCache(key);
     if (cached) return R.ok(res, cached, "Slots fetched.");
 
@@ -71,11 +71,11 @@ export const toggleSlotInstance = async (req, res, next) => {
 
     // Broadcast the new status to all connected visitors
     emitSlotUpdated({
-      id:         result.id,
-      date:       result.date,
+      id: result.id,
+      date: result.date,
       start_time: result.start_time ?? result.startTime,
-      end_time:   result.end_time   ?? result.endTime,
-      status:     result.status,
+      end_time: result.end_time ?? result.endTime,
+      status: result.status,
     });
 
     await invalidateBookingCaches();

@@ -134,21 +134,20 @@ export const createSession = (req, res, admin) =>
 /**
  * Destroy the session in Redis and clear both auth cookies from the browser.
  */
-export const destroySession = (req, res) =>
-  new Promise((resolve, reject) => {
-    req.session.destroy((err) => {
-      if (err) return reject(err);
-
-      const cookieOpts = {
-        secure:   process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path:     "/",
-      };
-      res.clearCookie("session_id",  { ...cookieOpts, httpOnly: true });
-      res.clearCookie("csrf_token",  cookieOpts);
-      resolve();
-    });
+export const destroySession = async (req, res) => {
+  await new Promise((resolve) => req.session.destroy(resolve));
+  res.clearCookie("session_id", {
+    secure:   isProd,
+    httpOnly: true,
+    sameSite: "lax",
+    path:     "/",       // ← add this
   });
+  res.clearCookie("csrf_token", {
+    secure:   isProd,
+    sameSite: "lax",
+    path:     "/",       // ← add this
+  });
+};
 
 /**
  * Create a new admin account.

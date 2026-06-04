@@ -3,13 +3,30 @@ import { RedisStore } from "connect-redis";
 import { createClient } from "redis";
 import logger from "../utils/logger.js";
 
-export const redisClient = createClient({ url: process.env.REDIS_URL });
+export const redisClient = createClient({
+  url: process.env.REDIS_URL,
+  socket: {
+    reconnectStrategy: (retries) => {
+      if (retries > 10) return new Error("Redis: max retries reached");
+      return Math.min(retries * 200, 3000);
+    },
+    connectTimeout: 10_000,
+    keepAlive: 5000,
+  },
+});
+
 const isProd = process.env.NODE_ENV === "production";
 
-redisClient.on("error",   (err) => logger.error("Redis client error", { err: err.toString(), stack: err.stack }));
-redisClient.on("connect", ()    => logger.info("Redis connected"));
+redisClient.on("error",        (err) => logger.error("Redis error", { err: err.message }));
+redisClient.on("connect",      ()    => logger.info("Redis connected"));
+redisClient.on("reconnecting", ()    => logger.warn("Redis reconnecting..."));
+redisClient.on("ready",        ()    => logger.info("Redis ready"));
 
-await redisClient.connect();
+try {
+  await redisClient.connect();
+} catch (err) {
+  logger.error("Redis initial connection failed", { err: err.message });
+}
 
 export const sessionMiddleware = session({
   store: new RedisStore({
@@ -30,9 +47,8 @@ export const sessionMiddleware = session({
   cookie: {
     httpOnly: true,
     secure:   isProd,
-    sameSite: isProd ? "none" : "lax",
+    sameSite: "lax",
     maxAge:   7 * 24 * 60 * 60 * 1000,
     path:     "/",
-    domain:   process.env.COOKIE_DOMAIN || undefined,
   },
 });
