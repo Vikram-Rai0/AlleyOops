@@ -33,7 +33,7 @@ function SessionTimer() {
       role="timer"
       aria-label={`Session expires in ${m}:${s}`}
       className={[
-        "mb-3 rounded-xl border px-3.5 py-3 transition-colors",
+        "mb-3 rounded-md border px-3.5 py-3 transition-colors",
         isLow ? "border-red-500/30 bg-red-500/5" : "border-white/6",
       ].join(" ")}
     >
@@ -44,7 +44,7 @@ function SessionTimer() {
         <span
           aria-hidden="true"
           className={[
-            "h-1.5 w-1.5 rounded-full animate-pulse",
+            "h-1.5 w-1.5 rounded-md animate-pulse",
             isLow ? "bg-red-400" : "bg-green-400",
           ].join(" ")}
         />
@@ -96,7 +96,7 @@ function SidebarContent({ onClose }) {
             onClick={onClose}
             aria-label="Close navigation"
             className="md:hidden -mr-1 flex h-11 w-11 items-center justify-center
-                       rounded-lg text-gray-400 transition-colors
+                       rounded-md text-gray-400 transition-colors
                        hover:bg-white/8 hover:text-white
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
           >
@@ -120,7 +120,7 @@ function SidebarContent({ onClose }) {
                 end
                 className={({ isActive }) =>
                   [
-                    "flex items-center gap-3 rounded-lg px-3 py-2.5",
+                    "flex items-center gap-3 rounded-md px-3 py-2.5",
                     "text-sm font-medium transition-all duration-150",
                     /* 44 px min touch height on mobile */
                     "min-h-[44px] md:min-h-0",
@@ -146,7 +146,7 @@ function SidebarContent({ onClose }) {
           <div
             aria-hidden="true"
             className="flex h-8 w-8 flex-shrink-0 items-center justify-center
-                       rounded-full bg-[#C8341A] text-sm font-bold text-white"
+                       rounded-md bg-[#C8341A] text-sm font-bold text-white"
           >
             {admin?.username?.charAt(0).toUpperCase() ?? "A"}
           </div>
@@ -162,7 +162,7 @@ function SidebarContent({ onClose }) {
 
         <button
           onClick={handleLogout}
-          className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5
+          className="flex w-full items-center gap-2 rounded- px-1 py-1.5
                      text-sm font-medium text-gray-500 transition-colors
                      hover:bg-white/5 hover:text-white
                      min-h-[44px] md:min-h-0
@@ -221,7 +221,7 @@ export default function AdminSidebar() {
           "md:hidden",
           "fixed top-[11px] left-3 z-30",
           "flex h-9 w-9 items-center justify-center",
-          "rounded-lg border border-white/8 bg-[#1A1D23]",
+          "rounded-md border border-white/8 bg-[#1A1D23]",
           "text-gray-400 transition-colors hover:text-white",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
           /* Hide when sidebar is open — X button inside drawer takes over */
