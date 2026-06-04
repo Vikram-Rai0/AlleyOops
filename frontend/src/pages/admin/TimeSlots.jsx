@@ -46,8 +46,8 @@ function getDateStrings() {
 function getDayTabs() {
   const now = new Date();
   return [
-    { label: "Today",     value: format(now, "yyyy-MM-dd"),             sub: format(now, "EEE, MMM d") },
-    { label: "Tomorrow",  value: format(addDays(now, 1), "yyyy-MM-dd"), sub: format(addDays(now, 1), "EEE, MMM d") },
+    { label: "Today", value: format(now, "yyyy-MM-dd"), sub: format(now, "EEE, MMM d") },
+    { label: "Tomorrow", value: format(addDays(now, 1), "yyyy-MM-dd"), sub: format(addDays(now, 1), "EEE, MMM d") },
     { label: "Day After", value: format(addDays(now, 2), "yyyy-MM-dd"), sub: format(addDays(now, 2), "EEE, MMM d") },
   ];
 }
@@ -205,7 +205,7 @@ function TemplateForm({ onSave }) {
 
 // ── DayToggle ─────────────────────────────────────────────────
 function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
-  const isToday    = date === dateStrings.today;
+  const isToday = date === dateStrings.today;
   const isTomorrow = date === dateStrings.tomorrow;
 
   const status = isToday
@@ -215,8 +215,8 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
       : template.day_after_status;
 
   const isAvailable = status === "available";
-  const isLocked    = status === "pending" || status === "booked";
-  const isPending   =
+  const isLocked = status === "pending" || status === "booked";
+  const isPending =
     toggleMut.isPending &&
     toggleMut.variables?.template_id === template.id &&
     toggleMut.variables?.date === date;
@@ -224,13 +224,13 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
   const variantKey = isLocked ? "locked" : isAvailable ? "available" : "off";
   const variants = {
     available: "border-accent/30 bg-accent/[0.07] text-accent hover:bg-accent/10 cursor-pointer",
-    off:       "border-border bg-background text-foreground hover:border-border/60 hover:bg-muted/40 cursor-pointer",
-    locked:    "border-border bg-muted/50 text-muted-foreground cursor-not-allowed opacity-70",
+    off: "border-border bg-background text-foreground hover:border-border/60 hover:bg-muted/40 cursor-pointer",
+    locked: "border-border bg-muted/50 text-muted-foreground cursor-not-allowed opacity-70",
   };
   const pillVariants = {
     available: "bg-accent/15 text-accent",
-    off:       "bg-muted text-muted-foreground",
-    locked:    "bg-warning/10 text-warning",
+    off: "bg-muted text-muted-foreground",
+    locked: "bg-warning/10 text-warning",
   };
 
   return (
@@ -279,7 +279,7 @@ function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings 
       className="space-y-3 rounded-lg border p-4 shadow-card transition-colors duration-150"
       style={{
         backgroundColor: s.cardBg ?? "hsl(var(--card))",
-        borderColor:     s.cardBorder ?? "hsl(var(--border))",
+        borderColor: s.cardBorder ?? "hsl(var(--border))",
       }}
     >
       <div className="flex items-center justify-between gap-3">
@@ -360,8 +360,8 @@ function InfoBanner() {
 
 // ── Main ──────────────────────────────────────────────────────
 export default function TimeSlots() {
-  const qc          = useQueryClient();
-  const { admin }   = useAuth();
+  const qc = useQueryClient();
+  const { admin } = useAuth();
   const pageVisible = usePageVisible();
   const [addOpen, setAddOpen] = useState(false);
   const { confirm, ConfirmUI } = useConfirm();
@@ -377,7 +377,7 @@ export default function TimeSlots() {
   // If the tab is left open overnight, dates would never advance.
   // getDayTabs / getDateStrings are cheap; calling on every render is fine.
   const dateStrings = getDateStrings();
-  const dayTabs     = getDayTabs();
+  const dayTabs = getDayTabs();
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["admin-templates"] });
 
@@ -408,18 +408,62 @@ export default function TimeSlots() {
     onError: (e) => toast.error(errMsg(e)),
   });
 
-  const toggleMut = useMutation({
-    mutationFn: (d) => slotApi.toggleInstance(d),
-    onSuccess: (_, vars) => {
-      const day =
-        vars.date === dateStrings.today      ? "today"
-        : vars.date === dateStrings.tomorrow ? "tomorrow"
-        : "day after";
-      toast.success(`Slot toggled for ${day}.`);
-      invalidate();
-    },
-    onError: (e) => toast.error(errMsg(e)),
-  });
+ const toggleMut = useMutation({
+  mutationFn: (d) => slotApi.toggleInstance(d),
+
+  // Optimistic update — instant UI, no waiting for refetch
+  onMutate: async (vars) => {
+    await qc.cancelQueries({ queryKey: ["admin-templates"] });
+    const prev = qc.getQueryData(["admin-templates"]);
+
+    qc.setQueryData(["admin-templates"], (old) => {
+      if (!old?.data?.data?.templates) return old;
+      const { today, tomorrow } = old.data.data; // date strings from server
+
+      const field =
+        vars.date === today    ? "today_status"    :
+        vars.date === tomorrow ? "tomorrow_status" :
+        "day_after_status";
+
+      return {
+        ...old,
+        data: {
+          ...old.data,
+          data: {
+            ...old.data.data,
+            templates: old.data.data.templates.map((t) => {
+              if (t.id !== vars.template_id) return t;
+              const next = t[field] === "available" ? "inactive" : "available";
+              return { ...t, [field]: next };
+            }),
+          },
+        },
+      };
+    });
+
+    return { prev };
+  },
+
+  // Roll back on error
+  onError: (e, _vars, ctx) => {
+    if (ctx?.prev) qc.setQueryData(["admin-templates"], ctx.prev);
+    toast.error(errMsg(e));
+  },
+
+  onSuccess: (_, vars) => {
+    const { today, tomorrow } = getDateStrings();
+    const day =
+      vars.date === today    ? "today"    :
+      vars.date === tomorrow ? "tomorrow" :
+      "day after";
+    toast.success(`Slot toggled for ${day}.`);
+  },
+
+  // Background sync — runs after success OR error, doesn't block UI
+  onSettled: () => {
+    invalidate();
+  },
+});
 
   // ── Delete handler ────────────────────────────────────────
   const handleDelete = async (t) => {
@@ -490,10 +534,10 @@ export default function TimeSlots() {
                   <tr className="border-b border-border bg-off-white">
                     {[
                       { label: "Time Range", cls: "w-52" },
-                      { label: "Today",      cls: "" },
-                      { label: "Tomorrow",   cls: "" },
-                      { label: "Day After",  cls: "" },
-                      { label: "",           cls: "w-32" },
+                      { label: "Today", cls: "" },
+                      { label: "Tomorrow", cls: "" },
+                      { label: "Day After", cls: "" },
+                      { label: "", cls: "w-32" },
                     ].map(({ label, cls }, i) => (
                       <th
                         key={i}
