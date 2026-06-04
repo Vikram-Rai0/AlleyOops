@@ -57,6 +57,12 @@ export const createBooking = async (req, res, next) => {
   try {
     const result = await bookingService.createBooking(req.body);
 
+    // FIX: Invalidate cache BEFORE emitting socket events.
+    // Previously invalidateBookingCaches() ran last, causing a race where
+    // the socket event triggered a client refetch that hit the still-warm
+    // cache and received stale slot statuses.
+    await invalidateBookingCaches();
+
     // Broadcast newly-locked slots to all visitors
     if (result.slotIds?.length) {
       const slots = await bookingService.getSlotsByIds(result.slotIds);
@@ -83,7 +89,6 @@ export const createBooking = async (req, res, next) => {
       changedBy: null,
       newData: { status: "pending", bookingId: result.bookingId },
     });
-    await invalidateBookingCaches();
 
     return R.created(res, result, "Booking submitted. We'll confirm within 24 hours.");
   } catch (err) {
@@ -123,6 +128,9 @@ export const approveBooking = async (req, res, next) => {
     const before = await bookingService.getBookingById(req.params.id);
     const result = await bookingService.approveBooking(req.params.id, req.body.court_id);
 
+    // FIX: Invalidate cache BEFORE emitting socket events.
+    await invalidateBookingCaches();
+
     const booking = await bookingService.getBookingById(req.params.id);
     if (booking?.slot_ids) {
       // FIX: filter NaN before DB query
@@ -142,7 +150,6 @@ export const approveBooking = async (req, res, next) => {
       oldData: { status: before?.status },
       newData: { status: result.status },
     });
-    await invalidateBookingCaches();
     return R.ok(res, result, "Booking confirmed.");
   } catch (err) {
     next(err);
@@ -158,6 +165,9 @@ export const rejectBooking = async (req, res, next) => {
 
     const result = await bookingService.rejectBooking(req.params.id);
 
+    // FIX: Invalidate cache BEFORE emitting socket events.
+    await invalidateBookingCaches();
+
     if (slotIds.length) {
       const slots = await bookingService.getSlotsByIds(slotIds);
       emitSlotsUpdated(slots);
@@ -172,7 +182,6 @@ export const rejectBooking = async (req, res, next) => {
       oldData: { status: bookingBefore?.status },
       newData: { status: result.status },
     });
-    await invalidateBookingCaches();
     return R.ok(res, result, "Booking rejected.");
   } catch (err) {
     next(err);
@@ -185,6 +194,9 @@ export const unrejectBooking = async (req, res, next) => {
     const before = await bookingService.getBookingById(req.params.id);
     const result = await bookingService.unrejectBooking(req.params.id);
 
+    // FIX: Invalidate cache BEFORE emitting socket events.
+    await invalidateBookingCaches();
+
     const booking = await bookingService.getBookingById(req.params.id);
     if (booking?.slot_ids) {
       const slotIds = parseSlotIds(booking.slot_ids);
@@ -203,7 +215,6 @@ export const unrejectBooking = async (req, res, next) => {
       oldData: { status: before?.status },
       newData: { status: result.status },
     });
-    await invalidateBookingCaches();
     return R.ok(res, result, "Booking restored to pending.");
   } catch (err) {
     next(err);
@@ -216,6 +227,9 @@ export const unconfirmBooking = async (req, res, next) => {
     const before = await bookingService.getBookingById(req.params.id);
     const result = await bookingService.unconfirmBooking(req.params.id);
 
+    // FIX: Invalidate cache BEFORE emitting socket events.
+    await invalidateBookingCaches();
+
     const booking = await bookingService.getBookingById(req.params.id);
     if (booking?.slot_ids) {
       const slotIds = parseSlotIds(booking.slot_ids);
@@ -234,7 +248,6 @@ export const unconfirmBooking = async (req, res, next) => {
       oldData: { status: before?.status },
       newData: { status: result.status },
     });
-    await invalidateBookingCaches();
     return R.ok(res, result, "Booking moved back to pending.");
   } catch (err) {
     next(err);
@@ -246,6 +259,10 @@ export const completeBooking = async (req, res, next) => {
   try {
     const before = await bookingService.getBookingById(req.params.id);
     const result = await bookingService.completeBooking(req.params.id);
+
+    // FIX: Invalidate cache BEFORE emitting socket events.
+    await invalidateBookingCaches();
+
     emitBookingUpdated(result.id, result.displayId, result.status);
     await writeAudit({
       tableName: "bookings",
@@ -255,7 +272,6 @@ export const completeBooking = async (req, res, next) => {
       oldData: { status: before?.status },
       newData: { status: result.status },
     });
-    await invalidateBookingCaches();
     return R.ok(res, result, "Booking marked as completed.");
   } catch (err) {
     next(err);
