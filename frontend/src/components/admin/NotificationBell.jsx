@@ -332,9 +332,9 @@ export default function NotificationBell() {
   }, [navigate, markOne]);
 
   // ── Dismiss a toast ──────────────────────────────────────────
-  const dismissToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+const dismissToast = useCallback((id) => {
+  setToasts((prev) => prev.filter((t) => t._toastId !== id));
+}, []);
 
   // ── Real-time: notification:new ──────────────────────────────
   const handleNotifNew = useCallback((notif) => {
