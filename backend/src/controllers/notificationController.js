@@ -2,7 +2,6 @@
 import * as notificationService from "../services/notificationService.js";
 import * as R from "../utils/response.js";
 
-// Shared safe integer parser — mirrors the toInt helper in service layer
 const toInt = (v, def) => {
   const n = Math.trunc(Number(v));
   return Number.isFinite(n) && n > 0 ? n : def;
@@ -11,7 +10,6 @@ const toInt = (v, def) => {
 // GET /api/admin/notifications?page=1&limit=20&unread=true
 export const getNotifications = async (req, res, next) => {
   try {
-    // FIX: guard page/limit against NaN — Number("abc") = NaN would reach the service
     const page       = toInt(req.query.page, 1);
     const limit      = toInt(req.query.limit, 20);
     const unreadOnly = req.query.unread === "true";
@@ -23,10 +21,20 @@ export const getNotifications = async (req, res, next) => {
   }
 };
 
+// GET /api/admin/notifications/unread-count
+// Must be registered BEFORE /:id/read to avoid route collision
+export const getUnreadCount = async (req, res, next) => {
+  try {
+    const unreadCount = await notificationService.getUnreadCount();
+    return R.ok(res, { unreadCount }, "Unread count fetched.");
+  } catch (err) {
+    next(err);
+  }
+};
+
 // PATCH /api/admin/notifications/:id/read
 export const markNotificationRead = async (req, res, next) => {
   try {
-    // FIX: validate :id is a positive integer before hitting the DB
     const id = toInt(req.params.id, null);
     if (!id) return R.badRequest(res, "Invalid notification ID.");
 
