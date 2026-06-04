@@ -10,25 +10,11 @@ import { ArrowRight } from "lucide-react";
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
 import heroBg from "../assets/heroSectionBg.jpg";
+import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
 
 /* ─── Helper (stable, no deps) ──────────────────────────────── */
-function getDayOptions() {
-  const today = new Date();
-  return [
-    { key: "today", label: "TODAY", date: today },
-    {
-      key: "tomorrow",
-      label: format(addDays(today, 1), "EEE").toUpperCase(),
-      date: addDays(today, 1),
-    },
-    {
-      key: "day_after",
-      label: format(addDays(today, 2), "EEE").toUpperCase(),
-      date: addDays(today, 2),
-    },
-  ];
-}
+
 
 /* ─── Hero ──────────────────────────────────────────────────── */
 function Hero() {
@@ -366,30 +352,26 @@ function Availability() {
               <button
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
-                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${
-                  activeDay === d.key
+                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${activeDay === d.key
                     ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
                     : "border-gray-200 bg-white/60 hover:border-gray-300"
-                }`}
+                  }`}
               >
                 <span
-                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${
-                    activeDay === d.key ? "text-white" : "text-gray-600"
-                  }`}
+                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-600"
+                    }`}
                 >
                   {d.label}
                 </span>
                 <span
-                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${
-                    activeDay === d.key ? "text-white" : "text-gray-800"
-                  }`}
+                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${activeDay === d.key ? "text-white" : "text-gray-800"
+                    }`}
                 >
                   {format(d.date, "d")}
                 </span>
                 <span
-                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${
-                    activeDay === d.key ? "text-white/90" : "text-gray-600"
-                  }`}
+                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${activeDay === d.key ? "text-white/90" : "text-gray-600"
+                    }`}
                 >
                   {format(d.date, "MMM")}
                 </span>
@@ -453,15 +435,14 @@ function Availability() {
                     className={`
     flex flex-col items-center justify-between min-h-[82px]
     px-2 py-2.5 rounded-[10px] border transition-all duration-150 gap-1.5
-    ${
-      booked
-        ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
-        : pending
-          ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
-          : available
-            ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
-            : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
-    }
+    ${booked
+                        ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
+                        : pending
+                          ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
+                          : available
+                            ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
+                            : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
+                      }
   `}
                   >
                     {/* Period */}
