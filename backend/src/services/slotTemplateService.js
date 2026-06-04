@@ -202,9 +202,9 @@ export const toggleInstance = async ({ template_id, date }) => {
   await ensureInstances(date, court.id);
 
   const [[slot]] = await pool.execute(
-    `SELECT id, status FROM time_slots WHERE template_id = ? AND date = ?`,
-    [template_id, date],
-  );
+  `SELECT id, status, start_time, end_time FROM time_slots WHERE template_id = ? AND date = ?`,
+  [template_id, date],
+);
   if (!slot) throw error("Slot instance not found.", 404);
 
   if (slot.status === "pending" || slot.status === "booked") {
@@ -222,5 +222,5 @@ export const toggleInstance = async ({ template_id, date }) => {
   const next = slot.status === "available" ? "inactive" : "available";
   await pool.execute("UPDATE time_slots SET status = ? WHERE id = ?", [next, slot.id]);
 
-  return { id: slot.id, template_id, date, status: next };
+return { id: slot.id, template_id, date, status: next, start_time: slot.start_time, end_time: slot.end_time };
 };
