@@ -10,9 +10,9 @@ import toast from "react-hot-toast";
 
 const NAV = [
   { to: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/admin/bookings",  icon: Calendar,         label: "Bookings"  },
-  { to: "/admin/courts",    icon: Trophy,           label: "Courts"    },
-  { to: "/admin/slots",     icon: Clock,            label: "Time Slots" },
+  { to: "/admin/bookings", icon: Calendar, label: "Bookings" },
+  { to: "/admin/courts", icon: Trophy, label: "Courts" },
+  { to: "/admin/slots", icon: Clock, label: "Time Slots" },
 ];
 
 // ── SessionTimer ─────────────────────────────────────────────
@@ -24,8 +24,8 @@ function SessionTimer() {
     return () => clearInterval(id);
   }, []);
 
-  const m     = String(Math.floor(secs / 60)).padStart(2, "0");
-  const s     = String(secs % 60).padStart(2, "0");
+  const m = String(Math.floor(secs / 60)).padStart(2, "0");
+  const s = String(secs % 60).padStart(2, "0");
   const isLow = secs < 5 * 60;
 
   return (
@@ -64,7 +64,7 @@ function SessionTimer() {
 // ── SidebarContent ────────────────────────────────────────────
 function SidebarContent({ onClose }) {
   const { admin, logout } = useAuth();
-  const navigate          = useNavigate();
+  const navigate = useNavigate();
 
   const handleLogout = async () => {
     await logout();
@@ -179,7 +179,7 @@ function SidebarContent({ onClose }) {
 // ── AdminSidebar ──────────────────────────────────────────────
 export default function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const location                    = useLocation();
+  const location = useLocation();
 
   // Close drawer on every route change
   useEffect(() => {
@@ -200,7 +200,7 @@ export default function AdminSidebar() {
     return () => { document.body.style.overflow = ""; };
   }, [mobileOpen]);
 
-  const open  = useCallback(() => setMobileOpen(true),  []);
+  const open = useCallback(() => setMobileOpen(true), []);
   const close = useCallback(() => setMobileOpen(false), []);
 
   return (
