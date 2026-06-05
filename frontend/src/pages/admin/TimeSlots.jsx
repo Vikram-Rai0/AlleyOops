@@ -277,7 +277,7 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
     </button>
   );
 }
-  // ... rest unchanged
+// ... rest unchanged
 
 // ── TemplateCard (mobile) ─────────────────────────────────────
 function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings }) {
@@ -418,62 +418,62 @@ export default function TimeSlots() {
     onError: (e) => toast.error(errMsg(e)),
   });
 
- const toggleMut = useMutation({
-  mutationFn: (d) => slotApi.toggleInstance(d),
+  const toggleMut = useMutation({
+    mutationFn: (d) => slotApi.toggleInstance(d),
 
-  // Optimistic update — instant UI, no waiting for refetch
-  onMutate: async (vars) => {
-    await qc.cancelQueries({ queryKey: ["admin-templates"] });
-    const prev = qc.getQueryData(["admin-templates"]);
+    // Optimistic update — instant UI, no waiting for refetch
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: ["admin-templates"] });
+      const prev = qc.getQueryData(["admin-templates"]);
 
-    qc.setQueryData(["admin-templates"], (old) => {
-      if (!old?.data?.data?.templates) return old;
-      const { today, tomorrow } = old.data.data; // date strings from server
+      qc.setQueryData(["admin-templates"], (old) => {
+        if (!old?.data?.data?.templates) return old;
+        const { today, tomorrow } = old.data.data; // date strings from server
 
-      const field =
-        vars.date === today    ? "today_status"    :
-        vars.date === tomorrow ? "tomorrow_status" :
-        "day_after_status";
+        const field =
+          vars.date === today ? "today_status" :
+            vars.date === tomorrow ? "tomorrow_status" :
+              "day_after_status";
 
-      return {
-        ...old,
-        data: {
-          ...old.data,
+        return {
+          ...old,
           data: {
-            ...old.data.data,
-            templates: old.data.data.templates.map((t) => {
-              if (t.id !== vars.template_id) return t;
-              const next = t[field] === "available" ? "inactive" : "available";
-              return { ...t, [field]: next };
-            }),
+            ...old.data,
+            data: {
+              ...old.data.data,
+              templates: old.data.data.templates.map((t) => {
+                if (t.id !== vars.template_id) return t;
+                const next = t[field] === "available" ? "inactive" : "available";
+                return { ...t, [field]: next };
+              }),
+            },
           },
-        },
-      };
-    });
+        };
+      });
 
-    return { prev };
-  },
+      return { prev };
+    },
 
-  // Roll back on error
-  onError: (e, _vars, ctx) => {
-    if (ctx?.prev) qc.setQueryData(["admin-templates"], ctx.prev);
-    toast.error(errMsg(e));
-  },
+    // Roll back on error
+    onError: (e, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["admin-templates"], ctx.prev);
+      toast.error(errMsg(e));
+    },
 
-  onSuccess: (_, vars) => {
-    const { today, tomorrow } = getDateStrings();
-    const day =
-      vars.date === today    ? "today"    :
-      vars.date === tomorrow ? "tomorrow" :
-      "day after";
-    toast.success(`Slot toggled for ${day}.`);
-  },
+    onSuccess: (_, vars) => {
+      const { today, tomorrow } = getDateStrings();
+      const day =
+        vars.date === today ? "today" :
+          vars.date === tomorrow ? "tomorrow" :
+            "day after";
+      toast.success(`Slot toggled for ${day}.`);
+    },
 
-  // Background sync — runs after success OR error, doesn't block UI
-  onSettled: () => {
-    invalidate();
-  },
-});
+    // Background sync — runs after success OR error, doesn't block UI
+    onSettled: () => {
+      invalidate();
+    },
+  });
 
   // ── Delete handler ────────────────────────────────────────
   const handleDelete = async (t) => {
