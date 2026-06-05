@@ -82,13 +82,13 @@ const blockTooltip = (blockStatus) => {
 // ── Visual tokens ─────────────────────────────────────────────
 const STATUS_STYLES = {
   booked: {
-    timeColor: "#C8341A", separColor: "#C8341A99", clockColor: "#C8341A",
-    rowBg: "rgba(200,52,26,0.04)", rowBgHover: "rgba(200,52,26,0.07)",
-    cardBg: "#FEF7F6", cardBorder: "#F5C5BB",
+    timeColor: "#C8341A", separColor: "#C8341A", clockColor: "#C8341A",
+    rowBg: "transparent", rowBgHover: "hsl(var(--muted) / 0.3)",
+    cardBg: "#C8341A", cardBorder: "#C8341A",
   },
   pending: {
     timeColor: "#B45309", separColor: "#B4530999", clockColor: "#B45309",
-    rowBg: "rgba(180,83,9,0.04)", rowBgHover: "rgba(180,83,9,0.07)",
+    rowBg: "transparent", rowBgHover: "hsl(var(--muted) / 0.3)",
     cardBg: "#FFFCF5", cardBorder: "#FDE68A",
   },
 };
@@ -119,16 +119,19 @@ function TimeRangeLabel({ t, blockStatus }) {
 function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
   const blockStatus = getTemplateBlockStatus(template);
   const isBlocked = blockStatus !== null;
-  // deleteMut.mutate(t.id) passes a raw id, so variables IS the id
   const isLoading = deleteMut.isPending && deleteMut.variables === template.id;
   const tip = isBlocked
     ? blockTooltip(blockStatus)
     : `Delete ${fmtTime(template.start_time)}–${fmtTime(template.end_time)} template`;
 
-  const lockedCls =
+  const bookedCls =
+    "cursor-not-allowed border-[#C8341A]/30 bg-[#C8341A]/[0.06] text-[#C8341A]/60 opacity-60";
+  const pendingCls =
     "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/35 opacity-60";
   const activeCls =
     "border-destructive/30 bg-destructive/[0.06] text-destructive hover:bg-destructive/12 disabled:opacity-50";
+
+  const blockedCls = blockStatus === "booked" ? bookedCls : pendingCls;
 
   const icon = isLoading ? (
     <Spinner size={compact ? 12 : 13} />
@@ -147,7 +150,7 @@ function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
         title={tip}
         aria-label={tip}
         className={`flex h-8 w-8 flex-shrink-0 items-center justify-center
-                    rounded-lg border transition ${isBlocked ? lockedCls : activeCls}`}
+                    rounded-lg border transition ${isBlocked ? blockedCls : activeCls}`}
       >
         {icon}
       </button>
@@ -163,7 +166,7 @@ function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
       aria-label={tip}
       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5
                   text-xs font-semibold border transition
-                  ${isBlocked ? lockedCls : activeCls}`}
+                  ${isBlocked ? blockedCls : activeCls}`}
     >
       {icon}
       {isBlocked ? "Locked" : "Delete"}
@@ -216,6 +219,7 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
 
   const isAvailable = status === "available";
   const isLocked = status === "pending" || status === "booked";
+  const isBooked = status === "booked";
   const isPending =
     toggleMut.isPending &&
     toggleMut.variables?.template_id === template.id &&
@@ -225,12 +229,14 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
   const variants = {
     available: "border-accent/30 bg-accent/[0.07] text-accent hover:bg-accent/10 cursor-pointer",
     off: "border-border bg-background text-foreground hover:border-border/60 hover:bg-muted/40 cursor-pointer",
-    locked: "border-border bg-muted/50 text-muted-foreground cursor-not-allowed opacity-70",
+    locked: isBooked
+      ? "border-border bg-accent/[0.07] text-[#C8341A] cursor-not-allowed opacity-70"
+      : "border-border bg-muted/50 text-muted-foreground cursor-not-allowed opacity-70",
   };
   const pillVariants = {
     available: "bg-accent/15 text-accent",
     off: "bg-muted text-muted-foreground",
-    locked: "bg-warning/10 text-warning",
+    locked: isBooked ? "bg-[#C8341A]/10 text-[#C8341A]/70" : "bg-warning/10 text-warning",
   };
 
   return (
@@ -251,7 +257,10 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
         {isPending ? (
           <Spinner size={13} />
         ) : isLocked ? (
-          <Lock className="h-3.5 w-3.5 text-warning/70" aria-hidden="true" />
+          <Lock
+            className={`h-3.5 w-3.5 ${isBooked ? "text-[#DC143C]/50" : "text-warning/70"}`}
+            aria-hidden="true"
+          />
         ) : isAvailable ? (
           <ToggleRight className="h-4 w-4" aria-hidden="true" />
         ) : (
@@ -268,6 +277,7 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
     </button>
   );
 }
+  // ... rest unchanged
 
 // ── TemplateCard (mobile) ─────────────────────────────────────
 function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings }) {
@@ -276,7 +286,7 @@ function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings 
 
   return (
     <div
-      className="space-y-3 rounded-lg border p-4 shadow-card transition-colors duration-150"
+      className="space-y-3 rounded-md border p-4 shadow-card transition-colors duration-150"
       style={{
         backgroundColor: s.cardBg ?? "hsl(var(--card))",
         borderColor: s.cardBorder ?? "hsl(var(--border))",

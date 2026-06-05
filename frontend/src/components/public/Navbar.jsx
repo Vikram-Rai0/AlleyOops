@@ -253,7 +253,7 @@ export default function Navbar() {
               href={l.href}
               onClick={() => setOpen(false)}
               className="flex min-h-[48px] items-center rounded-xl px-4 py-3
-                         text-sm font-medium text-white/70
+                         text-sm font-medium text-white/80
                          transition-colors duration-150
                          hover:bg-white/6 hover:text-white"
             >
