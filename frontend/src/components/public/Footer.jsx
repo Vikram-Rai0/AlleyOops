@@ -39,7 +39,7 @@ export default function Footer() {
 
             <div className="flex gap-4 text-xl mt-4">
               <a
-                href="https://facebook.com/yourprofile"
+                href="https://www.facebook.com/AlleyOopsNepal"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-blue-500 transition duration-300"
@@ -48,7 +48,7 @@ export default function Footer() {
               </a>
 
               <a
-                href="https://instagram.com/yourprofile"
+                href="https://www.instagram.com/alleyoopsnepal?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=="
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-pink-700 transition duration-300"
@@ -103,10 +103,10 @@ export default function Footer() {
                 <FaWhatsapp className="inline mr-2 text-xl hover:text-green-500" /> 9769361113
               </a>
               <a
-                href="mailto:hello@sportzone.np"
+                href="mailto:allyoops369@gmail.com"
                 className="block text-sm text-gray-400 hover:text-white transition-colors duration-150 break-all"
               >
-                <MdOutlineMail className="inline mr-2 text-xl hover:text-blue-500" /> hello@sportzone.np
+                <MdOutlineMail className="inline mr-2 text-xl hover:text-blue-500" /> allyoops369@gmail.com
               </a>
             </div>
 

@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 
 const base =
-  "w-full px-4 py-3 border rounded-lg text-sm outline-none transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500/10 disabled:bg-gray-50 disabled:text-gray-400";
+  "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500/10 disabled:bg-gray-50 disabled:text-gray-400";
 
 export const Input = forwardRef(({ className = "", error, ...props }, ref) => (
   <input
@@ -16,7 +16,7 @@ export const Select = forwardRef(
   ({ className = "", error, children, ...props }, ref) => (
     <select
       ref={ref}
-      className={`${base} appearance-none bg-white ${error ? "border-red-400 bg-red-50" : "border-gray-200"} ${className}`}
+      className={`${base} appearance-none bg-white text-base sm:text-sm ${error ? "border-red-400 bg-red-50" : "border-gray-200"} ${className}`}
       {...props}
     >
       {children}

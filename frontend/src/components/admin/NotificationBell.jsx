@@ -5,6 +5,8 @@ import { Bell, CheckCheck, X, ExternalLink, Inbox } from "lucide-react";
 import { notificationApi } from "../../api/index";
 import { useSocket } from "../../hooks/useSocket";
 import { useAuth } from "../../context/AuthContext";
+import { FaTableTennis } from "react-icons/fa";
+import { GiBasketballBall } from "react-icons/gi";
 import { useNavigate } from "react-router-dom";
 
 const CRIMSON = "#C8341A";
@@ -27,10 +29,19 @@ function timeAgo(dateStr) {
   if (d < 2) return "Yesterday";
   return new Date(dateStr).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
-
-function sportEmoji(metadata) {
-  if (!metadata?.sport_type) return "📋";
-  return metadata.sport_type === "basketball" ? "🏀" : "🏓";
+/** Forces a re-render on an interval so timeAgo stays live */
+function useTick(ms = 60_000) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+}
+function SportIcon({ metadata }) {
+  if (!metadata?.sport_type) return <FaTableTennis className="text-lg" />;
+  return metadata.sport_type === "basketball"
+    ? <GiBasketballBall className="text-md text-[#C8341A]" />
+    : <FaTableTennis className="text-sm text-[#C8341A]" />;
 }
 
 /** Group notifications into Today / Yesterday / Earlier */
@@ -82,16 +93,16 @@ function NotifToast({ notif, onClose, onView }) {
     <div
       className="pointer-events-auto flex w-[320px] items-start gap-3
                  rounded-2xl border border-border bg-card px-4 py-3
-                 shadow-elevated animate-slide-in"
+                 shadow-elevated animate-slide-in border-b-2 border-[#C8341A]"
       role="alert"
       aria-live="polite"
     >
       <div
-        className="grid h-10 w-10  text-[#C8341A] flex-none place-items-center rounded-xl text-lg"
+        className="grid h-10 w-10  text-[#C8341A] flex-none place-items-center rounded-xl text-lg "
         style={{ background: CRIMSON + "18" }}
         aria-hidden="true"
       >
-        {sportEmoji(notif.metadata)}
+        <SportIcon metadata={notif.metadata} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground leading-snug">
@@ -126,7 +137,14 @@ function NotifToast({ notif, onClose, onView }) {
 // Single notification row
 // ─────────────────────────────────────────────────────────────
 function NotifRow({ notif, onMarkRead, onNavigate, isNew }) {
+  const ageSec = (Date.now() - new Date(notif.created_at).getTime()) / 1000;
+
+  // Tick every 5s if <2min old, every 30s if <1hr, else every minute
+  const interval = ageSec < 120 ? 5_000 : ageSec < 3600 ? 30_000 : 60_000;
+  useTick(interval);
+
   const unread = !notif.is_read;
+
 
   return (
     <div
@@ -157,7 +175,7 @@ function NotifRow({ notif, onMarkRead, onNavigate, isNew }) {
         style={{ background: unread ? CRIMSON + "18" : "hsl(var(--muted))" }}
         aria-hidden="true"
       >
-        {sportEmoji(notif.metadata)}
+        <SportIcon metadata={notif.metadata} />
       </div>
 
       {/* Content */}
@@ -171,7 +189,7 @@ function NotifRow({ notif, onMarkRead, onNavigate, isNew }) {
         <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground leading-relaxed">
           {notif.message}
         </p>
-        <p className="mt-1 text-[10px] font-medium text-muted-foreground/60">
+        <p className="mt-1 text-[10px] font-medium text-muted-foreground/80">
           {timeAgo(notif.created_at)}
         </p>
       </div>
@@ -332,9 +350,9 @@ export default function NotificationBell() {
   }, [navigate, markOne]);
 
   // ── Dismiss a toast ──────────────────────────────────────────
-const dismissToast = useCallback((id) => {
-  setToasts((prev) => prev.filter((t) => t._toastId !== id));
-}, []);
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t._toastId !== id));
+  }, []);
 
   // ── Real-time: notification:new ──────────────────────────────
   const handleNotifNew = useCallback((notif) => {
