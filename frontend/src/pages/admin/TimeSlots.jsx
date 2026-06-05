@@ -155,8 +155,7 @@ function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
 
   const bookedCls =
     "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/50 opacity-60";
-  const pendingCls =clear
-  
+  const pendingCls =
     "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/50 opacity-60";
   const activeCls =
     "border-destructive/30 bg-destructive/[0.06] text-destructive hover:bg-destructive/12 disabled:opacity-50";
