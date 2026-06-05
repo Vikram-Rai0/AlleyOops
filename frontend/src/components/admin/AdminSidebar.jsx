@@ -126,7 +126,7 @@ function SidebarContent({ onClose }) {
                     "min-h-[44px] md:min-h-0",
                     isActive
                       ? "bg-[#C8341A] text-white shadow-lg shadow-[#C8341A]/20"
-                      : "text-gray-400 hover:bg-white/6 hover:text-white",
+                      : "text-gray-300 hover:bg-white/6 hover:text-white",
                   ].join(" ")
                 }
               >
