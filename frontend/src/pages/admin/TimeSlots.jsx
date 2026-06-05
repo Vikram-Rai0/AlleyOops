@@ -104,22 +104,12 @@ const blockTooltip = (blockStatus) => {
 // ── Visual tokens ─────────────────────────────────────────────
 const STATUS_STYLES = {
   booked: {
-    timeColor: "#606876",
-    separColor: "#C8341A",
-    clockColor: "#606876",
     rowBg: "transparent",
     rowBgHover: "hsl(var(--muted) / 0.3)",
-    cardBg: "#C8341A",
-    cardBorder: "#C8341A",
   },
   pending: {
-    timeColor: "#606876",
-    separColor: "#606876",
-    clockColor: "#606876",
     rowBg: "transparent",
     rowBgHover: "hsl(var(--muted) / 0.3)",
-    cardBg: "#FFFCF5",
-    cardBorder: "#FDE68A",
   },
 };
 
@@ -332,27 +322,11 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
 // ... rest unchanged
 
 // ── TemplateCard (mobile) ─────────────────────────────────────
-function TemplateCard({
-  t,
-  toggleMut,
-  deleteMut,
-  onDelete,
-  dayTabs,
-  dateStrings,
-}) {
-  const blockStatus = getTemplateBlockStatus(t);
-  const s = STATUS_STYLES[blockStatus] ?? {};
-
+function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings }) {
   return (
-    <div
-      className="space-y-3 rounded-md border p-4 shadow-card transition-colors duration-150"
-      style={{
-        backgroundColor: s.cardBg ?? "hsl(var(--card))",
-        borderColor: s.cardBorder ?? "hsl(var(--border))",
-      }}
-    >
+    <div className="space-y-3 rounded-md border border-border bg-card p-4 shadow-card transition-colors duration-150 hover:bg-muted/30">
       <div className="flex items-center justify-between gap-3">
-        <TimeRangeLabel t={t} blockStatus={blockStatus} />
+        <TimeRangeLabel t={t} />
         <DeleteButton
           template={t}
           deleteMut={deleteMut}
@@ -376,7 +350,6 @@ function TemplateCard({
     </div>
   );
 }
-
 // ── EmptyState ────────────────────────────────────────────────
 function EmptyState({ onAdd }) {
   return (
