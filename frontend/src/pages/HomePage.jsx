@@ -31,8 +31,8 @@ function Hero() {
           SPORTZONE KATHMANDU · EST. 2018
         </span>
         <h1
-          className="mt-4max-w-4xl font-display  scale-y-100 leading-[0.90]  from-neutral-50 tracking-tight font-semibold text-balance animate-fade-in-up "
-          style={{ fontSize: "clamp(3.75rem, 5.5vw, 5.5rem)" }}
+          className="mt-4max-w-4xl font-display  scale-y-100 leading-[0.90]  from-neutral-50 tracking-wide font-semibold text-balance animate-fade-in-up "
+          style={{ fontSize: "clamp(3.7rem, 5vw, 5rem)" }}
         >
           BOOK YOUR COURT
           <br />
