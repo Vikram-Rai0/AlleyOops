@@ -5,8 +5,14 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, addDays } from "date-fns";
 import {
-  Plus, Trash2, ToggleLeft, ToggleRight,
-  Clock, Lock, CalendarDays, ShieldAlert,
+  Plus,
+  Trash2,
+  ToggleLeft,
+  ToggleRight,
+  Clock,
+  Lock,
+  CalendarDays,
+  ShieldAlert,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { slotApi } from "../../api/index";
@@ -46,9 +52,21 @@ function getDateStrings() {
 function getDayTabs() {
   const now = new Date();
   return [
-    { label: "Today", value: format(now, "yyyy-MM-dd"), sub: format(now, "EEE, MMM d") },
-    { label: "Tomorrow", value: format(addDays(now, 1), "yyyy-MM-dd"), sub: format(addDays(now, 1), "EEE, MMM d") },
-    { label: "Day After", value: format(addDays(now, 2), "yyyy-MM-dd"), sub: format(addDays(now, 2), "EEE, MMM d") },
+    {
+      label: "Today",
+      value: format(now, "yyyy-MM-dd"),
+      sub: format(now, "EEE, MMM d"),
+    },
+    {
+      label: "Tomorrow",
+      value: format(addDays(now, 1), "yyyy-MM-dd"),
+      sub: format(addDays(now, 1), "EEE, MMM d"),
+    },
+    {
+      label: "Day After",
+      value: format(addDays(now, 2), "yyyy-MM-dd"),
+      sub: format(addDays(now, 2), "EEE, MMM d"),
+    },
   ];
 }
 
@@ -65,7 +83,11 @@ function fmtTime(t) {
 
 // ── Status helpers ────────────────────────────────────────────
 const getTemplateBlockStatus = (t) => {
-  const statuses = [t.today_status, t.tomorrow_status, t.day_after_status].filter(Boolean);
+  const statuses = [
+    t.today_status,
+    t.tomorrow_status,
+    t.day_after_status,
+  ].filter(Boolean);
   if (statuses.includes("booked")) return "booked";
   if (statuses.includes("pending")) return "pending";
   return null;
@@ -82,32 +104,39 @@ const blockTooltip = (blockStatus) => {
 // ── Visual tokens ─────────────────────────────────────────────
 const STATUS_STYLES = {
   booked: {
-    timeColor: "#C8341A", separColor: "#C8341A", clockColor: "#C8341A",
-    rowBg: "transparent", rowBgHover: "hsl(var(--muted) / 0.3)",
-    cardBg: "#C8341A", cardBorder: "#C8341A",
+    timeColor: "#606876",
+    separColor: "#C8341A",
+    clockColor: "#606876",
+    rowBg: "transparent",
+    rowBgHover: "hsl(var(--muted) / 0.3)",
+    cardBg: "#C8341A",
+    cardBorder: "#C8341A",
   },
   pending: {
-    timeColor: "#B45309", separColor: "#B4530999", clockColor: "#B45309",
-    rowBg: "transparent", rowBgHover: "hsl(var(--muted) / 0.3)",
-    cardBg: "#FFFCF5", cardBorder: "#FDE68A",
+    timeColor: "#606876",
+    separColor: "#606876",
+    clockColor: "#606876",
+    rowBg: "transparent",
+    rowBgHover: "hsl(var(--muted) / 0.3)",
+    cardBg: "#FFFCF5",
+    cardBorder: "#FDE68A",
   },
 };
 
 // ── TimeRangeLabel ────────────────────────────────────────────
-function TimeRangeLabel({ t, blockStatus }) {
-  const s = STATUS_STYLES[blockStatus] ?? {};
+function TimeRangeLabel({ t }) {
   return (
     <span
       className="inline-flex items-center gap-2 font-mono text-[13px] font-semibold tracking-tight"
-      style={{ color: s.timeColor ?? "hsl(var(--foreground))" }}
+      style={{ color: "#606876" }}
     >
       <Clock
         className="h-3.5 w-3.5 flex-shrink-0"
-        style={{ color: s.clockColor ?? "hsl(var(--muted-foreground))" }}
+        style={{ color: "#606876" }}
         aria-hidden="true"
       />
       {fmtTime(t.start_time)}
-      <span className="font-normal" style={{ color: s.separColor ?? "hsl(var(--muted-foreground))" }}>
+      <span className="font-normal" style={{ color: "#606876" }}>
         –
       </span>
       {fmtTime(t.end_time)}
@@ -125,9 +154,10 @@ function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
     : `Delete ${fmtTime(template.start_time)}–${fmtTime(template.end_time)} template`;
 
   const bookedCls =
-    "cursor-not-allowed border-[#C8341A]/30 bg-[#C8341A]/[0.06] text-[#C8341A]/60 opacity-60";
-  const pendingCls =
-    "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/35 opacity-60";
+    "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/50 opacity-60";
+  const pendingCls =clear
+  
+    "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/50 opacity-60";
   const activeCls =
     "border-destructive/30 bg-destructive/[0.06] text-destructive hover:bg-destructive/12 disabled:opacity-50";
 
@@ -177,7 +207,9 @@ function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
 // ── TemplateForm ──────────────────────────────────────────────
 function TemplateForm({ onSave }) {
   const {
-    register, handleSubmit, formState: { errors },
+    register,
+    handleSubmit,
+    formState: { errors },
   } = useForm({
     resolver: zodResolver(templateSchema),
     // <input type="time"> always expects HH:MM (24-hour); display conversion
@@ -186,9 +218,17 @@ function TemplateForm({ onSave }) {
   });
 
   return (
-    <form id="template-form" onSubmit={handleSubmit(onSave)} className="space-y-4">
+    <form
+      id="template-form"
+      onSubmit={handleSubmit(onSave)}
+      className="space-y-4"
+    >
       <div className="grid grid-cols-2 gap-3">
-        <FormGroup label="Start time" required error={errors.start_time?.message}>
+        <FormGroup
+          label="Start time"
+          required
+          error={errors.start_time?.message}
+        >
           <Input {...register("start_time")} type="time" />
         </FormGroup>
         <FormGroup label="End time" required error={errors.end_time?.message}>
@@ -197,10 +237,13 @@ function TemplateForm({ onSave }) {
       </div>
       {/* Show cross-field refine error (keyed to end_time path) */}
       {errors.end_time && (
-        <p className="text-xs text-destructive -mt-1">{errors.end_time.message}</p>
+        <p className="text-xs text-destructive -mt-1">
+          {errors.end_time.message}
+        </p>
       )}
       <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground leading-relaxed">
-        This template repeats every day. Toggle availability per date after creating it.
+        This template repeats every day. Toggle availability per date after
+        creating it.
       </p>
     </form>
   );
@@ -227,7 +270,8 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
 
   const variantKey = isLocked ? "locked" : isAvailable ? "available" : "off";
   const variants = {
-    available: "border-accent/30 bg-accent/[0.07] text-accent hover:bg-accent/10 cursor-pointer",
+    available:
+      "border-accent/30 bg-accent/[0.07] text-accent hover:bg-accent/10 cursor-pointer",
     off: "border-border bg-background text-foreground hover:border-border/60 hover:bg-muted/40 cursor-pointer",
     locked: isBooked
       ? "border-border bg-accent/[0.07] text-[#C8341A] cursor-not-allowed opacity-70"
@@ -236,14 +280,18 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
   const pillVariants = {
     available: "bg-accent/15 text-accent",
     off: "bg-muted text-muted-foreground",
-    locked: isBooked ? "bg-[#C8341A]/10 text-[#C8341A]/70" : "bg-warning/10 text-warning",
+    locked: isBooked
+      ? "bg-[#C8341A]/10 text-[#C8341A]/70"
+      : "bg-warning/10 text-warning",
   };
 
   return (
     <button
       type="button"
       disabled={isLocked || isPending}
-      onClick={() => !isLocked && toggleMut.mutate({ template_id: template.id, date })}
+      onClick={() =>
+        !isLocked && toggleMut.mutate({ template_id: template.id, date })
+      }
       title={isLocked ? `Cannot toggle — slot is ${status}` : `Toggle ${label}`}
       aria-label={`${label}: ${isLocked ? status : isAvailable ? "on" : "off"}`}
       className={[
@@ -264,14 +312,19 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
         ) : isAvailable ? (
           <ToggleRight className="h-4 w-4" aria-hidden="true" />
         ) : (
-          <ToggleLeft className="h-4 w-4 text-muted-foreground/40" aria-hidden="true" />
+          <ToggleLeft
+            className="h-4 w-4 text-muted-foreground/40"
+            aria-hidden="true"
+          />
         )}
       </span>
       <span className="flex flex-col items-start leading-tight">
         <span>{label}</span>
         <span className="text-[10px] font-normal opacity-55">{sub}</span>
       </span>
-      <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide ${pillVariants[variantKey]}`}>
+      <span
+        className={`ml-auto rounded-full px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide ${pillVariants[variantKey]}`}
+      >
         {isLocked ? status : isAvailable ? "on" : "off"}
       </span>
     </button>
@@ -280,7 +333,14 @@ function DayToggle({ template, date, label, sub, toggleMut, dateStrings }) {
 // ... rest unchanged
 
 // ── TemplateCard (mobile) ─────────────────────────────────────
-function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings }) {
+function TemplateCard({
+  t,
+  toggleMut,
+  deleteMut,
+  onDelete,
+  dayTabs,
+  dateStrings,
+}) {
   const blockStatus = getTemplateBlockStatus(t);
   const s = STATUS_STYLES[blockStatus] ?? {};
 
@@ -294,7 +354,12 @@ function TemplateCard({ t, toggleMut, deleteMut, onDelete, dayTabs, dateStrings 
     >
       <div className="flex items-center justify-between gap-3">
         <TimeRangeLabel t={t} blockStatus={blockStatus} />
-        <DeleteButton template={t} deleteMut={deleteMut} onDelete={onDelete} compact />
+        <DeleteButton
+          template={t}
+          deleteMut={deleteMut}
+          onDelete={onDelete}
+          compact
+        />
       </div>
       <div className="space-y-2">
         {dayTabs.map(({ label, value, sub }) => (
@@ -321,9 +386,12 @@ function EmptyState({ onAdd }) {
         <Clock className="h-7 w-7 text-primary" aria-hidden="true" />
       </div>
       <div className="space-y-1.5 max-w-xs">
-        <p className="text-sm font-semibold text-foreground">No slot templates yet</p>
+        <p className="text-sm font-semibold text-foreground">
+          No slot templates yet
+        </p>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Templates define when slots are available. Create one and toggle availability per day.
+          Templates define when slots are available. Create one and toggle
+          availability per day.
         </p>
       </div>
       <button onClick={onAdd} className="btn-primary text-sm px-4 py-2">
@@ -345,22 +413,35 @@ function InfoBanner() {
   );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2
+    <div
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2
                     rounded-lg border border-border bg-muted/40 px-4 py-3
-                    text-xs text-muted-foreground">
+                    text-xs text-muted-foreground"
+    >
       <span className="inline-flex items-center gap-1.5">
-        <CalendarDays className="h-3.5 w-3.5 text-primary flex-shrink-0" aria-hidden="true" />
+        <CalendarDays
+          className="h-3.5 w-3.5 text-primary flex-shrink-0"
+          aria-hidden="true"
+        />
         Slots auto-generate for{" "}
         <strong className="font-semibold text-foreground">today</strong>,{" "}
         <strong className="font-semibold text-foreground">tomorrow</strong>, and{" "}
         <strong className="font-semibold text-foreground">day after</strong>.
       </span>
       <span className="flex items-center gap-4">
-        <span className="inline-flex items-center gap-1.5">{dot("#1D7245")} Available</span>
-        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: "#B45309" }}>
+        <span className="inline-flex items-center gap-1.5">
+          {dot("#1D7245")} Available
+        </span>
+        <span
+          className="inline-flex items-center gap-1.5 font-medium"
+          style={{ color: "#B45309" }}
+        >
           {dot("#F7BA50")} Pending
         </span>
-        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: "#C8341A" }}>
+        <span
+          className="inline-flex items-center gap-1.5 font-medium"
+          style={{ color: "#C8341A" }}
+        >
           {dot("#C8341A")} Booked
         </span>
       </span>
@@ -389,7 +470,8 @@ export default function TimeSlots() {
   const dateStrings = getDateStrings();
   const dayTabs = getDayTabs();
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["admin-templates"] });
+  const invalidate = () =>
+    qc.invalidateQueries({ queryKey: ["admin-templates"] });
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-templates"],
@@ -414,7 +496,10 @@ export default function TimeSlots() {
 
   const deleteMut = useMutation({
     mutationFn: (id) => slotApi.deleteTemplate(id),
-    onSuccess: () => { toast.success("Template deleted."); invalidate(); },
+    onSuccess: () => {
+      toast.success("Template deleted.");
+      invalidate();
+    },
     onError: (e) => toast.error(errMsg(e)),
   });
 
@@ -431,9 +516,11 @@ export default function TimeSlots() {
         const { today, tomorrow } = old.data.data; // date strings from server
 
         const field =
-          vars.date === today ? "today_status" :
-            vars.date === tomorrow ? "tomorrow_status" :
-              "day_after_status";
+          vars.date === today
+            ? "today_status"
+            : vars.date === tomorrow
+              ? "tomorrow_status"
+              : "day_after_status";
 
         return {
           ...old,
@@ -443,7 +530,8 @@ export default function TimeSlots() {
               ...old.data.data,
               templates: old.data.data.templates.map((t) => {
                 if (t.id !== vars.template_id) return t;
-                const next = t[field] === "available" ? "inactive" : "available";
+                const next =
+                  t[field] === "available" ? "inactive" : "available";
                 return { ...t, [field]: next };
               }),
             },
@@ -463,9 +551,11 @@ export default function TimeSlots() {
     onSuccess: (_, vars) => {
       const { today, tomorrow } = getDateStrings();
       const day =
-        vars.date === today ? "today" :
-          vars.date === tomorrow ? "tomorrow" :
-            "day after";
+        vars.date === today
+          ? "today"
+          : vars.date === tomorrow
+            ? "tomorrow"
+            : "day after";
       toast.success(`Slot toggled for ${day}.`);
     },
 
@@ -478,7 +568,10 @@ export default function TimeSlots() {
   // ── Delete handler ────────────────────────────────────────
   const handleDelete = async (t) => {
     const blockStatus = getTemplateBlockStatus(t);
-    if (blockStatus) { toast.error(blockTooltip(blockStatus)); return; }
+    if (blockStatus) {
+      toast.error(blockTooltip(blockStatus));
+      return;
+    }
 
     const ok = await confirm({
       title: "Delete Template",
@@ -497,12 +590,17 @@ export default function TimeSlots() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <span className="label-eyebrow">Schedule</span>
-          <h1 className="mt-1 font-display text-3xl tracking-wide sm:text-4xl">Time Slots</h1>
+          <h1 className="mt-1 font-display text-3xl tracking-wide sm:text-4xl">
+            Time Slots
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Create recurring slot templates and toggle availability per day.
           </p>
         </div>
-        <button onClick={() => setAddOpen(true)} className="btn-primary shrink-0 text-sm">
+        <button
+          onClick={() => setAddOpen(true)}
+          className="btn-primary shrink-0 text-sm"
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>New Template</span>
         </button>
@@ -614,7 +712,8 @@ export default function TimeSlots() {
 
       {!isLoading && templates.length > 0 && (
         <p className="text-center text-xs text-muted-foreground">
-          {templates.length} template{templates.length !== 1 ? "s" : ""} · auto-refreshes every 60 s
+          {templates.length} template{templates.length !== 1 ? "s" : ""} ·
+          auto-refreshes every 60 s
         </p>
       )}
 
