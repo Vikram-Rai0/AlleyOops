@@ -16,12 +16,18 @@ const PUSH_SUPPORTED =
   "PushManager"   in window    &&
   "Notification"  in window;
 
+// Derive initial state synchronously — no effect needed for static checks
+function getInitialState() {
+  if (!PUSH_SUPPORTED) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  return "checking";
+}
+
 export default function PushNotificationToggle() {
-  const [state, setState] = useState("checking");
+  const [state, setState] = useState(getInitialState);
 
   useEffect(() => {
-    if (!PUSH_SUPPORTED) { setState("unsupported"); return; }
-    if (Notification.permission === "denied") { setState("denied"); return; }
+    if (state !== "checking") return;
 
     let cancelled = false;
 
@@ -32,8 +38,8 @@ export default function PushNotificationToggle() {
       })
       .catch(() => { if (!cancelled) setState("unsubscribed"); });
 
-    return () => { cancelled = true; };   // ← cleanup flag prevents state update after unmount
-  }, []);
+    return () => { cancelled = true; };
+  }, [state]);
 
   const handleEnable = useCallback(async () => {
     if (state === "busy") return;
