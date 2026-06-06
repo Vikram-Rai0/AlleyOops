@@ -44,20 +44,18 @@ export default function AdminLayout() {
             </nav>
           </div>
 
-          <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
-
-            <ErrorBoundary
-              fallback={
-                <span className="sr-only" role="status">
-                  Notifications unavailable
-                </span>
-              }
-            >
-              <NotificationBell />
-              <PushNotificationToggle />
-              <NotificationBell />
-            </ErrorBoundary>
-          </div>
+<div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
+  <ErrorBoundary
+    fallback={
+      <span className="sr-only" role="status">
+        Notifications unavailable
+      </span>
+    }
+  >
+    <PushNotificationToggle />
+    <NotificationBell />
+  </ErrorBoundary>
+</div>
         </header>
 
         <main

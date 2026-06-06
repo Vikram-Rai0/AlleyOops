@@ -353,8 +353,8 @@ function Availability() {
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
                 className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${activeDay === d.key
-                    ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
-                    : "border-gray-200 bg-white/60 hover:border-gray-300"
+                  ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
+                  : "border-gray-200 bg-white/60 hover:border-gray-300"
                   }`}
               >
                 <span

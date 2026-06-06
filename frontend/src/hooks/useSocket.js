@@ -6,7 +6,7 @@ import { io } from "socket.io-client";
 const rawUrl = import.meta.env.VITE_API_URL ?? "";
 const SOCKET_URL = rawUrl.startsWith("http")
   ? rawUrl.replace(/\/api\/?$/, "")
-  : "http://localhost:5000";
+  : window.location.origin;  // ← was "http://localhost:5000"
 
 // ── Module-scope socket reference ─────────────────────────────
 // Kept as a module singleton so that a single persistent connection
