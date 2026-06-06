@@ -37,10 +37,26 @@ const getActiveCourt = async () => {
 };
 
 // ── Instance generator ─────────────────────────────────────────
-// Uses INSERT IGNORE — fully idempotent, safe to call concurrently.
-export const ensureInstances = async (dateStr, courtId) => {
-  if (!isValidBookingDate(dateStr)) return;
+// Uses INSERT IGNORE — idempotent. Module-level lock prevents concurrent
+// calls for the same date from racing into a MySQL deadlock.
+const _ensureLocks = new Map(); // "courtId:dateStr" → Promise
 
+export const ensureInstances = (dateStr, courtId) => {
+  if (!isValidBookingDate(dateStr)) return Promise.resolve();
+
+  const key = `${courtId}:${dateStr}`;
+
+  if (_ensureLocks.has(key)) return _ensureLocks.get(key);
+
+  const work = _doEnsureInstances(dateStr, courtId).finally(() => {
+    _ensureLocks.delete(key);
+  });
+
+  _ensureLocks.set(key, work);
+  return work;
+};
+
+async function _doEnsureInstances(dateStr, courtId) {
   const [templates] = await pool.execute(
     `SELECT id, start_time, end_time FROM slot_templates WHERE court_id = ? AND is_active = 1`,
     [courtId],
@@ -48,7 +64,6 @@ export const ensureInstances = async (dateStr, courtId) => {
 
   if (!templates.length) return;
 
-  // Was N round-trips (one INSERT per template) — single batch INSERT is much faster.
   const placeholders = templates.map(() => "(?, ?, ?, ?, ?, 'available')").join(", ");
   const values = templates.flatMap((tpl) => [
     courtId,
@@ -63,7 +78,7 @@ export const ensureInstances = async (dateStr, courtId) => {
      VALUES ${placeholders}`,
     values,
   );
-};
+}
 
 // ── Admin: list templates with 3-day instance status ──────────
 
@@ -73,14 +88,12 @@ export const listTemplates = async () => {
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
-  // Was 3 sequential ensureInstances calls — parallel for the 3 bookable dates.
   await Promise.all([
     ensureInstances(today,    court.id),
     ensureInstances(tomorrow, court.id),
     ensureInstances(dayAfter, court.id),
   ]);
 
-  // Was 6 correlated subqueries per template row — JOINs use idx on (template_id, date).
   const [rows] = await pool.execute(
     `SELECT
        st.id, st.start_time, st.end_time, st.is_active, st.created_at,
@@ -131,11 +144,11 @@ export const createTemplate = async ({ start_time, end_time }) => {
     end_time,
   ]);
 
- await pool.query(
-  `INSERT IGNORE INTO time_slots (court_id, template_id, date, start_time, end_time, status)
-   VALUES ${placeholders}`,
-  values,
-);
+  await pool.query(
+    `INSERT IGNORE INTO time_slots (court_id, template_id, date, start_time, end_time, status)
+     VALUES ${placeholders}`,
+    values,
+  );
 
   return { id: result.insertId, court_id: court.id, start_time, end_time, is_active: 1 };
 };
@@ -202,9 +215,9 @@ export const toggleInstance = async ({ template_id, date }) => {
   await ensureInstances(date, court.id);
 
   const [[slot]] = await pool.execute(
-  `SELECT id, status, start_time, end_time FROM time_slots WHERE template_id = ? AND date = ?`,
-  [template_id, date],
-);
+    `SELECT id, status, start_time, end_time FROM time_slots WHERE template_id = ? AND date = ?`,
+    [template_id, date],
+  );
   if (!slot) throw error("Slot instance not found.", 404);
 
   if (slot.status === "pending" || slot.status === "booked") {
@@ -222,5 +235,5 @@ export const toggleInstance = async ({ template_id, date }) => {
   const next = slot.status === "available" ? "inactive" : "available";
   await pool.execute("UPDATE time_slots SET status = ? WHERE id = ?", [next, slot.id]);
 
-return { id: slot.id, template_id, date, status: next, start_time: slot.start_time, end_time: slot.end_time };
+  return { id: slot.id, template_id, date, status: next, start_time: slot.start_time, end_time: slot.end_time };
 };
