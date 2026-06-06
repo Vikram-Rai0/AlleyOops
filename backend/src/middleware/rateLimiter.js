@@ -19,7 +19,7 @@ export const apiLimiter = rateLimit({
 // Login limiter — 5 attempts per 15 min keyed on IP + username
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   store: makeStore("rl:login:"),
@@ -33,10 +33,10 @@ export const authLimiter = rateLimit({
     }),
 });
 
-// Public booking submissions — 10 per hour per IP
+// Public booking submissions — 5 per hour per IP
 export const bookingLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: 10,
+  max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   store: makeStore("rl:booking:"),
