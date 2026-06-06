@@ -2,11 +2,10 @@
 import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 
-// ── Derive the Socket.IO origin from the API base URL ────────
-const rawUrl = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
-const SOCKET_URL = rawUrl.startsWith("http")
-  ? rawUrl.replace(/\/api\/?$/, "")
-  : window.location.origin;  // ← was "http://localhost:5000"
+// In production: VITE_SOCKET_URL points directly to Railway.
+// WebSockets can't go through Vercel's proxy — API calls use /api instead.
+// In development: falls back to localhost:5000.
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL ?? "http://localhost:5000";
 
 // ── Module-scope socket reference ─────────────────────────────
 // Kept as a module singleton so that a single persistent connection
@@ -57,6 +56,7 @@ export const disconnectSocket = () => {
  *
  * @param {object} opts
  * @param {boolean}   opts.isAuthenticated — connect only when true
+ * @param {boolean=}  opts.publicSlotEvents — connect for public slot updates
  * @param {Function=} opts.onSlotUpdated
  * @param {Function=} opts.onSlotsBatch
  * @param {Function=} opts.onBookingNew
@@ -66,7 +66,7 @@ export const disconnectSocket = () => {
  */
 export const useSocket = ({
   isAuthenticated = false,
-    publicSlotEvents = false, 
+  publicSlotEvents = false,
   onSlotUpdated,
   onSlotsBatch,
   onBookingNew,
@@ -91,22 +91,22 @@ export const useSocket = ({
   useEffect(() => {
     // ── Auth gate ──────────────────────────────────────────────
     // Do not open a socket connection until the session is confirmed.
-if (!isAuthenticated && !publicSlotEvents) return;
+    if (!isAuthenticated && !publicSlotEvents) return;
 
     const socket = connectSocket();
 
-  const handlers = {
-  // Public — available to all connections
-  "slot:updated": (d) => handlersRef.current.onSlotUpdated?.(d),
-  "slots:batch":  (d) => handlersRef.current.onSlotsBatch?.(d),
-};
+    const handlers = {
+      // Public — available to all connections
+      "slot:updated": (d) => handlersRef.current.onSlotUpdated?.(d),
+      "slots:batch":  (d) => handlersRef.current.onSlotsBatch?.(d),
+    };
 
-if (isAuthenticated) {
-  handlers["booking:new"]        = (d) => handlersRef.current.onBookingNew?.(d);
-  handlers["booking:updated"]    = (d) => handlersRef.current.onBookingUpdated?.(d);
-  handlers["dashboard:refresh"]  = (d) => handlersRef.current.onDashboardRefresh?.(d);
-  handlers["notification:new"]   = (d) => handlersRef.current.onNotificationNew?.(d);
-}
+    if (isAuthenticated) {
+      handlers["booking:new"]       = (d) => handlersRef.current.onBookingNew?.(d);
+      handlers["booking:updated"]   = (d) => handlersRef.current.onBookingUpdated?.(d);
+      handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
+      handlers["notification:new"]  = (d) => handlersRef.current.onNotificationNew?.(d);
+    }
 
     Object.entries(handlers).forEach(([event, fn]) => socket.on(event, fn));
 
