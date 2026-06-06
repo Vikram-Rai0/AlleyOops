@@ -1,20 +1,21 @@
 // src/layouts/AdminLayout.jsx
-import { Outlet, useLocation, Link }   from "react-router-dom";
-import { ExternalLink, ChevronRight }  from "lucide-react";
-import AdminSidebar      from "../components/admin/AdminSidebar";
-import NotificationBell  from "../components/admin/NotificationBell";
+import { Outlet, useLocation, Link } from "react-router-dom";
+import { ExternalLink, ChevronRight } from "lucide-react";
+import AdminSidebar from "../components/admin/AdminSidebar";
+import NotificationBell from "../components/admin/NotificationBell";
+import PushNotificationToggle from "../components/admin/PushNotificationToggle";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 
 const CRUMBS = {
   "/admin/dashboard": "Dashboard",
-  "/admin/bookings":  "Bookings",
-  "/admin/courts":    "Courts",
-  "/admin/slots":     "Time Slots",
+  "/admin/bookings": "Bookings",
+  "/admin/courts": "Courts",
+  "/admin/slots": "Time Slots",
 };
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
-  const crumb        = CRUMBS[pathname] ?? "";
+  const crumb = CRUMBS[pathname] ?? "";
 
   return (
     <div className="flex min-h-screen bg-[hsl(var(--charcoal))]">
@@ -44,7 +45,7 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
-          
+
             <ErrorBoundary
               fallback={
                 <span className="sr-only" role="status">
@@ -52,6 +53,8 @@ export default function AdminLayout() {
                 </span>
               }
             >
+              <NotificationBell />
+              <PushNotificationToggle />
               <NotificationBell />
             </ErrorBoundary>
           </div>
