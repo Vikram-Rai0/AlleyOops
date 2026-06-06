@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 
 // ── Derive the Socket.IO origin from the API base URL ────────
-const rawUrl = import.meta.env.VITE_API_URL ?? "";
+const rawUrl = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 const SOCKET_URL = rawUrl.startsWith("http")
   ? rawUrl.replace(/\/api\/?$/, "")
   : window.location.origin;  // ← was "http://localhost:5000"
