@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Theme -->
     <meta name="theme-color" content="#C8341A" />
+
+    <!-- PWA / iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="SportZone" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
 
     <!-- Primary SEO -->
     <title>SportZone – Book a Basketball & Pickleball Court in Kathmandu</title>
@@ -13,48 +22,97 @@
     />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://sportzone.np/" />
-    <meta property="og:title" content="SportZone – Book a Court in Kathmandu" />
-    <meta
-      property="og:description"
-      content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly."
-    />
-    <meta property="og:locale" content="en_NP" />
+    <meta property="og:type"        content="website" />
+    <meta property="og:url"         content="https://sportzone.np/" />
+    <meta property="og:title"       content="SportZone – Book a Court in Kathmandu" />
+    <meta property="og:description" content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly." />
+    <meta property="og:locale"      content="en_NP" />
 
     <!-- Canonical -->
     <link rel="canonical" href="https://sportzone.np/" />
 
-    <!-- DNS prefetch for faster API calls -->
+    <!-- DNS prefetch -->
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
 
-    <!-- Preconnect — must come before the stylesheet request -->
+    <!-- Preconnect -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-    <!--
-      Fonts: only the weights actually used in tailwind.config.js.
-      display=swap already set — text shows in fallback font immediately.
-      Bebas Neue has only one weight so no wght range needed.
-    -->
+    <!-- Fonts (merged into one request) -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&family=Bebas+Neue&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link
-  href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap"
-  rel="stylesheet"
-/>
 
-    <!--
-      Font Awesome removed — was blocking first paint with ~500 KB.
-      Use lucide-react (already in your project) for all icons instead.
-      If you need a specific FA icon, grab just that SVG inline.
-    -->
+    <!-- Instant dark background — eliminates white flash on PWA launch -->
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #111111;
+        height: 100%;
+      }
+      #root {
+        height: 100%;
+      }
+
+      /* App loader — shown before React mounts, replaced on first render */
+      #app-loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #111111;
+        gap: 20px;
+        z-index: 9999;
+      }
+      #app-loader img {
+        width: 72px;
+        height: 72px;
+        border-radius: 18px;
+      }
+      #app-loader-name {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 32px;
+        letter-spacing: 2px;
+        color: #ffffff;
+        margin: 0;
+      }
+      #app-loader-msg {
+        font-family: 'Barlow', sans-serif;
+        font-size: 13px;
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.4);
+        margin: 0;
+        letter-spacing: 0.5px;
+      }
+     #app-loader-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid rgba(255, 255, 255, 0.12);
+  border-top-color: #C8341A;
+  border-radius: 50%;
+  animation: sz-spin 0.75s linear infinite;
+  will-change: transform;  /* ← promotes to GPU layer, avoids paint */
+}
+      @keyframes sz-spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown immediately on PWA launch before React hydrates -->
+      <div id="app-loader" aria-label="Loading SportZone" role="status">
+        <img src="/icons/icon-192.png" alt="SportZone" />
+        <p id="app-loader-name">SportZone</p>
+        <div id="app-loader-spinner"></div>
+        <p id="app-loader-msg">Loading courts&hellip;</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -18,7 +18,13 @@ const queryClient = new QueryClient({
     },
   },
 });
-
+// At the top of src/main.jsx, before ReactDOM.createRoot(...)
+const loader = document.getElementById("app-loader");
+if (loader) {
+  loader.style.transition = "opacity 0.3s ease";
+  loader.style.opacity = "0";
+  setTimeout(() => loader.remove(), 300);
+}
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
