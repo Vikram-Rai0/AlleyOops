@@ -33,7 +33,8 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 }                                                   from "../controllers/notificationController.js";
-
+// ADD to existing controller imports
+import { getVapidKey, subscribePush, unsubscribePush } from "../controllers/pushController.js";
 const router = express.Router();
 
 // ── Auth (public) ─────────────────────────────────────────────
@@ -94,4 +95,8 @@ router.get("/notifications/unread-count",                          getUnreadCoun
 router.patch("/notifications/read-all",                            markAllNotificationsRead);
 router.patch("/notifications/:id/read",  validateIntId,            markNotificationRead);
 
+// ── Push Subscriptions ────────────────────────────────────────
+router.get("/vapid-key",         getVapidKey);
+router.post("/push-subscribe",   subscribePush);
+router.delete("/push-subscribe", unsubscribePush);
 export default router;
