@@ -48,17 +48,17 @@ export const getPublicSlots = async () => {
     ensureInstances(dayAfter, court.id),
   ]);
 
-const [rows] = await pool.execute(
-  `SELECT ts.id, ts.date, ts.start_time, ts.end_time, ts.status,
-          ts.template_id, c.hourly_rate
-   FROM   time_slots ts
-   JOIN   courts c ON ts.court_id = c.id
-   WHERE  ts.court_id = ?
-     AND  ts.date IN (?, ?, ?)
-     AND  ts.status = 'available'
-   ORDER  BY ts.date ASC, ts.start_time ASC`,
-  [court.id, today, tomorrow, dayAfter],
-);
+  const [rows] = await pool.execute(
+    `SELECT ts.id, ts.date, ts.start_time, ts.end_time, ts.status,
+            ts.template_id, c.hourly_rate
+     FROM   time_slots ts
+     JOIN   courts c ON ts.court_id = c.id
+     WHERE  ts.court_id = ?
+       AND  ts.date IN (?, ?, ?)
+       AND  ts.status != 'blocked'
+     ORDER  BY ts.date ASC, ts.start_time ASC`,
+    [court.id, today, tomorrow, dayAfter],
+  );
 
   const norm = (d) =>
     d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10);
