@@ -1,7 +1,8 @@
 // src/services/notificationService.js
 import pool from "../config/database.js";
 import logger from "../utils/logger.js";
-
+// ── ADD this import at the top of the file ────────────────────
+import { sendPushToAllAdmins } from "./pushService.js";
 const toInt = (v, def) => {
   const n = Math.trunc(Number(v));
   return Number.isFinite(n) && n > 0 ? n : def;
@@ -15,7 +16,11 @@ export const createNotification = async ({ type, title, message, metadata }) => 
     [type, title, message, metadata ? JSON.stringify(metadata) : null],
   );
   const id = result.insertId;
-  logger.info({ message: "notification:created", id, type });
+ logger.info({ message: "notification:created", id, type });
+
+  // Fire-and-forget — never awaited, never blocks the booking flow
+  sendPushToAllAdmins({ title, body: message, url: "/admin/bookings", bookingId: metadata?.bookingId ?? null })
+    .catch((err) => logger.error({ message: "push:trigger_failed", error: err.message }));
   return {
     id,
     type,
@@ -25,6 +30,9 @@ export const createNotification = async ({ type, title, message, metadata }) => 
     metadata:   metadata ?? null,
     created_at: new Date().toISOString(),
   };
+  // Fire-and-forget — never awaited, never throws into the booking flow
+sendPushToAllAdmins({ title, body: message, url: '/admin/bookings', bookingId: metadata?.bookingId })
+  .catch(err => logger.error({ message: 'push:send_failed', error: err.message }));
 };
 
 // ── Reads ─────────────────────────────────────────────────────
