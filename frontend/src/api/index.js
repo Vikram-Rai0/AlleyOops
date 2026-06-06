@@ -46,3 +46,10 @@ export const notificationApi = {
   // Mark every unread notification read
   markAllRead: () => api.patch("/admin/notifications/read-all"),
 };
+
+
+export const pushApi = {
+  getVapidKey:  ()         => api.get("/admin/vapid-key"),
+  subscribe:    (sub)      => api.post("/admin/push-subscribe", sub),
+  unsubscribe:  (endpoint) => api.delete("/admin/push-subscribe", { data: { endpoint } }),
+};
