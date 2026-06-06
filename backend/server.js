@@ -75,6 +75,7 @@ app.use(
         frameSrc: ["'none'"],
         objectSrc: ["'none'"],
         formAction: ["'self'"],
+        workerSrc: ["'self'"],
       },
     },
     hsts: isProd
