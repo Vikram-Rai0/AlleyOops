@@ -19,7 +19,7 @@ export const apiLimiter = rateLimit({
 // Login limiter — 5 attempts per 15 min keyed on IP + username
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   store: makeStore("rl:login:"),
