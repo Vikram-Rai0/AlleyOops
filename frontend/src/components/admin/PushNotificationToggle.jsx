@@ -4,7 +4,6 @@ import { Bell, BellOff, BellRing }          from "lucide-react";
 import { pushApi }                           from "../../api/index";
 import toast                                 from "react-hot-toast";
 
-// Converts the VAPID public key (URL-safe base64) to Uint8Array
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64  = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -18,22 +17,26 @@ const PUSH_SUPPORTED =
   "Notification"  in window;
 
 export default function PushNotificationToggle() {
-  // 'checking' | 'unsupported' | 'denied' | 'unsubscribed' | 'subscribed' | 'busy'
   const [state, setState] = useState("checking");
 
-  // ── Check current subscription on mount ───────────────────
   useEffect(() => {
     if (!PUSH_SUPPORTED) { setState("unsupported"); return; }
     if (Notification.permission === "denied") { setState("denied"); return; }
 
+    let cancelled = false;
+
     navigator.serviceWorker.ready
       .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setState(sub ? "subscribed" : "unsubscribed"))
-      .catch(()   => setState("unsubscribed"));
+      .then((sub) => {
+        if (!cancelled) setState(sub ? "subscribed" : "unsubscribed");
+      })
+      .catch(() => { if (!cancelled) setState("unsubscribed"); });
+
+    return () => { cancelled = true; };   // ← cleanup flag prevents state update after unmount
   }, []);
 
-  // ── Enable ────────────────────────────────────────────────
   const handleEnable = useCallback(async () => {
+    if (state === "busy") return;
     setState("busy");
     try {
       const permission = await Notification.requestPermission();
@@ -59,10 +62,10 @@ export default function PushNotificationToggle() {
       setState("unsubscribed");
       toast.error("Failed to enable notifications.");
     }
-  }, []);
+  }, [state]);
 
-  // ── Disable ───────────────────────────────────────────────
   const handleDisable = useCallback(async () => {
+    if (state === "busy") return;
     setState("busy");
     try {
       const reg = await navigator.serviceWorker.ready;
@@ -75,12 +78,11 @@ export default function PushNotificationToggle() {
       toast.success("Push notifications disabled.");
     } catch (err) {
       console.error("Push unsubscribe error:", err);
-      setState("subscribed"); // revert on failure
+      setState("subscribed");
       toast.error("Failed to disable notifications.");
     }
-  }, []);
+  }, [state]);
 
-  // ── Render ────────────────────────────────────────────────
   if (state === "checking" || state === "unsupported") return null;
 
   if (state === "denied") {
