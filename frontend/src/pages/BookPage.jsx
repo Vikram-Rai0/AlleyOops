@@ -70,10 +70,12 @@ const step1Schema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(
-      /^(\+977[-\s]?)?[9][6-9]\d{8}$/,
+    .transform(v => v.replace(/\D/g, ''))
+    .refine(
+      v => /^(977)?[9][6-9]\d{8}$/.test(v),
       "Enter a valid Nepali mobile number (e.g. 98XXXXXXXX)"
-    ),
+    )
+    .transform(v => v.replace(/^977/, '')),
   email: z
     .string()
     .trim()
@@ -84,7 +86,6 @@ const step1Schema = z.object({
     .optional(),
 });
 
-// step2Schema — cap duration at 3, match backend
 const step2Schema = z.object({
   sport_type: z.enum(["basketball", "pickleball"], {
     errorMap: () => ({ message: "Pick a sport to continue" }),
@@ -102,7 +103,6 @@ const step2Schema = z.object({
     .regex(/^[^<>{}]*$/, "Notes contain invalid characters")
     .optional(),
 });
-
 /* ─── StepIndicator ──────────────────────────────────────────── */
 function StepIndicator({ step }) {
   return (
@@ -828,10 +828,7 @@ export default function BookPage() {
     setLoading(true);
     try {
       await ensureCsrfToken().catch(() => { });
-      const payload = {
-        ...formData,
-        phone: formData.phone.replace(/\D/g, ''),
-      };
+      const payload = { ...formData };
       if (!payload.email) delete payload.email;
       const res = await publicApi.createBooking(payload);
       setSuccess({
