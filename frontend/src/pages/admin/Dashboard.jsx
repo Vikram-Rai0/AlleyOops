@@ -236,7 +236,7 @@ useSocket({
             Welcome back, Admin 
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Here's what's happening at SportZone today.
+           Here's what's happening at AlleyOops today.
           </p>
         </div>
 
