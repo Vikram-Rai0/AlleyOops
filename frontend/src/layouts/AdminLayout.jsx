@@ -18,18 +18,21 @@ export default function AdminLayout() {
   const crumb = CRUMBS[pathname] ?? "";
 
   return (
- <div className="flex min-h-screen bg-[hsl(var(--charcoal))]"
-     style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div className="flex min-h-screen bg-[hsl(var(--charcoal))]"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <AdminSidebar />
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col md:ml-60">
-<header
-  className="sticky z-20 flex h-14 items-center justify-between gap-2
+        <header
+          aria-label="Admin top bar"
+          className="sticky top-0 z-20 flex items-center justify-between gap-2
              border-b border-border bg-card/95 backdrop-blur-sm
              px-3 sm:px-5 lg:px-6"
-  style={{ top: 'env(safe-area-inset-top)' }}
-  aria-label="Admin top bar"
->
+          style={{
+            paddingTop: 'env(safe-area-inset-top)',
+            height: 'calc(3.5rem + env(safe-area-inset-top))',
+          }}
+        >
           <div className="flex min-w-0 items-center gap-2">
             <div className="w-9 flex-shrink-0 md:hidden" aria-hidden="true" />
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
@@ -45,18 +48,18 @@ export default function AdminLayout() {
             </nav>
           </div>
 
-<div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
-  <ErrorBoundary
-    fallback={
-      <span className="sr-only" role="status">
-        Notifications unavailable
-      </span>
-    }
-  >
-    <PushNotificationToggle />
-    <NotificationBell />
-  </ErrorBoundary>
-</div>
+          <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
+            <ErrorBoundary
+              fallback={
+                <span className="sr-only" role="status">
+                  Notifications unavailable
+                </span>
+              }
+            >
+              <PushNotificationToggle />
+              <NotificationBell />
+            </ErrorBoundary>
+          </div>
         </header>
 
         <main
