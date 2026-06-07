@@ -2,31 +2,41 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
 
     <!-- Theme -->
     <meta name="theme-color" content="#C8341A" />
 
     <!-- PWA / iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="SportZone" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="AlleyOops" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.json" />
 
     <!-- Primary SEO -->
-    <title>SportZone – Book a Basketball & Pickleball Court in Kathmandu</title>
+    <title>AlleyOops – Book a Basketball & Pickleball Court in Kathmandu</title>
     <meta
       name="description"
-      content="Book professional basketball and pickleball courts at SportZone Kathmandu. Open daily 7AM–10PM. Instant booking, confirmed within 24 hours. No deposit required."
+      content="Book basketball and pickleball courts at AlleyOops Kathmandu. Open daily 7AM–10PM. Instant booking, confirmed within 24 hours."
     />
 
     <!-- Open Graph -->
-    <meta property="og:type"        content="website" />
-    <meta property="og:url"         content="https://sportzone.np/" />
-    <meta property="og:title"       content="SportZone – Book a Court in Kathmandu" />
-    <meta property="og:description" content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly." />
-    <meta property="og:locale"      content="en_NP" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sportzone.np/" />
+    <meta property="og:title" content="AlleyOops – Book a Court in Kathmandu" />
+    <meta
+      property="og:description"
+      content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly."
+    />
+    <meta property="og:locale" content="en_NP" />
 
     <!-- Canonical -->
     <link rel="canonical" href="https://sportzone.np/" />
@@ -47,7 +57,8 @@
 
     <!-- Instant dark background — eliminates white flash on PWA launch -->
     <style>
-      html, body {
+      html,
+      body {
         margin: 0;
         padding: 0;
         background: #111111;
@@ -75,40 +86,42 @@
         border-radius: 18px;
       }
       #app-loader-name {
-        font-family: 'Bebas Neue', sans-serif;
+        font-family: "Bebas Neue", sans-serif;
         font-size: 32px;
         letter-spacing: 2px;
         color: #ffffff;
         margin: 0;
       }
       #app-loader-msg {
-        font-family: 'Barlow', sans-serif;
+        font-family: "Barlow", sans-serif;
         font-size: 13px;
         font-weight: 400;
         color: rgba(255, 255, 255, 0.4);
         margin: 0;
         letter-spacing: 0.5px;
       }
-     #app-loader-spinner {
-  width: 28px;
-  height: 28px;
-  border: 2.5px solid rgba(255, 255, 255, 0.12);
-  border-top-color: #C8341A;
-  border-radius: 50%;
-  animation: sz-spin 0.75s linear infinite;
-  will-change: transform;  /* ← promotes to GPU layer, avoids paint */
-}
+      #app-loader-spinner {
+        width: 28px;
+        height: 28px;
+        border: 2.5px solid rgba(255, 255, 255, 0.12);
+        border-top-color: #c8341a;
+        border-radius: 50%;
+        animation: sz-spin 0.75s linear infinite;
+        will-change: transform; /* ← promotes to GPU layer, avoids paint */
+      }
       @keyframes sz-spin {
-        to { transform: rotate(360deg); }
+        to {
+          transform: rotate(360deg);
+        }
       }
     </style>
   </head>
   <body>
     <div id="root">
       <!-- Shown immediately on PWA launch before React hydrates -->
-      <div id="app-loader" aria-label="Loading SportZone" role="status">
-        <img src="/icons/icon-192.png" alt="SportZone" />
-        <p id="app-loader-name">SportZone</p>
+      <div id="app-loader" aria-label="Loading AlleyOops" role="status">
+        <img src="/icons/icon-192.png" alt="AlleyOops" />
+        <p id="app-loader-name">AlleyOops</p>
         <div id="app-loader-spinner"></div>
         <p id="app-loader-msg">Loading courts&hellip;</p>
       </div>
