@@ -138,11 +138,12 @@ export default function Navbar() {
 
   return (
     <>
-      <nav
-        aria-label="Main navigation"
-        className="fixed inset-x-0 top-0 z-50 transition-all duration-300 border-b border-white/10 bg-[#181825] shadow-elevated backdrop-blur-xl"
-      >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
+  <nav
+  aria-label="Main navigation"
+  className="fixed inset-x-0 top-0 z-50 transition-all duration-300 border-b border-white/10 bg-[#181825] shadow-elevated backdrop-blur-xl"
+  style={{ paddingTop: 'env(safe-area-inset-top)' }}   // ← ADD
+>
+       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
 
           {/* Logo */}
           <Link to="/" aria-label="SportZone home">
@@ -210,22 +211,24 @@ export default function Navbar() {
       />
 
       {/* Mobile drawer — FIX: removed space in `< div`, fixed `aria - modal`, `aria - label` */}
-      <div
-        id="mobile-menu"
-        ref={drawerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mobile navigation"
-        tabIndex={-1}
-        className={[
-          "fixed inset-x-0 top-16 z-50 md:hidden",
-          "border-b border-white/10 bg-[#181825]",
-          "transition-all duration-300 ease-out-expo focus-visible:outline-none",
-          open
-            ? "pointer-events-auto translate-y-0 opacity-100"
-            : "pointer-events-none -translate-y-3 opacity-0",
-        ].join(" ")}
-      >
+      // Mobile drawer — remove top-16 from className, add style
+<div
+  id="mobile-menu"
+  ref={drawerRef}
+  role="dialog"
+  aria-modal="true"
+  aria-label="Mobile navigation"
+  tabIndex={-1}
+  className={[
+    "fixed inset-x-0 z-50 md:hidden",   // ← REMOVE top-16 from here
+    "border-b border-white/10 bg-[#181825]",
+    "transition-all duration-300 ease-out-expo focus-visible:outline-none",
+    open
+      ? "pointer-events-auto translate-y-0 opacity-100"
+      : "pointer-events-none -translate-y-3 opacity-0",
+  ].join(" ")}
+  style={{ top: 'calc(4rem + env(safe-area-inset-top))' }}  // ← ADD
+>
         <div className="mx-auto max-w-7xl space-y-0.5 px-4 py-3 sm:px-6">
 
           {/* ✅ Home */}
