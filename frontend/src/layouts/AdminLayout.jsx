@@ -18,8 +18,12 @@ export default function AdminLayout() {
   const crumb = CRUMBS[pathname] ?? "";
 
   return (
-    <div className="flex min-h-screen bg-[hsl(var(--charcoal))]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+  <div className="flex min-h-screen bg-[hsl(var(--charcoal))]"
+  style={{
+    paddingBottom: 'env(safe-area-inset-bottom)',
+    paddingLeft: 'env(safe-area-inset-left)',    // ← add
+    paddingRight: 'env(safe-area-inset-right)',   // ← add
+  }}>
       <AdminSidebar />
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col md:ml-60">
