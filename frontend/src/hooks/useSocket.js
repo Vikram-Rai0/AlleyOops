@@ -95,18 +95,22 @@ export const useSocket = ({
 
     const socket = connectSocket();
 
-    const handlers = {
-      // Public — available to all connections
-      "slot:updated": (d) => handlersRef.current.onSlotUpdated?.(d),
-      "slots:batch":  (d) => handlersRef.current.onSlotsBatch?.(d),
-    };
+  // ✅ AFTER — only register handlers the caller actually provides
+const handlers = {};
 
-    if (isAuthenticated) {
-      handlers["booking:new"]       = (d) => handlersRef.current.onBookingNew?.(d);
-      handlers["booking:updated"]   = (d) => handlersRef.current.onBookingUpdated?.(d);
-      handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
-      handlers["notification:new"]  = (d) => handlersRef.current.onNotificationNew?.(d);
-    }
+if (publicSlotEvents || onSlotUpdated) {
+  handlers["slot:updated"] = (d) => handlersRef.current.onSlotUpdated?.(d);
+}
+if (publicSlotEvents || onSlotsBatch) {
+  handlers["slots:batch"] = (d) => handlersRef.current.onSlotsBatch?.(d);
+}
+
+if (isAuthenticated) {
+  handlers["booking:new"]       = (d) => handlersRef.current.onBookingNew?.(d);
+  handlers["booking:updated"]   = (d) => handlersRef.current.onBookingUpdated?.(d);
+  handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
+  handlers["notification:new"]  = (d) => handlersRef.current.onNotificationNew?.(d);
+}
 
     Object.entries(handlers).forEach(([event, fn]) => socket.on(event, fn));
 
