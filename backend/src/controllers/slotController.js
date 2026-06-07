@@ -1,4 +1,3 @@
-// src/controllers/slotController.js  (FULL REPLACEMENT)
 import * as slotService from "../services/slotService.js";
 import * as R from "../utils/response.js";
 import {
@@ -8,19 +7,24 @@ import {
   toggleInstance,
 } from "../services/slotTemplateService.js";
 import { emitSlotUpdated } from "../utils/socketEmitter.js";
-import { cacheKey, getCache, setCache, invalidateBookingCaches } from "../utils/cache.js";
-
-const SLOTS_TTL_SEC = Number(process.env.CACHE_SLOTS_TTL_SEC) || 15;
+import {
+  cacheKey,
+  getOrSetCache,          // ← replaces manual get/set
+  invalidateBookingCaches,
+  SLOTS_TTL_SEC,
+} from "../utils/cache.js";
+import { withDeadlockRetry } from "../utils/withDeadlockRetry.js";
 
 // ── Public ─────────────────────────────────────────────────────
 export const getPublicSlots = async (req, res, next) => {
   try {
-    const key    = cacheKey.publicSlots();
-    const cached = await getCache(key);
-    if (cached) return R.ok(res, cached, "Slots fetched.");
-
-    const data = await slotService.getPublicSlots();
-    await setCache(key, data, SLOTS_TTL_SEC);
+    // getOrSetCache: coalesces concurrent misses (fixes double-reload)
+    // withDeadlockRetry: retries on ER_LOCK_DEADLOCK (fixes 500s)
+    const data = await getOrSetCache(
+      cacheKey.publicSlots(),
+      () => withDeadlockRetry(() => slotService.getPublicSlots()),
+      SLOTS_TTL_SEC,
+    );
     return R.ok(res, data, "Slots fetched.");
   } catch (err) { next(err); }
 };
@@ -29,7 +33,9 @@ export const getPublicSlots = async (req, res, next) => {
 export const getAllSlots = async (req, res, next) => {
   try {
     const { page, limit, date, status, court_id } = req.query;
-    const { slots, pagination } = await slotService.listAllSlots({ page, limit, date, status, court_id });
+    const { slots, pagination } = await slotService.listAllSlots({
+      page, limit, date, status, court_id,
+    });
     return R.paginated(res, slots, pagination, "Slots fetched.");
   } catch (err) { next(err); }
 };
@@ -68,8 +74,6 @@ export const deleteTemplate = async (req, res, next) => {
 export const toggleSlotInstance = async (req, res, next) => {
   try {
     const result = await toggleInstance(req.body);
-
-    // Broadcast the new status to all connected visitors
     emitSlotUpdated({
       id:         result.id,
       date:       result.date,
@@ -77,7 +81,6 @@ export const toggleSlotInstance = async (req, res, next) => {
       end_time:   result.end_time   ?? result.endTime,
       status:     result.status,
     });
-
     await invalidateBookingCaches();
     return R.ok(res, result, "Slot instance toggled.");
   } catch (err) { next(err); }
