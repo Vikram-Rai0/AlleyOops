@@ -8,29 +8,16 @@ export default defineConfig({
     react({ fastRefresh: true }),
 
     VitePWA({
-      registerType: "autoUpdate",   // SW registers and updates automatically
-      strategies:   "injectManifest",
-      srcDir:       "src",
-      filename:     "sw.js",
-      manifest: {
-        name:             "AlleyOops",
-        short_name:       "AlleyOops",
-        description:      "Basketball & Pickleball Court Booking – Kathmandu",
-        theme_color:      "#C8341A",
-        background_color: "#111111",
-        display:          "standalone",
-        start_url:        "/",
-        scope:            "/",
-        icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-        ],
-      },
-      devOptions: {
-        enabled: false, // Never run SW in dev — it breaks HMR
-      },
-    }),
+  registerType: "autoUpdate",
+  strategies:   "injectManifest",
+  srcDir:       "src",
+  filename:     "sw.js",
+  manifest:     false,        // ← use public/manifest.json instead
+  injectRegister: null,       // ← we register SW manually in main.jsx
+  devOptions: {
+    enabled: false,
+  },
+}),
   ],
 
   build: {
