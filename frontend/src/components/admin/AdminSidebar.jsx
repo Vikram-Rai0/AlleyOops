@@ -76,8 +76,11 @@ function SidebarContent({ onClose }) {
     <div className="flex h-full flex-col">
 
       {/* Logo row */}
-      <div className="flex flex-shrink-0 items-center justify-between
-                      border-b border-white/6 px-5 py-4">
+      <div
+        className="flex flex-shrink-0 items-center justify-between
+             border-b border-white/6 px-5 pb-4"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1rem)' }}
+      >
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center
                           rounded-md bg-[#C8341A] text-xs font-black
@@ -212,19 +215,20 @@ export default function AdminSidebar() {
         The topbar in AdminLayout reserves a 44 px slot on the left so
         this button doesn't overlap the breadcrumb text.
       */}
+
       <button
         onClick={open}
         aria-label="Open navigation"
         aria-expanded={mobileOpen}
         aria-controls="admin-mobile-sidebar"
+        style={{ top: 'calc(env(safe-area-inset-top) + 11px)' }}
         className={[
           "md:hidden",
-          "fixed top-[11px] left-3 z-30",
+          "fixed left-3 z-30",
           "flex h-9 w-9 items-center justify-center",
           "rounded-md border border-white/8 bg-[#1A1D23]",
           "text-gray-400 transition-colors hover:text-white",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
-          /* Hide when sidebar is open — X button inside drawer takes over */
           mobileOpen && "opacity-0 pointer-events-none",
         ].join(" ")}
       >
