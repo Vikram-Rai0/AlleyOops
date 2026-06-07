@@ -2,18 +2,18 @@ import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
 const LINKS = [
-  { to: "/",          label: "Home",    end: true },
-  { to: "/about",     label: "About",   end: true },
-  { to: "/sports",    label: "Sports",  end: false },
-  { to: "/book-court",label: "Book",    end: true },
-  { to: "/contact",   label: "Contact", end: true },
+  { to: "/", label: "Home", end: true },
+  { to: "/about", label: "About", end: true },
+  { to: "/sports", label: "Sports", end: false },
+  { to: "/book-court", label: "Book", end: true },
+  { to: "/contact", label: "Contact", end: true },
 ];
 
 /* =========================================================
    NAVBAR
 ========================================================= */
 function Navbar() {
-  const [open,     setOpen]     = useState(false);
+  const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
   const panelRef = useRef(null);
@@ -32,12 +32,16 @@ function Navbar() {
   /* Lock body scroll when mobile panel open */
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [open]);
 
   /* Close panel on Escape */
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -54,9 +58,15 @@ function Navbar() {
             ? "glass border-b border-border/60 shadow-xs"
             : "bg-transparent",
         ].join(" ")}
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <div className="container-page h-[68px] sm:h-[72px] flex items-center justify-between gap-4">
-
+        <div
+          className="container-page flex items-center justify-between gap-4"
+          style={{
+            height: 'calc(68px + env(safe-area-inset-top))',
+            paddingTop: 'env(safe-area-inset-top)',
+          }}
+        >
           {/* ── Logo ── */}
           <Link
             to="/"
@@ -135,7 +145,9 @@ function Navbar() {
               "rounded-xl transition-colors duration-150",
               open
                 ? "bg-white/15"
-                : scrolled ? "hover:bg-muted" : "hover:bg-white/10",
+                : scrolled
+                  ? "hover:bg-muted"
+                  : "hover:bg-white/10",
             ].join(" ")}
           >
             <span
@@ -168,7 +180,9 @@ function Navbar() {
         className={[
           "fixed inset-0 z-40 bg-black/50 backdrop-blur-sm",
           "transition-all duration-300 md:hidden",
-          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
+          open
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none",
         ].join(" ")}
         onClick={() => setOpen(false)}
         aria-hidden="true"
@@ -182,13 +196,14 @@ function Navbar() {
         aria-modal="true"
         aria-label="Mobile navigation"
         className={[
-          "fixed inset-x-3 top-[76px] z-50 md:hidden",
+          "fixed inset-x-3 z-50 md:hidden", // remove top-[76px]
           "rounded-2xl surface-elevated overflow-hidden",
           "transition-all duration-300 ease-out-expo",
           open
             ? "opacity-100 translate-y-0 pointer-events-auto"
             : "opacity-0 -translate-y-3 pointer-events-none",
         ].join(" ")}
+        style={{ top: "calc(76px + env(safe-area-inset-top))" }}
       >
         <div className="p-2">
           {LINKS.map(({ to, label, end }, i) => (
@@ -231,8 +246,12 @@ function Navbar() {
         </div>
 
         <div className="px-5 py-3 border-t border-border/60 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">7AM – 10PM daily</span>
-          <span className="text-xs text-muted-foreground">Kathmandu, Nepal</span>
+          <span className="text-xs text-muted-foreground">
+            7AM – 10PM daily
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Kathmandu, Nepal
+          </span>
         </div>
       </div>
     </>
@@ -281,10 +300,12 @@ function Footer() {
       <div className="relative container-page">
         {/* ── Main footer grid ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 py-14 lg:py-16">
-
           {/* Brand column */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link to="/" className="inline-flex items-center gap-2.5 mb-4 group">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2.5 mb-4 group"
+            >
               <div className="w-9 h-9 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-bold text-sm shadow-cta transition-transform group-hover:scale-105">
                 SZ
               </div>
@@ -293,7 +314,8 @@ function Footer() {
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-sidebar-foreground/70 max-w-[22ch]">
-              Nepal's modern sports facility — basketball, pickleball & taekwondo.
+              Nepal's modern sports facility — basketball, pickleball &
+              taekwondo.
             </p>
             <div className="mt-5 flex gap-2.5">
               {[
@@ -346,7 +368,7 @@ function Footer() {
                   <p key={label} className="text-sm text-sidebar-foreground/70">
                     {label}
                   </p>
-                )
+                ),
               )}
             </address>
           </div>
@@ -379,8 +401,12 @@ function Footer() {
         <div className="border-t border-white/8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sidebar-foreground/40">
           <span>© {currentYear} SportZone Nepal. All rights reserved.</span>
           <div className="flex gap-5">
-            <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
-            <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
+            <Link to="/privacy" className="hover:text-white transition-colors">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-white transition-colors">
+              Terms
+            </Link>
           </div>
         </div>
       </div>
@@ -395,10 +421,11 @@ export default function PublicLayout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
-      <main className="flex-1 pt-[68px] sm:pt-[72px]">
-        <div className="animate-fade-in">
-          {children}
-        </div>
+      <main
+        className="flex-1"
+        style={{ paddingTop: "calc(68px + env(safe-area-inset-top))" }}
+      >
+        <div className="animate-fade-in">{children}</div>
       </main>
       <Footer />
     </div>
