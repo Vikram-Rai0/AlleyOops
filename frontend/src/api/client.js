@@ -84,10 +84,29 @@ api.interceptors.response.use(
  * Fetch a CSRF token for the current session (creates session if needed).
  * Safe to call before the first mutating request in production.
  */
+// ✅ AFTER — coalesce concurrent calls into one request
+let _csrfInitInFlight = null;
+
 export const ensureCsrfToken = async () => {
-  if (getCsrfToken()) return getCsrfToken();
-  const res = await api.get("/csrf-init");
-  return getCsrfToken() ?? res.data?.data?.csrfToken ?? null;
+  // Atomic: read once, return immediately if already have token
+  const existing = getCsrfToken();
+  if (existing) return existing;
+
+  // Second caller joins the first caller's in-flight request
+  if (_csrfInitInFlight) return _csrfInitInFlight;
+
+  _csrfInitInFlight = api
+    .get("/csrf-init")
+    .then(() => {
+      _csrfInitInFlight = null;
+      return getCsrfToken();
+    })
+    .catch((err) => {
+      _csrfInitInFlight = null;
+      throw err;
+    });
+
+  return _csrfInitInFlight;
 };
 
 // CSRF bootstrap runs from AuthProvider / BookPage — avoids duplicate /csrf-init on every import.
