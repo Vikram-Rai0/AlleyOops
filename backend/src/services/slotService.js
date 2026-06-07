@@ -5,7 +5,7 @@ import { ensureInstances, todayStr, tomorrowStr, dayAfterStr } from "./slotTempl
 
 const error = (msg, code = 400) => {
   const e = new Error(msg);
-  e.statusCode    = code;
+  e.statusCode = code;
   e.isOperational = true;
   return e;
 };
@@ -33,7 +33,7 @@ const currentTimeStr = () => {
 // ── Public: today + tomorrow + day-after slots ─────────────────
 
 export const getPublicSlots = async () => {
-  const today    = todayStr();
+  const today = todayStr();
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
@@ -42,11 +42,9 @@ export const getPublicSlots = async () => {
   );
   if (!court) return { today: [], tomorrow: [], day_after: [] };
 
-  await Promise.all([
-    ensureInstances(today,    court.id),
-    ensureInstances(tomorrow, court.id),
-    ensureInstances(dayAfter, court.id),
-  ]);
+await ensureInstances(today, court.id);
+await ensureInstances(tomorrow, court.id);
+await ensureInstances(dayAfter, court.id);
 
   const [rows] = await pool.execute(
     `SELECT ts.id, ts.date, ts.start_time, ts.end_time, ts.status,
@@ -74,8 +72,8 @@ export const getPublicSlots = async () => {
     });
 
   return {
-    today:     todaySlots,
-    tomorrow:  rows.filter((r) => norm(r.date) === tomorrow),
+    today: todaySlots,
+    tomorrow: rows.filter((r) => norm(r.date) === tomorrow),
     day_after: rows.filter((r) => norm(r.date) === dayAfter),
   };
 };
@@ -85,9 +83,9 @@ export const getPublicSlots = async () => {
 export const listAllSlots = async ({ page, limit, date, status, court_id }) => {
   const conditions = [], params = [];
 
-  if (date)     { conditions.push("ts.date = ?");      params.push(date); }
-  if (status)   { conditions.push("ts.status = ?");    params.push(status); }
-  if (court_id) { conditions.push("ts.court_id = ?");  params.push(safeId(court_id)); }
+  if (date) { conditions.push("ts.date = ?"); params.push(date); }
+  if (status) { conditions.push("ts.status = ?"); params.push(status); }
+  if (court_id) { conditions.push("ts.court_id = ?"); params.push(safeId(court_id)); }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
