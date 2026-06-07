@@ -137,17 +137,17 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  body {
-    @apply bg-background text-foreground;
-    font-family: "Barlow", system-ui, sans-serif;
-    /* Smooth momentum scrolling on iOS */
-    -webkit-overflow-scrolling: touch;
-    /* Kill rubber-band / overscroll bounce jank */
-    overscroll-behavior-y: none;
-    /* Remove 300ms tap delay on all touch devices */
-    touch-action: manipulation;
-  }
-
+body {
+  @apply bg-background text-foreground;
+  font-family: "Barlow", system-ui, sans-serif;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+  /* Safe area insets — Dynamic Island / notch / home indicator */
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
   h1,
   h2,
   h3,
