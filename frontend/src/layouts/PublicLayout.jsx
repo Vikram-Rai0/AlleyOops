@@ -60,13 +60,10 @@ function Navbar() {
         ].join(" ")}
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <div
-          className="container-page flex items-center justify-between gap-4"
-          style={{
-            height: 'calc(68px + env(safe-area-inset-top))',
-            paddingTop: 'env(safe-area-inset-top)',
-          }}
-        >
+    <div
+  className="container-page flex items-center justify-between gap-4"
+  style={{ height: '68px' }}    // nav handles its own safe-area padding
+>
           {/* ── Logo ── */}
           <Link
             to="/"
