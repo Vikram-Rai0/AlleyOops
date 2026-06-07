@@ -23,21 +23,19 @@ export const courtApi = {
 export const slotApi = {
   getAll: (params) => api.get("/admin/slots", { params }),
   remove: (id) => api.delete(`/admin/slots/${id}`),
-  listTemplates: () => api.get("/admin/slots/templates"),
-  createTemplate: (data) => api.post("/admin/slots/template", data),
-  deleteTemplate: (id) => api.delete(`/admin/slots/template/${id}`),
+  listTemplates: () => api.get("/admin/slots/templates"),   // plural
+  createTemplate: (d) => api.post("/admin/slots/template", d), // singular
+  deleteTemplate: (id) => api.delete(`/admin/slots/template/${id}`), // singular
   toggleInstance: (data) => api.patch("/admin/slots/toggle", data),
 };
 
 export const publicApi = {
-  getCsrf: () => api.get("/csrf-init"),   
   getCourts: (params) => api.get("/courts", { params }),
   getSlots: () => api.get("/slots"),
   createBooking: (data) => api.post("/bookings", data),
 };
 
 export const notificationApi = {
-  getUnreadCount: () => api.get("/admin/notifications/unread-count"),
   getAll: (params) => api.get("/admin/notifications", { params }),
 
   // Mark a single notification read
@@ -49,7 +47,7 @@ export const notificationApi = {
 
 
 export const pushApi = {
-  getVapidKey:  ()         => api.get("/admin/vapid-key"),
-  subscribe:    (sub)      => api.post("/admin/push-subscribe", sub),
-  unsubscribe:  (endpoint) => api.delete("/admin/push-subscribe", { data: { endpoint } }),
+  getVapidKey: () => api.get("/admin/vapid-key"),
+  subscribe: (sub) => api.post("/admin/push-subscribe", sub),
+  unsubscribe: (endpoint) => api.delete("/admin/push-subscribe", { data: { endpoint } }),
 };
