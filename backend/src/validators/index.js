@@ -1,7 +1,7 @@
 import Joi from "joi";
 
-const id     = Joi.number().integer().positive();
-const sport  = Joi.string().valid("basketball", "pickleball");
+const id = Joi.number().integer().positive();
+const sport = Joi.string().valid("basketball", "pickleball");
 const status = (values) => Joi.string().valid(...values);
 
 const calendarDate = Joi.string()
@@ -25,9 +25,9 @@ const calendarDate = Joi.string()
   })
   .messages({
     "string.pattern.base": "Date must be YYYY-MM-DD.",
-    "any.invalid":         "Date must be a valid calendar date.",
-    "date.past":           "Booking date cannot be in the past.",
-    "date.tooFar":         "Bookings can only be made up to 30 days in advance.",
+    "any.invalid": "Date must be a valid calendar date.",
+    "date.past": "Booking date cannot be in the past.",
+    "date.tooFar": "Bookings can only be made up to 30 days in advance.",
   });
 
 // ── Auth ──────────────────────────────────────────────────────
@@ -43,7 +43,7 @@ export const registerSchema = Joi.object({
     .pattern(/[^A-Za-z0-9]/, "special character")
     .required()
     .messages({
-      "string.min":          "Password must be at least 12 characters.",
+      "string.min": "Password must be at least 12 characters.",
       "string.pattern.name": "Password must include at least one {#name}.",
     }),
 });
@@ -77,7 +77,7 @@ export const createBookingSchema = Joi.object({
     .allow("", null)
     .optional(),
 
-  sport_type:     sport.required(),
+  sport_type: sport.required(),
   requested_date: calendarDate.required(),
 
   requested_time: Joi.string()
@@ -92,18 +92,18 @@ export const createBookingSchema = Joi.object({
     .required()
     .messages({
       "string.pattern.base": "Time must be HH:MM or HH:MM:SS.",
-      "any.invalid":         "Invalid time value.",
-      "time.outOfHours":     "Bookings are only available between 7:00 AM and 10:00 PM.",
+      "any.invalid": "Invalid time value.",
+      "time.outOfHours": "Bookings are only available between 7:00 AM and 10:00 PM.",
     }),
 
   duration: Joi.number()
     .integer()
     .min(1)
-    .max(3)  // max 3 hours — prevents someone blocking a court all day
+    .max(5)  // max 5 hours — prevents someone blocking a court all day
     .required()
     .messages({
       "number.min": "Minimum booking duration is 1 hour.",
-      "number.max": "Maximum booking duration is 3 hours.",
+      "number.max": "Maximum booking duration is 5 hours.",
     }),
 
   notes: Joi.string()
@@ -119,9 +119,9 @@ export const createBookingSchema = Joi.object({
 
 // ── Court ─────────────────────────────────────────────────────
 export const updateCourtSchema = Joi.object({
-  court_name:  Joi.string().trim().min(2).max(100),
+  court_name: Joi.string().trim().min(2).max(100),
   hourly_rate: Joi.number().min(0).max(100_000),
-  status:      status(["active", "inactive"]),
+  status: status(["active", "inactive"]),
 }).min(1).messages({ "object.min": "At least one field must be provided." });
 
 // ── Slot template ─────────────────────────────────────────────
@@ -138,7 +138,7 @@ export const slotTemplateSchema = Joi.object({
 // ── Slot instance toggle ──────────────────────────────────────
 export const toggleInstanceSchema = Joi.object({
   template_id: id.required(),
-  date:        calendarDate.required(),
+  date: calendarDate.required(),
 });
 
 // ── Booking actions ───────────────────────────────────────────
@@ -149,17 +149,17 @@ export const approveBookingSchema = Joi.object({
 // ── Generic validator middleware ──────────────────────────────
 export const validate = (schema) => (req, res, next) => {
   const { error, value } = schema.validate(req.body, {
-    abortEarly:   false,
+    abortEarly: false,
     stripUnknown: true,
-    convert:      true,  // coerce "1" → 1 for numeric fields
+    convert: true,  // coerce "1" → 1 for numeric fields
   });
   if (error) {
     const messages = error.details.map((d) => d.message).join("; ");
     return res.status(400).json({
       success: false,
       message: messages,
-      data:    null,
-      error:   "VALIDATION_ERROR",
+      data: null,
+      error: "VALIDATION_ERROR",
     });
   }
   req.body = value;
@@ -173,8 +173,8 @@ export const validateIntId = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: "Invalid ID.",
-      data:    null,
-      error:   "INVALID_PARAM",
+      data: null,
+      error: "INVALID_PARAM",
     });
   }
   req.params.id = id;
