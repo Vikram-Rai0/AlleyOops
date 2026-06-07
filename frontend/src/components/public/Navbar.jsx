@@ -211,7 +211,6 @@ export default function Navbar() {
       />
 
       {/* Mobile drawer — FIX: removed space in `< div`, fixed `aria - modal`, `aria - label` */}
-      // Mobile drawer — remove top-16 from className, add style
 <div
   id="mobile-menu"
   ref={drawerRef}
