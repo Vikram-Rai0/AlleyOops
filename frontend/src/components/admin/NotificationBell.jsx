@@ -257,7 +257,7 @@ export default function NotificationBell() {
   // ── Count query ──────────────────────────────────────────────
   const { data: countData } = useQuery({
     queryKey: COUNT_KEY,
-    queryFn: () => notificationApi.getAll({ limit: 1, unread: "true" }),
+    queryFn: () => notificationApi.getUnreadCount(),
     select: (r) => r?.data?.data?.unreadCount ?? 0,
     enabled: isAuth,
     staleTime: 30_000,
