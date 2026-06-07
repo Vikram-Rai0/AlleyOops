@@ -226,8 +226,8 @@ export default function AdminSidebar() {
           "md:hidden",
           "fixed left-3 z-30",
           "flex h-9 w-9 items-center justify-center",
-          "rounded-md border border-white/8 bg-[#1A1D23]",
-          "text-gray-400 transition-colors hover:text-white",
+          "rounded-sm border border-black/30",
+          "text-black transition-colors hover:text-white",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
           mobileOpen && "opacity-0 pointer-events-none",
         ].join(" ")}

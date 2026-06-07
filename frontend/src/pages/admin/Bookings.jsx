@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import {
   CheckCircle2, XCircle, Flag, CalendarDays,
   Clock, User, RotateCcw, Undo2, Search, X, MoreHorizontal,
+  ChevronDown,
 } from "lucide-react";
 import { adminApi, courtApi } from "../../api/index";
 import { useAuth } from "../../context/AuthContext";
@@ -30,7 +31,6 @@ const STATUS_CONFIG = {
 const STATUSES = Object.keys(STATUS_CONFIG);
 const LOCKED = new Set(["completed", "auto_completed"]);
 
-// Minimum characters required before firing an API search request
 const MIN_SEARCH_CHARS = 2;
 
 // ── Date / time formatters ─────────────────────────────────────
@@ -40,6 +40,15 @@ function formatDate(dateStr) {
   if (isNaN(d)) return dateStr;
   return d.toLocaleDateString("en-GB", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+}
+
+function formatDateShort(dateStr) {
+  if (!dateStr) return "—";
+  const d = new Date(`${dateStr}T00:00`);
+  if (isNaN(d)) return dateStr;
+  return d.toLocaleDateString("en-GB", {
+    weekday: "short", day: "numeric", month: "short",
   });
 }
 
@@ -65,7 +74,7 @@ function StatusBadge({ status }) {
     return (
       <span
         className="inline-flex items-center gap-1 rounded-full bg-[#b0c006] px-2.5 py-0.5 text-[11px] font-semibold"
-        style={{ background: "#F3F4F6", color: "#92400E", }}
+        style={{ background: "#F3F4F6", color: "#92400E" }}
       >
         Auto-Completed
       </span>
@@ -77,7 +86,7 @@ function StatusBadge({ status }) {
 // ── StatusTabs ────────────────────────────────────────────────
 function StatusTabs({ value, onChange, counts }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1 shadow-card">
+    <div className="flex gap-1 rounded-lg border border-border bg-card p-1 shadow-card">
       {STATUSES.map((s) => {
         const active = value === s;
         const count = counts[s] ?? null;
@@ -90,6 +99,7 @@ function StatusTabs({ value, onChange, counts }) {
             className={[
               "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5",
               "text-[13px] font-medium capitalize transition-[background,color] duration-100",
+              "whitespace-nowrap flex-shrink-0",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
                 ? "text-white shadow-sm"
@@ -118,7 +128,6 @@ function StatusTabs({ value, onChange, counts }) {
 }
 
 // ── SearchBar ─────────────────────────────────────────────────
-// forwardRef so the parent can imperatively focus the input (e.g. from "/" shortcut)
 const SearchBar = forwardRef(function SearchBar(
   { value, onChange, resultCount, isSearching, isTooShort },
   ref,
@@ -128,30 +137,16 @@ const SearchBar = forwardRef(function SearchBar(
   return (
     <div className="relative flex flex-col gap-1">
       <div className="relative flex items-center">
-        {/* Leading icon — spinner while debounce is in flight, magnifier otherwise */}
         <div className="pointer-events-none absolute left-3.5 flex items-center">
           {isSearching ? (
-            <svg
-              className="h-4 w-4 animate-spin text-muted-foreground"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12" cy="12" r="10"
-                stroke="currentColor" strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-              />
+            <svg className="h-4 w-4 animate-spin text-muted-foreground" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
             </svg>
           ) : (
             <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           )}
         </div>
-
         <input
           ref={ref}
           type="search"
@@ -159,50 +154,38 @@ const SearchBar = forwardRef(function SearchBar(
           onChange={(e) => onChange(e.target.value)}
           placeholder='Search name, email, phone, ID… ( / )'
           aria-label="Search bookings"
-          // Announce live result count to screen readers
           aria-describedby={hasQuery ? "search-result-count" : undefined}
           className={[
             "h-9 w-full rounded-lg border bg-card pl-9 text-sm",
-            // extra right padding: count badge + clear button
             hasQuery ? "pr-20" : "pr-3",
             "transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground",
             "focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent",
             hasQuery && !isTooShort ? "border-ring" : "border-input",
           ].join(" ")}
         />
-
-        {/* Result count — only shown once search has fired (not while too-short) */}
         {hasQuery && !isSearching && !isTooShort && (
           <span
             id="search-result-count"
             aria-live="polite"
-            className="pointer-events-none absolute right-8 text-[11px] font-medium
-                       text-muted-foreground tabular-nums"
+            className="pointer-events-none absolute right-8 text-[11px] font-medium text-muted-foreground tabular-nums"
           >
             {resultCount}
           </span>
         )}
-
-        {/* Clear button */}
         {hasQuery && (
           <button
             type="button"
             onClick={() => {
               onChange("");
-              // Return focus to the input after clearing
               if (ref && "current" in ref) ref.current?.focus();
             }}
             aria-label="Clear search"
-            className="absolute right-2.5 rounded p-0.5 text-muted-foreground transition-colors
-                       hover:text-foreground focus-visible:outline-none focus-visible:ring-1
-                       focus-visible:ring-ring"
+            className="absolute right-2.5 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
-
-      {/* "Keep typing" hint — shown only when the query is 1 char (below threshold) */}
       <AnimatePresence>
         {isTooShort && (
           <motion.p
@@ -225,6 +208,7 @@ function isBookingPast(booking) {
   const dt = new Date(`${booking.requested_date}T${booking.requested_time}`);
   return dt < new Date();
 }
+
 // ── RowMenu ───────────────────────────────────────────────────
 function RowMenu({
   booking,
@@ -288,6 +272,7 @@ function RowMenu({
       onClick: () => { setOpen(false); onUnreject(); },
     });
   }
+
   return (
     <div ref={menuRef} className="relative inline-block">
       <button
@@ -297,7 +282,7 @@ function RowMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         className={[
-          "grid h-8 w-8 place-items-center rounded-lg border transition-colors",
+          "grid h-9 w-9 place-items-center rounded-lg border transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           open
             ? "border-border bg-muted text-foreground"
@@ -315,8 +300,7 @@ function RowMenu({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.1 }}
-            className="absolute right-0 z-50 mt-1.5 min-w-[168px] overflow-hidden
-                       rounded-lg border border-border bg-card shadow-elevated"
+            className="absolute right-0 z-50 mt-1.5 min-w-[168px] overflow-hidden rounded-lg border border-border bg-card shadow-elevated"
           >
             {items.map((item) => (
               <button
@@ -347,6 +331,195 @@ function RowMenu({
   );
 }
 
+// ── MobileBookingCard ─────────────────────────────────────────
+// expandedId / onToggle implement single-open accordion externally.
+function MobileBookingCard({
+  b, search,
+  expandedId, onToggle,
+  onApprove, onReject, onUnreject, onUnconfirm, onComplete,
+  rejectPending, unrejectPending, unconfirmPending, completePending,
+}) {
+  const isExpanded = expandedId === b.id;
+  // Only show expand arrow if the booking has email or notes
+  const hasExpandable = !!(b.email || b.notes);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      className="px-4 py-3.5 hover:bg-off-white/60 transition-colors"
+    >
+      {/* ── Row 1: avatar + name + status badge ── */}
+      <div className="flex items-start gap-3">
+        {/* Avatar */}
+        <div
+          className="grid h-10 w-10 flex-none place-items-center rounded-full font-bold text-sm"
+          style={{ background: `${CRIMSON}18`, color: CRIMSON }}
+          aria-hidden="true"
+        >
+          {b.name?.[0]?.toUpperCase()}
+        </div>
+
+        {/* Name + ID */}
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="font-semibold text-sm text-foreground  leading-tight truncate">
+            <Highlight text={b.name} query={search} />
+          </p>
+          {/* Phone */}
+          {b.phone && (
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <span className="sr-only">Phone:</span>
+              <Highlight text={b.phone} query={search} />
+            </p>
+          )}
+          <p className="font-mono text-[11px] text-crimson mt-0.5">
+            <Highlight text={b.display_id} query={search} />
+          </p>
+        </div>
+
+        {/* Status badge + action menu — stacked right */}
+        <div className="flex flex-col items-end gap-0.5  flex-shrink-0">
+          <StatusBadge status={b.status} />
+          <RowMenu
+            booking={b}
+            onApprove={onApprove}
+            onReject={onReject}
+            onUnreject={onUnreject}
+            onUnconfirm={onUnconfirm}
+            onComplete={onComplete}
+            rejectPending={rejectPending}
+            unrejectPending={unrejectPending}
+            unconfirmPending={unconfirmPending}
+            completePending={completePending}
+          />
+
+
+        </div>
+
+      </div>
+      {/* ── Row 2: details grid (indented past avatar) ── */}
+      <div className="mt-2.5 ml-[52px] space-y-1.5">
+
+
+
+        {/* Sport + Date + Time — wrap gracefully */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {/* Sport pill */}
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+            style={
+              b.sport_type === "basketball"
+                ? { background: `${CRIMSON}15`, color: CRIMSON }
+                : { background: `${GREEN}15`, color: GREEN }
+            }
+          >
+            {b.sport_type === "basketball" ? "🏀" : "🏓"}
+            <span className="capitalize">{b.sport_type}</span>
+          </span>
+
+          {/* Date */}
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <CalendarDays className="h-3 w-3 flex-none" aria-hidden="true" />
+            {formatDateShort(b.requested_date)}
+          </span>
+
+          {/* Time */}
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
+            <Clock className="h-3 w-3 flex-none" aria-hidden="true" />
+            {formatTimeRange(b.requested_time, b.duration)}
+          </span>
+        </div>
+      </div>
+
+      {/* ── Expand toggle (only if email or notes exist) ── */}
+      {hasExpandable && (
+        <div className="mt-2.5 ml-[52px]">
+          <button
+            type="button"
+            onClick={() => onToggle(b.id)}
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? "Hide details" : "Show more details"}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+          >
+            <motion.span
+              animate={{ rotate: isExpanded ? 180 : 0 }}
+              transition={{ duration: 0.18 }}
+              className="inline-flex"
+            >
+              <ChevronDown className="h-3.5 w-3.5" />
+            </motion.span>
+            {isExpanded ? "Less" : "More"}
+          </button>
+        </div>
+      )}
+
+      {/* ── Expandable section: email + notes ── */}
+      <AnimatePresence initial={false}>
+        {isExpanded && hasExpandable && (
+          <motion.div
+            key="expanded"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.18, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="ml-[52px] mt-2 space-y-1.5 border-t border-border pt-2.5">
+              {b.email && (
+                <div className="flex items-start gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 w-10 flex-shrink-0 pt-px">
+                    Email
+                  </span>
+                  <p className="text-xs text-muted-foreground break-all">
+                    <Highlight text={b.email} query={search} />
+                  </p>
+                </div>
+              )}
+              {b.notes && (
+                <div className="flex items-start gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 w-10 flex-shrink-0 pt-px">
+                    Notes
+                  </span>
+                  <p className="text-xs text-muted-foreground">
+                    {b.notes}
+                  </p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+// ── Mobile skeleton ───────────────────────────────────────────
+function MobileCardSkeleton({ rows = 5 }) {
+  return (
+    <div className="divide-y divide-border animate-pulse">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="px-4 py-3.5 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-full bg-muted flex-none" />
+            <div className="flex-1 space-y-1.5 min-w-0">
+              <div className="h-3.5 w-2/5 rounded bg-muted" />
+              <div className="h-3 w-1/4 rounded bg-muted" />
+            </div>
+            <div className="h-5 w-16 rounded-full bg-muted flex-none" />
+          </div>
+          <div className="ml-[52px] flex gap-2">
+            <div className="h-5 w-20 rounded-full bg-muted" />
+            <div className="h-5 w-24 rounded bg-muted" />
+            <div className="h-5 w-20 rounded bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── ApproveModal ──────────────────────────────────────────────
 function ApproveModal({ booking, open, onClose, onApprove }) {
   const { data: courts = [], isLoading: courtsLoading } = useQuery({
@@ -367,8 +540,7 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
         <>
           <button
             onClick={onClose}
-            className="rounded-lg border border-border bg-background px-4 py-2
-                       text-sm font-semibold transition hover:bg-muted"
+            className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold transition hover:bg-muted"
           >
             Cancel
           </button>
@@ -378,9 +550,7 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
               onApprove(court.id);
             }}
             disabled={courtsLoading || !court}
-            className="inline-flex items-center gap-2 rounded-lg px-5 py-2
-                       text-sm font-semibold text-white transition hover:opacity-90
-                       disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             style={{ background: GREEN }}
           >
             <CheckCircle2 className="h-4 w-4" />
@@ -434,15 +604,18 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
 
 // ── Main ──────────────────────────────────────────────────────
 export default function Bookings() {
-  // ── URL state — status, page, and raw search query are persisted
-  //    in the URL so filters survive refresh and are shareable/bookmarkable
   const [searchParams, setSearchParams] = useSearchParams();
-
   const [status, setStatus] = useState(() => searchParams.get("status") || "all");
   const [page, setPage] = useState(() => Number(searchParams.get("page")) || 1);
   const [searchRaw, setSearchRaw] = useState(() => searchParams.get("q") || "");
 
-  // Sync state → URL (replace so the back-button isn't polluted)
+  // Accordion state: tracks which card ID is expanded on mobile
+  const [expandedCardId, setExpandedCardId] = useState(null);
+
+  const handleCardToggle = useCallback((id) => {
+    setExpandedCardId((prev) => (prev === id ? null : id));
+  }, []);
+
   useEffect(() => {
     const next = new URLSearchParams();
     if (status !== "all") next.set("status", status);
@@ -451,32 +624,24 @@ export default function Bookings() {
     setSearchParams(next, { replace: true });
   }, [status, page, searchRaw, setSearchParams]);
 
-  // Only fire API search when the trimmed value meets the minimum length.
-  // This prevents noisy single-character requests.
-  const searchEffective = searchRaw.trim().length >= MIN_SEARCH_CHARS
-    ? searchRaw.trim()
-    : "";
-
-  // 400ms debounce on the effective value — avoids a request on every keystroke
+  const searchEffective = searchRaw.trim().length >= MIN_SEARCH_CHARS ? searchRaw.trim() : "";
   const search = useDebounce(searchEffective, 400);
   const isTooShort = searchRaw.trim().length > 0 && searchRaw.trim().length < MIN_SEARCH_CHARS;
-
-  // The search bar input ref — used by the "/" keyboard shortcut below
   const searchInputRef = useRef(null);
 
   const { admin } = useAuth();
   const qc = useQueryClient();
   const { confirm, ConfirmUI } = useConfirm();
 
-  // Reset to page 1 whenever the active filter or debounced search changes
   useEffect(() => { setPage(1); }, [status, search]);
 
-  // Global "/" shortcut — focus the search input from anywhere on the page
+  // Collapse any open card when the list changes (tab/search/page)
+  useEffect(() => { setExpandedCardId(null); }, [status, search, page]);
+
   useEffect(() => {
     const handler = (e) => {
       if (
-        e.key === "/" &&
-        !e.ctrlKey && !e.metaKey && !e.altKey &&
+        e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey &&
         document.activeElement?.tagName !== "INPUT" &&
         document.activeElement?.tagName !== "TEXTAREA" &&
         document.activeElement?.tagName !== "SELECT"
@@ -500,7 +665,6 @@ export default function Bookings() {
       invalidate();
       toast("New booking received!", { icon: "🔔" });
     }, [invalidate]),
-
     onBookingUpdated: useCallback(({ id, status: newStatus }) => {
       qc.setQueriesData({ queryKey: ["adminBookings"] }, (old) => {
         if (!old?.data) return old;
@@ -516,17 +680,12 @@ export default function Bookings() {
       });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     }, [qc]),
-
     onDashboardRefresh: useCallback(() => {
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     }, [qc]),
   });
 
-  const queryOpts = {
-    enabled: !!admin,
-    retry: false,
-    staleTime: 30_000,
-  };
+  const queryOpts = { enabled: !!admin, retry: false, staleTime: 30_000 };
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ["adminBookings", status, page, search],
@@ -545,7 +704,6 @@ export default function Bookings() {
   const bookings = data?.data || [];
   const pagination = data?.pagination || {};
   const sc = data?.statusCounts;
-  // Was a second GET /bookings?limit=1 every 60s — tab counts now ride along the list response (Redis-cached).
   const tabCounts = {
     all: sc?.all ?? null,
     pending: sc?.pending ?? null,
@@ -555,8 +713,6 @@ export default function Bookings() {
     rejected: sc?.rejected ?? null,
   };
 
-  // True while the debounced value hasn't caught up to what the user typed —
-  // this is the correct signal for "a search request is about to fire"
   const isSearching = searchEffective !== search && searchEffective.length > 0;
 
   const [approvingId, setApprovingId] = useState(null);
@@ -564,8 +720,7 @@ export default function Bookings() {
 
   // ── Mutations ─────────────────────────────────────────────
   const approveMut = useMutation({
-    mutationFn: ({ id, court_id }) =>
-      adminApi.approveBooking(id, { court_id: Number(court_id) }),
+    mutationFn: ({ id, court_id }) => adminApi.approveBooking(id, { court_id: Number(court_id) }),
     onSuccess: () => {
       toast.success("Booking confirmed!");
       invalidate();
@@ -637,8 +792,26 @@ export default function Bookings() {
 
   const COLS = ["ID", "Customer", "Phone", "Sport", "Date & Time", "Status", "Actions"];
 
+  // Shared action props for both table RowMenu and mobile cards
+  const rowActionProps = (b) => ({
+    onApprove: () => { setApprovingId(b.id); setApprovingBooking(b); },
+    onReject: () => handleReject(b),
+    onUnreject: () => handleUnreject(b),
+    onUnconfirm: () => handleUnconfirm(b),
+    onComplete: () => handleComplete(b),
+    rejectPending: rejectMut.isPending,
+    unrejectPending: unrejectMut.isPending,
+    unconfirmPending: unconfirmMut.isPending,
+    completePending: completeMut.isPending,
+  });
+
+  // Shared empty state message
+  const emptyMessage = search
+    ? `No bookings matched "${search}". Try a different name, email, or phone number.`
+    : `No${status !== "all" ? ` ${STATUS_CONFIG[status]?.label.toLowerCase()}` : ""} bookings found.`;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {ConfirmUI}
 
       {/* ── Page header ──────────────────────────────────── */}
@@ -646,22 +819,19 @@ export default function Bookings() {
         <span className="label-eyebrow">Operations</span>
         <h1 className="mt-1 font-display text-4xl tracking-wide">Bookings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Approve, reject, and manage reservations. 
+          Approve, reject, and manage reservations.
         </p>
       </div>
-      <div className="mb-1 md:hidden">
+      <div className="md:hidden">
         <span className="label-eyebrow">Operations</span>
         <h1 className="mt-1 font-display text-3xl tracking-wide">Bookings</h1>
       </div>
 
       {/* ── Toolbar ──────────────────────────────────────── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-        <div className="min-w-0 flex-1 overflow-x-auto">
-          <StatusTabs
-            value={status}
-            onChange={(s) => setStatus(s)}
-            counts={tabCounts}
-          />
+        {/* Tabs — overflow-x-auto enables horizontal scroll on mobile */}
+        <div className="min-w-0 flex-1 overflow-x-auto pb-0.5">
+          <StatusTabs value={status} onChange={(s) => setStatus(s)} counts={tabCounts} />
         </div>
         <div className="w-full sm:w-72 lg:w-80 flex-shrink-0">
           <SearchBar
@@ -683,12 +853,11 @@ export default function Bookings() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
-            className="flex items-center justify-between rounded-lg border border-dashed
-                       px-4 py-2.5 text-sm"
+            className="flex items-center justify-between rounded-lg border border-dashed px-4 py-2.5 text-sm"
             style={{ borderColor: `${CRIMSON}40`, background: `${CRIMSON}08`, color: CRIMSON }}
           >
-            <span>
-              Showing results for <strong className="font-semibold">"{search}"</strong>
+            <span className="min-w-0 truncate">
+              Results for <strong className="font-semibold">"{search}"</strong>
               {pagination.total != null && (
                 <span className="ml-1 font-normal text-muted-foreground">
                   — {pagination.total} {pagination.total === 1 ? "match" : "matches"}
@@ -697,8 +866,7 @@ export default function Bookings() {
             </span>
             <button
               onClick={() => setSearchRaw("")}
-              className="ml-3 flex-shrink-0 rounded p-0.5 transition-colors hover:bg-black/5
-                         focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="ml-3 flex-shrink-0 rounded p-0.5 transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="Clear search"
             >
               <X className="h-3.5 w-3.5" />
@@ -707,9 +875,35 @@ export default function Bookings() {
         )}
       </AnimatePresence>
 
-      {/* ── Table ──────────────────────────────────────────── */}
+      {/* ── Table + Cards section ─────────────────────────── */}
       <section className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
-        <div className="overflow-x-auto">
+
+        {/* ════ MOBILE card list (hidden on md+) ════ */}
+        <div className="md:hidden divide-y divide-border">
+          {isLoading ? (
+            <MobileCardSkeleton rows={5} />
+          ) : bookings.length === 0 ? (
+            <p className="px-5 py-16 text-center text-sm text-muted-foreground">
+              {emptyMessage}
+            </p>
+          ) : (
+            <AnimatePresence initial={false}>
+              {bookings.map((b) => (
+                <MobileBookingCard
+                  key={b.id}
+                  b={b}
+                  search={search}
+                  expandedId={expandedCardId}
+                  onToggle={handleCardToggle}
+                  {...rowActionProps(b)}
+                />
+              ))}
+            </AnimatePresence>
+          )}
+        </div>
+
+        {/* ════ DESKTOP table (hidden below md) ════ */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-off-white text-left">
               <tr className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -732,13 +926,8 @@ export default function Bookings() {
                 <TableSkeleton rows={5} cols={COLS.length} />
               ) : bookings.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={COLS.length}
-                    className="px-5 py-16 text-center text-sm text-muted-foreground"
-                  >
-                    {search
-                      ? `No bookings matched "${search}". Try a different name, email, or phone number.`
-                      : `No${status !== "all" ? ` ${STATUS_CONFIG[status]?.label.toLowerCase()}` : ""} bookings found.`}
+                  <td colSpan={COLS.length} className="px-5 py-16 text-center text-sm text-muted-foreground">
+                    {emptyMessage}
                   </td>
                 </tr>
               ) : (
@@ -763,8 +952,7 @@ export default function Bookings() {
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
                             <div
-                              className="grid h-9 w-9 flex-none place-items-center
-                                         rounded-full font-bold text-sm"
+                              className="grid h-9 w-9 flex-none place-items-center rounded-full font-bold text-sm"
                               style={{ background: `${CRIMSON}18`, color: CRIMSON }}
                               aria-hidden="true"
                             >
@@ -787,8 +975,7 @@ export default function Bookings() {
                         </td>
                         <td className="px-5 py-3.5">
                           <span
-                            className="inline-flex items-center gap-1 rounded-full
-                                       px-2.5 py-0.5 text-xs font-semibold"
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
                             style={
                               b.sport_type === "basketball"
                                 ? { background: `${CRIMSON}15`, color: CRIMSON }
@@ -811,18 +998,7 @@ export default function Bookings() {
                           <StatusBadge status={b.status} />
                         </td>
                         <td className="px-3 py-3.5 text-center">
-                          <RowMenu
-                            booking={b}
-                            onApprove={() => { setApprovingId(b.id); setApprovingBooking(b); }}
-                            onReject={() => handleReject(b)}
-                            onUnreject={() => handleUnreject(b)}
-                            onUnconfirm={() => handleUnconfirm(b)}
-                            onComplete={() => handleComplete(b)}
-                            rejectPending={rejectMut.isPending}
-                            unrejectPending={unrejectMut.isPending}
-                            unconfirmPending={unconfirmMut.isPending}
-                            completePending={completeMut.isPending}
-                          />
+                          <RowMenu booking={b} {...rowActionProps(b)} />
                         </td>
                       </motion.tr>
                     );
@@ -835,8 +1011,8 @@ export default function Bookings() {
 
         {/* ── Pagination footer ─────────────────────────── */}
         {(pagination.totalPages > 1 || bookings.length > 0) && (
-          <div className="flex items-center justify-between border-t border-border px-5 py-3 text-sm">
-            <span className="text-muted-foreground">
+          <div className="flex flex-col gap-2.5 border-t border-border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <span className="text-muted-foreground text-center sm:text-left">
               {search ? (
                 <>
                   <strong className="text-foreground">{pagination.total ?? 0}</strong>{" "}
@@ -850,13 +1026,15 @@ export default function Bookings() {
               )}
             </span>
             {pagination.totalPages > 1 && (
-              <Pagination
-                page={page}
-                totalPages={pagination.totalPages}
-                total={pagination.total}
-                limit={pagination.limit}
-                onPage={setPage}
-              />
+              <div className="flex justify-center sm:justify-end">
+                <Pagination
+                  page={page}
+                  totalPages={pagination.totalPages}
+                  total={pagination.total}
+                  limit={pagination.limit}
+                  onPage={setPage}
+                />
+              </div>
             )}
           </div>
         )}
