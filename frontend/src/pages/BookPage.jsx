@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { format, addDays } from "date-fns";
+import { format } from "date-fns";
 import toast from "react-hot-toast";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 import { publicApi } from "../api/index";
@@ -60,35 +60,47 @@ const ALL_HOURS = Array.from({ length: 16 }, (_, i) => {
 
 const ALL_PADS = ALL_HOURS.map((h) => h.pad);
 
-/* ─── Schemas ────────────────────────────────────────────────── */
+// step1Schema — match backend Nepali phone regex
 const step1Schema = z.object({
   name: z
     .string()
+    .trim()
     .min(2, "Name must be at least 2 characters")
-    .max(50, "Name is too long"),
+    .max(80, "Name is too long"),
   phone: z
     .string()
-    .min(9, "Enter a valid phone number")
-    .max(10, "Phone is too long"),
+    .trim()
+    .regex(
+      /^(\+977[-\s]?)?[9][6-9]\d{8}$/,
+      "Enter a valid Nepali mobile number (e.g. 98XXXXXXXX)"
+    ),
   email: z
     .string()
+    .trim()
+    .toLowerCase()
     .email("Check your email address")
     .max(100)
     .or(z.literal(""))
     .optional(),
 });
 
+// step2Schema — cap duration at 3, match backend
 const step2Schema = z.object({
   sport_type: z.enum(["basketball", "pickleball"], {
     errorMap: () => ({ message: "Pick a sport to continue" }),
   }),
-  duration: z.coerce.number().int().min(1).max(5),
+  duration: z.coerce.number().int().min(1).max(3),
   requested_date: z.string().min(1, "Choose a day"),
   requested_time: z.preprocess(
     (v) => v ?? "",
     z.string().min(1, "Pick a time slot"),
   ),
-  notes: z.string().max(240, "Keep notes under 240 characters").optional(),
+  notes: z
+    .string()
+    .trim()
+    .max(240, "Keep notes under 240 characters")
+    .regex(/^[^<>{}]*$/, "Notes contain invalid characters")
+    .optional(),
 });
 
 /* ─── StepIndicator ──────────────────────────────────────────── */
@@ -610,7 +622,6 @@ function Step2({ onNext, onBack }) {
             </div>
           )}
         </div>
-
         {/* Notes */}
         <div>
           <div className="flex justify-between items-center mb-1.5">
@@ -817,7 +828,10 @@ export default function BookPage() {
     setLoading(true);
     try {
       await ensureCsrfToken().catch(() => { });
-      const payload = { ...formData };
+      const payload = {
+        ...formData,
+        phone: formData.phone.replace(/\D/g, ''),
+      };
       if (!payload.email) delete payload.email;
       const res = await publicApi.createBooking(payload);
       setSuccess({
