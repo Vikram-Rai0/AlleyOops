@@ -4,21 +4,30 @@ const id     = Joi.number().integer().positive();
 const sport  = Joi.string().valid("basketball", "pickleball");
 const status = (values) => Joi.string().valid(...values);
 
-// ── Shared custom: validate an actual calendar date ───────────
-// Rejects strings like "2024-13-45" that pass a simple regex but are
-// not real calendar dates.
 const calendarDate = Joi.string()
   .pattern(/^\d{4}-\d{2}-\d{2}$/)
   .custom((value, helpers) => {
     const d = new Date(value);
     if (isNaN(d.getTime())) return helpers.error("any.invalid");
-    // JS silently rolls over invalid dates (e.g. Feb 30 → Mar 2)
     if (d.toISOString().slice(0, 10) !== value) return helpers.error("any.invalid");
+
+    // Reject past dates — can't book yesterday
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (d < today) return helpers.error("date.past");
+
+    // Reject dates more than 30 days in the future
+    const maxDate = new Date(today);
+    maxDate.setDate(maxDate.getDate() + 30);
+    if (d > maxDate) return helpers.error("date.tooFar");
+
     return value;
   })
   .messages({
     "string.pattern.base": "Date must be YYYY-MM-DD.",
     "any.invalid":         "Date must be a valid calendar date.",
+    "date.past":           "Booking date cannot be in the past.",
+    "date.tooFar":         "Bookings can only be made up to 30 days in advance.",
   });
 
 // ── Auth ──────────────────────────────────────────────────────
@@ -40,35 +49,78 @@ export const registerSchema = Joi.object({
 });
 
 export const loginSchema = Joi.object({
-  username: Joi.string().required(),
-  password: Joi.string().required(),
+  username: Joi.string().trim().max(50).required(),
+  password: Joi.string().max(200).required(), // max prevents bcrypt DoS on huge strings
 });
 
 // ── Public booking ────────────────────────────────────────────
 export const createBookingSchema = Joi.object({
   name: Joi.string()
-    .pattern(/^[a-zA-Z\s'\-]{2,80}$/)
+    .trim()
+    .pattern(/^[\p{L}\s'\-]{2,80}$/u)  // Unicode letters — supports Nepali names
     .required()
     .messages({ "string.pattern.base": "Name must be 2–80 letters only." }),
-  phone: Joi.string()
-    .pattern(/^[+0-9 ()\-]{7,25}$/)
-    .required()
-    .messages({ "string.pattern.base": "Invalid phone number." }),
 
-  email: Joi.string().email({ tlds: { allow: false } }).max(100).allow("", null).optional(),
+  phone: Joi.string()
+    .trim()
+    .pattern(/^(\+977[-\s]?)?[9][6-9]\d{8}$/)  // Nepali mobile: 98xxxxxxxx / 97xxxxxxxx / +977-98xxxxxxxx
+    .required()
+    .messages({
+      "string.pattern.base": "Please enter a valid Nepali mobile number (e.g. 98XXXXXXXX).",
+    }),
+
+  email: Joi.string()
+    .trim()
+    .lowercase()
+    .email({ tlds: { allow: false } })
+    .max(100)
+    .allow("", null)
+    .optional(),
 
   sport_type:     sport.required(),
   requested_date: calendarDate.required(),
-  requested_time: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/).required()
-    .messages({ "string.pattern.base": "Time must be HH:MM or HH:MM:SS." }),
-  duration: Joi.number().integer().min(1).max(5).required(),
-  notes:    Joi.string().max(240).allow("", null).optional(),
+
+  requested_time: Joi.string()
+    .pattern(/^\d{2}:\d{2}(:\d{2})?$/)
+    .custom((value, helpers) => {
+      const [h, m] = value.split(":").map(Number);
+      if (h < 0 || h > 23 || m < 0 || m > 59) return helpers.error("any.invalid");
+      // Business hours: 7AM–10PM
+      if (h < 7 || h >= 22) return helpers.error("time.outOfHours");
+      return value;
+    })
+    .required()
+    .messages({
+      "string.pattern.base": "Time must be HH:MM or HH:MM:SS.",
+      "any.invalid":         "Invalid time value.",
+      "time.outOfHours":     "Bookings are only available between 7:00 AM and 10:00 PM.",
+    }),
+
+  duration: Joi.number()
+    .integer()
+    .min(1)
+    .max(3)  // max 3 hours — prevents someone blocking a court all day
+    .required()
+    .messages({
+      "number.min": "Minimum booking duration is 1 hour.",
+      "number.max": "Maximum booking duration is 3 hours.",
+    }),
+
+  notes: Joi.string()
+    .trim()
+    .max(240)
+    .pattern(/^[^<>{}]*$/)  // block HTML/script injection in notes
+    .allow("", null)
+    .optional()
+    .messages({
+      "string.pattern.base": "Notes contain invalid characters.",
+    }),
 });
 
 // ── Court ─────────────────────────────────────────────────────
 export const updateCourtSchema = Joi.object({
-  court_name:  Joi.string().min(2).max(100),
-  hourly_rate: Joi.number().min(0),
+  court_name:  Joi.string().trim().min(2).max(100),
+  hourly_rate: Joi.number().min(0).max(100_000),
   status:      status(["active", "inactive"]),
 }).min(1).messages({ "object.min": "At least one field must be provided." });
 
@@ -99,6 +151,7 @@ export const validate = (schema) => (req, res, next) => {
   const { error, value } = schema.validate(req.body, {
     abortEarly:   false,
     stripUnknown: true,
+    convert:      true,  // coerce "1" → 1 for numeric fields
   });
   if (error) {
     const messages = error.details.map((d) => d.message).join("; ");
@@ -114,8 +167,6 @@ export const validate = (schema) => (req, res, next) => {
 };
 
 // ── Integer :id param guard ───────────────────────────────────
-// Apply to any route with a numeric :id param.
-// router.delete("/slots/:id", validateIntId, deleteSlot)
 export const validateIntId = (req, res, next) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
