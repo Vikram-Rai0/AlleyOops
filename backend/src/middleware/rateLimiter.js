@@ -1,4 +1,3 @@
-// All limiters backed by Redis — survive restarts, work across instances.
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
 import { redisClient } from "./session.js";
@@ -33,13 +32,17 @@ export const authLimiter = rateLimit({
     }),
 });
 
-// Public booking submissions — 5 per hour per IP
+// Public booking submissions — 5 per hour keyed on phone number, fallback to IP
 export const bookingLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   store: makeStore("rl:booking:"),
+  keyGenerator: (req) => {
+    const phone = (req.body?.phone || "").replace(/\D/g, "");
+    return phone.length >= 7 ? `phone:${phone}` : `ip:${ipKeyGenerator(req)}`;
+  },
   handler: (req, res) => {
     const retryAfter = Math.ceil(req.rateLimit.resetTime / 1000 - Date.now() / 1000);
     res.status(429).json({
