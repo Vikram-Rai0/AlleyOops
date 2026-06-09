@@ -2,20 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-   
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+
     <!-- Theme -->
     <meta name="theme-color" content="#C8341A" />
 
     <!-- PWA / iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AlleyOops" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/logo.jpg" />
     <link rel="manifest" href="/manifest.json" />
 
     <!-- Primary SEO -->
@@ -29,43 +26,22 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sportzone.np/" />
     <meta property="og:title" content="AlleyOops – Book a Court in Kathmandu" />
-    <meta
-      property="og:description"
-      content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly."
-    />
+    <meta property="og:description" content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly." />
     <meta property="og:locale" content="en_NP" />
 
     <!-- Canonical -->
     <link rel="canonical" href="https://sportzone.np/" />
 
-    <!-- DNS prefetch -->
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-
-    <!-- Preconnect -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-    <!-- Fonts (merged into one request) -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-
     <!-- Instant dark background — eliminates white flash on PWA launch -->
     <style>
-      html,
-      body {
+      html, body {
         margin: 0;
         padding: 0;
         background: #111111;
         height: 100%;
       }
-      #root {
-        height: 100%;
-      }
+      #root { height: 100%; }
 
-      /* App loader — shown before React mounts, replaced on first render */
       #app-loader {
         position: fixed;
         inset: 0;
@@ -83,14 +59,15 @@
         border-radius: 18px;
       }
       #app-loader-name {
-        font-family: "Bebas Neue", sans-serif;
+        /* Bebas Neue loads async — fallback shows instantly, swaps in cleanly */
+        font-family: "Bebas Neue", "Arial Narrow", sans-serif;
         font-size: 32px;
         letter-spacing: 2px;
         color: #ffffff;
         margin: 0;
       }
       #app-loader-msg {
-        font-family: "Barlow", sans-serif;
+        font-family: "Barlow", system-ui, sans-serif;
         font-size: 13px;
         font-weight: 400;
         color: rgba(255, 255, 255, 0.4);
@@ -104,20 +81,17 @@
         border-top-color: #c8341a;
         border-radius: 50%;
         animation: sz-spin 0.75s linear infinite;
-        will-change: transform; /* ← promotes to GPU layer, avoids paint */
+        will-change: transform;
       }
       @keyframes sz-spin {
-        to {
-          transform: rotate(360deg);
-        }
+        to { transform: rotate(360deg); }
       }
     </style>
   </head>
   <body>
     <div id="root">
-      <!-- Shown immediately on PWA launch before React hydrates -->
       <div id="app-loader" aria-label="Loading AlleyOops" role="status">
-        <img src="/icons/icon-192.png" alt="AlleyOops" />
+        <img src="/icons/logo.jpg" alt="AlleyOops" />
         <p id="app-loader-name">AlleyOops</p>
         <div id="app-loader-spinner"></div>
         <p id="app-loader-msg">Loading courts&hellip;</p>
