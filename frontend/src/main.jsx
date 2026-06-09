@@ -7,6 +7,9 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import App from "./App.jsx";
 import "./index.css";
 
+// Self-hosted fonts — eliminates render-blocking Google Fonts request
+
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -28,7 +31,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Toaster
           position="top-right"
           toastOptions={{
-            style: { fontFamily: "'Barlow',sans-serif", fontSize: 14 },
+            style: { fontFamily: "'DM Sans', system-ui, sans-serif", fontSize: 14 },
             duration: 3500,
           }}
         />
