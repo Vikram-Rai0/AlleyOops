@@ -17,7 +17,14 @@ import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
 import { FaMedal } from "react-icons/fa";
 
-/* ─── Brand accent (pickleball green — matches HomePage) ─────── */
+import StaggerContainer from "../components/animations/StaggerContainer";
+import StaggerItem from "../components/animations/StaggerItem";
+import MagneticButton from "../components/animations/MagneticButton";
+import ScaleReveal from "../components/animations/ScaleReveal";
+import BlurReveal from "../components/animations/BlurReveal";
+import SlideRight from "../components/animations/SlideRight";
+
+/* ─── Brand accent ───────────────────────────────────────────── */
 const ACCENT = "#1D7245";
 const ACCENT_DARK = "#15803d";
 const ACCENT_LIGHT = "#16a34a18";
@@ -188,65 +195,84 @@ export default function PickleballPage() {
         />
 
         <div className="container-page relative py-28 sm:py-32 md:py-44">
-          <span className="label-eyebrow inline-flex items-center gap-2 text-white/70 animate-fade-in">
-            <Sparkles className="h-3.5 w-3.5" style={{ color: ACCENT }} aria-hidden="true" />
-            Fastest-growing racquet sport · All ages welcome
-          </span>
-
-          <h1
-            id="pickleball-heading"
-            className="mt-4 max-w-4xl font-display text-5xl uppercase leading-[0.92]
-                       tracking-wide sm:text-6xl md:text-7xl lg:text-8xl
-                       animate-fade-in-up [animation-delay:80ms]"
-          >
-            Pickleball.
-            <br />
-            <span style={{ color: ACCENT }}>Get addicted.</span>
-          </h1>
-
-          <p
-            className="mt-6 max-w-xl text-base text-white/80 sm:text-lg
-                       animate-fade-in-up [animation-delay:160ms]"
-          >
-            Kathmandu&apos;s dedicated pickleball program — structured coaching,
-            open mixers, and competitive play for every rating level.
-          </p>
-
-          <div className="mt-10 flex flex-wrap gap-4 animate-fade-in-up [animation-delay:240ms]">
-            <a
-              href="#programs"
-              className="group inline-flex items-center gap-2 rounded-md px-7 py-4
-                         font-semibold text-white transition-transform duration-200
-                         hover:motion-safe:scale-[1.02]
-                         focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black"
-              style={{ background: ACCENT }}
-            >
-              Explore programs
-              <ArrowRight
-                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+          {/* Eyebrow */}
+          <BlurReveal delay={0}>
+            <span className="label-eyebrow inline-flex items-center gap-2 text-white/70">
+              <Sparkles
+                className="h-3.5 w-3.5"
+                style={{ color: ACCENT }}
                 aria-hidden="true"
               />
-            </a>
+              Fastest-growing racquet sport · All ages welcome
+            </span>
+          </BlurReveal>
 
-          </div>
+          {/* Heading */}
+          <BlurReveal delay={0.1}>
+            <h1
+              id="pickleball-heading"
+              className="mt-4 max-w-4xl font-display text-5xl uppercase leading-[0.92]
+                         tracking-wide sm:text-6xl md:text-7xl lg:text-8xl"
+            >
+              Pickleball.
+              <br />
+              <span style={{ color: ACCENT }}>Get addicted.</span>
+            </h1>
+          </BlurReveal>
+
+          {/* Subtext */}
+          <BlurReveal delay={0.2}>
+            <p className="mt-6 max-w-xl text-base text-white/80 sm:text-lg">
+              Kathmandu&apos;s dedicated pickleball program — structured
+              coaching, open mixers, and competitive play for every rating level.
+            </p>
+          </BlurReveal>
+
+          {/* CTA */}
+          <BlurReveal delay={0.3}>
+            <div className="mt-10 flex flex-wrap gap-4">
+              <MagneticButton>
+                <a
+                  href="#programs"
+                  className="group inline-flex items-center gap-2 rounded-md px-7 py-4
+                             font-semibold text-white transition-transform duration-200
+                             hover:motion-safe:scale-[1.02]
+                             focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black"
+                  style={{ background: ACCENT }}
+                >
+                  Explore programs
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </a>
+              </MagneticButton>
+            </div>
+          </BlurReveal>
         </div>
 
-        {/* Stat strip */}
+        {/* Stat strip — items stagger in as a row */}
         <div className="relative border-t border-white/10 bg-[#191825]/60 backdrop-blur">
-          <div className="container-page grid grid-cols-3 divide-x divide-white/10">
+          <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
             {[
               ["5+", "Skill Levels"],
               ["All Ages", "Welcome"],
               ["Open", "Mixers Weekly"],
             ].map(([val, label]) => (
-              <div key={label} className="flex items-center gap-4 px-4 py-6 md:px-8">
-                <div>
-                  <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
-                  <div className="text-xs uppercase tracking-widest text-white/60">{label}</div>
+              <StaggerItem key={label}>
+                <div className="flex items-center gap-4 px-4 py-6 md:px-8">
+                  <div>
+                    <div className="font-display text-2xl font-semibold md:text-3xl">
+                      {val}
+                    </div>
+                    <div className="text-xs uppercase tracking-widest text-white/60">
+                      {label}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 
@@ -254,35 +280,38 @@ export default function PickleballPage() {
       {/* WHY PICKLEBALL                                         */}
       {/* ────────────────────────────────────────────────────── */}
       <section className="container-page py-20 md:py-24">
-        <span className="label-eyebrow">Why pickleball</span>
-        <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-          Small court. Big fun.
-        </h2>
+        <BlurReveal>
+          <span className="label-eyebrow">Why pickleball</span>
+          <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+            Small court. Big fun.
+          </h2>
+        </BlurReveal>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <StaggerContainer className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {pillars.map((p) => {
             const Icon = p.icon;
             return (
-              <article
-                key={p.title}
-                className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
-                           transition-transform duration-200 hover:-translate-y-1"
-              >
-                <div
-                  className="grid h-12 w-12 place-items-center rounded-lg"
-                  style={{ background: ACCENT_LIGHT, color: ACCENT }}
+              <StaggerItem key={p.title}>
+                <article
+                  className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
+                             transition-transform duration-200 hover:-translate-y-1"
                 >
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
-                <p
-                  className="mt-2 text-sm leading-relaxed text-gray-600"
-                  dangerouslySetInnerHTML={{ __html: p.description }}
-                />
-              </article>
+                  <div
+                    className="grid h-12 w-12 place-items-center rounded-lg"
+                    style={{ background: ACCENT_LIGHT, color: ACCENT }}
+                  >
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
+                  <p
+                    className="mt-2 text-sm leading-relaxed text-gray-600"
+                    dangerouslySetInnerHTML={{ __html: p.description }}
+                  />
+                </article>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerContainer>
       </section>
 
       {/* ────────────────────────────────────────────────────── */}
@@ -290,54 +319,76 @@ export default function PickleballPage() {
       {/* ────────────────────────────────────────────────────── */}
       <section id="programs" className="bg-[#F9F8F5] py-20 md:py-24">
         <div className="container-page">
-          <span className="label-eyebrow">Programs</span>
-          <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-            Your level, your pace.
-          </h2>
+          <BlurReveal>
+            <span className="label-eyebrow">Programs</span>
+            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+              Your level, your pace.
+            </h2>
+          </BlurReveal>
 
-          <div className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {programs.map((program) => (
-              <article
-                key={program.id}
-                className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
-                           transition-transform duration-200 hover:-translate-y-1"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-4xl" aria-hidden="true">{program.icon}</span>
-                  <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
-                    {program.tag}
-                  </span>
-                </div>
-
-                <h3 className="mt-6 font-display text-3xl">{program.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-600">{program.description}</p>
-
-                <div className="mt-6 space-y-3 text-sm text-gray-700">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" style={{ color: ACCENT }} aria-hidden="true" />
-                    <span>{program.schedule}</span>
+              <StaggerItem key={program.id}>
+                <article
+                  className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
+                             transition-transform duration-200 hover:-translate-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-4xl" aria-hidden="true">
+                      {program.icon}
+                    </span>
+                    <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
+                      {program.tag}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" style={{ color: ACCENT }} aria-hidden="true" />
-                    <span>{program.duration}</span>
-                  </div>
-                </div>
 
-                <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
-                  <span className="font-display text-2xl" style={{ color: ACCENT }}>
-                    {program.price}
-                  </span>
-                  <a
-                    href="#contact"
-                    className="text-sm font-semibold transition-colors duration-200 hover:opacity-70"
-                    style={{ color: ACCENT }}
-                  >
-                    Enroll →
-                  </a>
-                </div>
-              </article>
+                  <h3 className="mt-6 font-display text-3xl">
+                    {program.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                    {program.description}
+                  </p>
+
+                  <div className="mt-6 space-y-3 text-sm text-gray-700">
+                    <div className="flex items-center gap-2">
+                      <Calendar
+                        className="h-4 w-4"
+                        style={{ color: ACCENT }}
+                        aria-hidden="true"
+                      />
+                      <span>{program.schedule}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Clock
+                        className="h-4 w-4"
+                        style={{ color: ACCENT }}
+                        aria-hidden="true"
+                      />
+                      <span>{program.duration}</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
+                    <span
+                      className="font-display text-2xl"
+                      style={{ color: ACCENT }}
+                    >
+                      {program.price}
+                    </span>
+                    <MagneticButton>
+                      <a
+                        href="#contact"
+                        className="text-sm font-semibold transition-colors duration-200 hover:opacity-70"
+                        style={{ color: ACCENT }}
+                      >
+                        Enroll →
+                      </a>
+                    </MagneticButton>
+                  </div>
+                </article>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 
@@ -347,75 +398,86 @@ export default function PickleballPage() {
       <section className="container-page py-20 md:py-24">
         <div className="grid gap-12 lg:grid-cols-2">
 
-          {/* Skill rating ladder */}
-          <div>
-            <span className="label-eyebrow">The path</span>
-            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-              Know your rating.
-            </h2>
-            <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
-              Pickleball uses a numeric rating system. Our coaches assess you on
-              day one and place you in the right group — no ego, just fast progress.
-            </p>
+          {/* Skill rating ladder slides in from right */}
+          <SlideRight>
+            <div>
+              <span className="label-eyebrow">The path</span>
+              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                Know your rating.
+              </h2>
+              <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
+                Pickleball uses a numeric rating system. Our coaches assess you
+                on day one and place you in the right group — no ego, just fast
+                progress.
+              </p>
 
-            <div className="mt-8 space-y-3">
-              {ratings.map((r, i) => (
-                <div
-                  key={r.level}
-                  className="flex items-center gap-4 rounded-lg border border-gray-200
-                             bg-white px-4 py-3.5 transition-transform duration-150 hover:-translate-y-0.5"
-                >
-                  <span
-                    className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full
-                               font-display text-sm font-bold"
-                    style={{ background: ACCENT_LIGHT, color: ACCENT }}
-                  >
-                    {r.level}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm">{r.label}</p>
-                    <p className="text-xs text-gray-600 truncate">{r.desc}</p>
-                  </div>
-                  {i === 0 && (
-                    <span
-                      className="ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold
-                                 uppercase tracking-wide"
-                      style={{ background: ACCENT_LIGHT, color: ACCENT }}
+              {/* Rows stagger in under the sliding column */}
+              <StaggerContainer className="mt-8 space-y-3">
+                {ratings.map((r, i) => (
+                  <StaggerItem key={r.level}>
+                    <div
+                      className="flex items-center gap-4 rounded-lg border border-gray-200
+                                 bg-white px-4 py-3.5 transition-transform duration-150 hover:-translate-y-0.5"
                     >
-                      Start here
-                    </span>
-                  )}
-                </div>
-              ))}
+                      <span
+                        className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full
+                                   font-display text-sm font-bold"
+                        style={{ background: ACCENT_LIGHT, color: ACCENT }}
+                      >
+                        {r.level}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm">{r.label}</p>
+                        <p className="text-xs text-gray-600 truncate">{r.desc}</p>
+                      </div>
+                      {i === 0 && (
+                        <span
+                          className="ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold
+                                     uppercase tracking-wide"
+                          style={{ background: ACCENT_LIGHT, color: ACCENT }}
+                        >
+                          Start here
+                        </span>
+                      )}
+                    </div>
+                  </StaggerItem>
+                ))}
+              </StaggerContainer>
             </div>
-          </div>
+          </SlideRight>
 
-          {/* Equipment */}
-          <div className="rounded-lg border border-gray-200 bg-[#F9F8F5] p-8">
-            <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
-              <Activity className="h-4 w-4" style={{ color: ACCENT }} aria-hidden="true" />
-              Equipment provided
+          {/* Equipment card scales up */}
+          <ScaleReveal>
+            <div className="rounded-lg border border-gray-200 bg-[#F9F8F5] p-8">
+              <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
+                <Activity
+                  className="h-4 w-4"
+                  style={{ color: ACCENT }}
+                  aria-hidden="true"
+                />
+                Equipment provided
+              </div>
+
+              <h3 className="font-display text-3xl mb-2">
+                Everything you need — included.
+              </h3>
+              <p className="text-sm text-gray-600 mb-8 leading-relaxed">
+                Show up in athletic wear. We handle the rest.
+              </p>
+
+              <ul className="space-y-4">
+                {equipment.map((e) => (
+                  <li key={e} className="flex items-start gap-3 text-sm text-gray-700">
+                    <CheckCircle2
+                      className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600"
+                      aria-hidden="true"
+                    />
+                    <span>{e}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-
-            <h3 className="font-display text-3xl mb-2">
-              Everything you need — included.
-            </h3>
-            <p className="text-sm text-gray-600 mb-8 leading-relaxed">
-              Show up in athletic wear. We handle the rest.
-            </p>
-
-            <ul className="space-y-4">
-              {equipment.map((e) => (
-                <li key={e} className="flex items-start gap-3 text-sm text-gray-700">
-                  <CheckCircle2
-                    className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600"
-                    aria-hidden="true"
-                  />
-                  <span>{e}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          </ScaleReveal>
         </div>
       </section>
 
@@ -424,34 +486,37 @@ export default function PickleballPage() {
       {/* ────────────────────────────────────────────────────── */}
       <section className="bg-[#191825] py-20 text-white md:py-24">
         <div className="container-page">
-          <span className="label-eyebrow text-white/60">Coaching staff</span>
-          <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-            Certified. Passionate. Here for you.
-          </h2>
+          <BlurReveal>
+            <span className="label-eyebrow text-white/60">Coaching staff</span>
+            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+              Certified. Passionate. Here for you.
+            </h2>
+          </BlurReveal>
 
-          <div className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {coaches.map((c) => (
-              <article
-                key={c.id}
-                className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
-                           transition-transform duration-200 hover:-translate-y-1"
-              >
-                <div
-                  className="grid h-14 w-14 place-items-center rounded-full"
-                  style={{ background: ACCENT + "25", color: ACCENT }}
+              <StaggerItem key={c.id}>
+                <article
+                  className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+                             transition-transform duration-200 hover:-translate-y-1"
                 >
-                  <Star className="h-7 w-7" aria-hidden="true" />
-                </div>
-                <h3 className="mt-5 font-display text-2xl">{c.name}</h3>
-                <p className="text-sm text-white/60">{c.role}</p>
-                <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/50">
-                  <span>{c.credential}</span>
-                  <span>·</span>
-                  <span>{c.years}</span>
-                </div>
-              </article>
+                  <div
+                    className="grid h-14 w-14 place-items-center rounded-full"
+                    style={{ background: ACCENT + "25", color: ACCENT }}
+                  >
+                    <Star className="h-7 w-7" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-5 font-display text-2xl">{c.name}</h3>
+                  <p className="text-sm text-white/60">{c.role}</p>
+                  <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/50">
+                    <span>{c.credential}</span>
+                    <span>·</span>
+                    <span>{c.years}</span>
+                  </div>
+                </article>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         </div>
       </section>
 
@@ -459,23 +524,31 @@ export default function PickleballPage() {
       {/* OPEN MIXER CTA STRIP                                   */}
       {/* ────────────────────────────────────────────────────── */}
       <section className="border-y border-gray-100 bg-white py-10">
-        <div className="container-page flex flex-col items-center justify-between gap-6 sm:flex-row">
-          <div>
-            <p className="label-eyebrow">Open mixer</p>
-            <h3 className="mt-1 font-display text-2xl uppercase sm:text-3xl">
-              Every Sunday 10AM – 12PM
-            </h3>
-            <p className="mt-1 text-sm text-gray-600">
-              Drop-in doubles for all ratings. Rs. 600 per person — paddles included.
-            </p>
+        <ScaleReveal>
+          <div className="container-page flex flex-col items-center justify-between gap-6 sm:flex-row">
+            <div>
+              <p className="label-eyebrow">Open mixer</p>
+              <h3 className="mt-1 font-display text-2xl uppercase sm:text-3xl">
+                Every Sunday 10AM – 12PM
+              </h3>
+              <p className="mt-1 text-sm text-gray-600">
+                Drop-in doubles for all ratings. Rs. 600 per person — paddles
+                included.
+              </p>
+            </div>
+            <MagneticButton>
+              <a
+                href="tel:+97714001234"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4
+                           font-semibold border border-gray-200 transition-colors duration-200
+                           hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2"
+                style={{ color: ACCENT }}
+              >
+                Call +977 1 4001234
+              </a>
+            </MagneticButton>
           </div>
-          <a
-            href="tel:+97714001234"
-            className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4 font-semibold text-[#C8341A] transition-colors duration-200 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#C8341A]"
-          >
-            Call +977 1 4001234
-          </a>
-        </div>
+        </ScaleReveal>
       </section>
 
       {/* ────────────────────────────────────────────────────── */}
@@ -483,33 +556,43 @@ export default function PickleballPage() {
       {/* ────────────────────────────────────────────────────── */}
       <section id="contact" style={{ background: ACCENT }} className="text-white">
         <div className="container-page py-20 text-center">
-          <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
-            Your first rally is on us.
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-white/85">
-            Walk in for a free beginner session — no racquet, no experience needed.
-          </p>
+          <ScaleReveal>
+            <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
+              Your first rally is on us.
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-white/85">
+              Walk in for a free beginner session — no racquet, no experience
+              needed.
+            </p>
+          </ScaleReveal>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <a
-              href="tel:+97714001234"
-              className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4
-                         font-semibold transition-colors duration-200 hover:bg-green-50
-                         focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2"
-              style={{ color: ACCENT }}
-            >
-              Call +977 1 4001234
-            </a>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 rounded-md border border-white/40
-                         bg-white/5 px-8 py-4 font-semibold transition-colors duration-200
-                         hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white
-                         focus:ring-offset-2"
-            >
-              Back to home
-            </Link>
-          </div>
+          <BlurReveal delay={0.15}>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+              <MagneticButton>
+                <a
+                  href="tel:+97714001234"
+                  className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4
+                             font-semibold transition-colors duration-200 hover:bg-green-50
+                             focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2"
+                  style={{ color: ACCENT }}
+                >
+                  Call +977 1 4001234
+                </a>
+              </MagneticButton>
+
+              <MagneticButton>
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 rounded-md border border-white/40
+                             bg-white/5 px-8 py-4 font-semibold transition-colors duration-200
+                             hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white
+                             focus:ring-offset-2"
+                >
+                  Back to home
+                </Link>
+              </MagneticButton>
+            </div>
+          </BlurReveal>
         </div>
       </section>
 
