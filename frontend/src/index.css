@@ -7,6 +7,7 @@ body,
 #root {
   width: 100%;
   overflow-x: hidden;
+  height: 100%; /* enables height inheritance down to #root */
 }
 
 /* =========================================================
@@ -140,19 +141,24 @@ body,
     -moz-osx-font-smoothing: grayscale;
     text-size-adjust: 100%;
     -webkit-text-size-adjust: 100%;
-    /* Prevent font scaling in landscape on iOS */
     -webkit-tap-highlight-color: transparent;
+    height: -webkit-fill-available; /* iOS Safari full-height fix */
   }
 
-body {
-  @apply bg-background text-foreground;
-  font-family: "DM Sans", system-ui, sans-serif;
-  overscroll-behavior-y: none;
-  touch-action: manipulation;
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
-}
+  body {
+    @apply bg-background text-foreground;
+    font-family: "DM Sans", system-ui, sans-serif;
+    overscroll-behavior-y: none;
+    touch-action: manipulation;
+    overflow-wrap: break-word; /* prevents long text causing horizontal scroll */
+    min-height: 100vh; /* fallback */
+    min-height: -webkit-fill-available; /* iOS Safari (must precede dvh) */
+    min-height: 100dvh; /* dynamic — shrinks as mobile chrome shows/hides */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-top: env(safe-area-inset-top);
+  }
 
   h1,
   h2,
@@ -160,10 +166,18 @@ body {
   h4,
   h5,
   h6 {
-      font-family: "Bebas Neue", sans-serif;
-    font-weight: 500;
+    font-family: "Bebas Neue", sans-serif;
+    font-weight: 400; /* Bebas Neue is single-weight — 700 triggers faux bold */
     line-height: 0.95;
-    letter-spacing: 0.03em;
+  }
+
+  /* ── Media defaults — prevents overflow on any viewport ── */
+  img,
+  video,
+  svg {
+    max-width: 100%;
+    height: auto;
+    display: block; /* removes inline baseline gap */
   }
 
   /* ── Scrollbar ── */
@@ -189,7 +203,7 @@ body {
 @layer components {
   /* ── Layout ── */
   .container-page {
-    @apply mx-auto max-w-7xl px-6;
+    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8; /* responsive padding */
   }
 
   /* ── Cards ── */
@@ -203,16 +217,18 @@ body {
            text-white font-semibold px-6 py-3 rounded-xl
            transition-all duration-200 shadow-cta;
     background: var(--gradient-primary);
-    /* GPU layer — prevents repaint on hover */
-    transform: translateZ(0);
-    will-change: transform;
+    transform: translateZ(0); /* promote to GPU layer */
+    /* will-change removed from static state — don't waste GPU memory on all buttons */
   }
-  .btn-cta:hover {
+  .btn-cta:hover,
+  .btn-cta:focus-visible {
     @apply shadow-cta-hover;
     transform: translateY(-1px) translateZ(0);
+    will-change: transform; /* hint only while interaction is likely */
   }
   .btn-cta:active {
     transform: translateY(0) translateZ(0);
+    will-change: auto; /* release the layer after press */
   }
 
   .btn-primary {
@@ -299,9 +315,7 @@ body {
   }
 
   .hover-lift {
- 
     transform: translateZ(0);
-   
   }
   .hover-lift:hover {
     transform: translateY(-2px) translateZ(0);
