@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body,
+#root {
+  width: 100%;
+  overflow-x: hidden;
+}
+
 /* =========================================================
    DESIGN TOKENS
 ========================================================= */
@@ -292,9 +299,9 @@ body {
   }
 
   .hover-lift {
-    @apply transition-all duration-300;
+ 
     transform: translateZ(0);
-    will-change: transform;
+   
   }
   .hover-lift:hover {
     transform: translateY(-2px) translateZ(0);
