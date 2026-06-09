@@ -9,26 +9,15 @@ export default {
   ],
   theme: {
     /* ── Explicit breakpoints (mobile-first) ───────────────── */
+    /* NOTE: top-level screens fully replaces Tailwind defaults.
+       xs added for small phones; 2xl set to 1400px (Tailwind default is 1536px). */
     screens: {
-      xs: "375px",    // small mobile  (iPhone SE, Galaxy S)
-      sm: "640px",    // large mobile  (iPhone Plus, Pixel)
-      md: "768px",    // tablet        (iPad portrait)
-      lg: "1024px",   // laptop        (iPad landscape, 13" laptop)
-      xl: "1280px",   // desktop       (1280px+)
-      "2xl": "1400px",   // large desktop
-    },
-
-    container: {
-      center: true,
-      padding: {
-        DEFAULT: "1rem",
-        xs: "1rem",
-        sm: "1.5rem",
-        md: "2rem",
-        lg: "2.5rem",
-        xl: "3rem",
-      },
-      screens: { "2xl": "1400px" },
+      xs: "375px",     // small mobile  (iPhone SE, Galaxy S)
+      sm: "640px",     // large mobile  (iPhone Plus, Pixel)
+      md: "768px",     // tablet        (iPad portrait)
+      lg: "1024px",    // laptop        (iPad landscape, 13" laptop)
+      xl: "1280px",    // desktop       (1280px+)
+      "2xl": "1400px", // large desktop
     },
 
     extend: {
@@ -252,7 +241,6 @@ export default {
         "count-up": "count-up 0.5s cubic-bezier(0.16,1,0.3,1) both",
         "nav-underline": "nav-underline 0.25s ease-out both",
       },
-      
     },
   },
   plugins: [animate],
