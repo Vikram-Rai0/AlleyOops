@@ -1,7 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, ChevronDown } from "lucide-react";
-import AlleyOopsLogo from "../AlleyOopsLogo";
+// Add this — used by Footer.jsx
+export function SZLogo({ className = "" }) {
+  return (
+    <img
+      src="/icons/icon-192.png"
+      alt="AlleyOops"
+      className={`h-8 w-8 rounded-lg ${className}`}
+    />
+  );
+}
 
 const trainingLinks = [
   {
@@ -245,7 +254,7 @@ export default function Navbar() {
             aria-label="AlleyOops home"
             className="flex-shrink-0 rounded-lg transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/40"
           >
-            <AlleyOopsLogo width={30} height={30} />
+           <SZLogo className="h-[30px] w-[30px]" />
           </Link>
 
           {/* Desktop nav — FIX: gap-0 with tighter px on links to fit md screens without crowding */}
