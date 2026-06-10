@@ -89,35 +89,39 @@ export const useSocket = ({
   }); // intentionally no dep array — runs every render, costs nothing
 
   useEffect(() => {
-    // ── Auth gate ──────────────────────────────────────────────
-    // Do not open a socket connection until the session is confirmed.
-    if (!isAuthenticated && !publicSlotEvents) return;
+  if (!isAuthenticated && !publicSlotEvents) return;
 
+  // ── Delay public slot socket so it doesn't block first render ──
+  // Admin connections are immediate; public pages wait 3s
+  const delay = publicSlotEvents && !isAuthenticated ? 3000 : 0;
+
+  let cleanup = () => {};
+
+  const timer = setTimeout(() => {
     const socket = connectSocket();
 
-  // ✅ AFTER — only register handlers the caller actually provides
-const handlers = {};
-
-if (publicSlotEvents || onSlotUpdated) {
-  handlers["slot:updated"] = (d) => handlersRef.current.onSlotUpdated?.(d);
-}
-if (publicSlotEvents || onSlotsBatch) {
-  handlers["slots:batch"] = (d) => handlersRef.current.onSlotsBatch?.(d);
-}
-
-if (isAuthenticated) {
-  handlers["booking:new"]       = (d) => handlersRef.current.onBookingNew?.(d);
-  handlers["booking:updated"]   = (d) => handlersRef.current.onBookingUpdated?.(d);
-  handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
-  handlers["notification:new"]  = (d) => handlersRef.current.onNotificationNew?.(d);
-}
+    const handlers = {};
+    if (publicSlotEvents || onSlotUpdated)
+      handlers["slot:updated"] = (d) => handlersRef.current.onSlotUpdated?.(d);
+    if (publicSlotEvents || onSlotsBatch)
+      handlers["slots:batch"]  = (d) => handlersRef.current.onSlotsBatch?.(d);
+    if (isAuthenticated) {
+      handlers["booking:new"]       = (d) => handlersRef.current.onBookingNew?.(d);
+      handlers["booking:updated"]   = (d) => handlersRef.current.onBookingUpdated?.(d);
+      handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
+      handlers["notification:new"]  = (d) => handlersRef.current.onNotificationNew?.(d);
+    }
 
     Object.entries(handlers).forEach(([event, fn]) => socket.on(event, fn));
 
-    return () => {
-      // Remove only the listeners registered in this effect.
-      // Do NOT call socket.disconnect() here — the connection is shared.
+    cleanup = () => {
       Object.entries(handlers).forEach(([event, fn]) => socket.off(event, fn));
     };
-  }, [isAuthenticated, publicSlotEvents]); // reconnect/disconnect when auth state flips
+  }, delay);
+
+  return () => {
+    clearTimeout(timer);
+    cleanup();
+  };
+}, [isAuthenticated, publicSlotEvents]);
 };

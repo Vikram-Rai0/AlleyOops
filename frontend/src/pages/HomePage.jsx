@@ -3,13 +3,12 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../hooks/useSocket";
-import { motion } from "framer-motion";
 import { format, addDays } from "date-fns";
 import { publicApi } from "../api/index";
 import { ArrowRight } from "lucide-react";
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
-import heroBg from "../assets/heroSectionBg.jpg";
+import heroBg from "../assets/heroSectionBg.webp";
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
 import FadeUp from "../components/animations/FadeUp";
@@ -27,8 +26,11 @@ function Hero() {
     <section className="relative isolate overflow-hidden text-white">
       <img
         src={heroBg}
-        alt="court"
-        className="absolute inset-0 w-full h-full object-cover brightness-75"
+        alt="AlleyOops court"
+        fetchpriority="high"
+        loading="eager"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover object-center -z-10"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#020617]/45 to-black/70 bg-slate-700/40" />
 
@@ -177,10 +179,7 @@ function Sports() {
                   style={{ background: s.color }}
                 />
                 <div className="flex items-start justify-between mb-5">
-                  <i
-                    className={`${s.emoji} text-4xl sm:text-5xl`}
-                    style={{ color: s.color }}
-                  />
+                  <span className="text-4xl sm:text-5xl">{s.emoji}</span>
                   <span
                     className="text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
                     style={{ background: s.color + "15", color: s.color }}
@@ -390,30 +389,26 @@ function Availability() {
               <button
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
-                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${
-                  activeDay === d.key
+                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${activeDay === d.key
                     ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
                     : "border-gray-200 bg-white/60 hover:border-gray-300"
-                }`}
+                  }`}
               >
                 <span
-                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${
-                    activeDay === d.key ? "text-white" : "text-gray-600"
-                  }`}
+                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${activeDay === d.key ? "text-white" : "text-gray-600"
+                    }`}
                 >
                   {d.label}
                 </span>
                 <span
-                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${
-                    activeDay === d.key ? "text-white" : "text-gray-800"
-                  }`}
+                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${activeDay === d.key ? "text-white" : "text-gray-800"
+                    }`}
                 >
                   {format(d.date, "d")}
                 </span>
                 <span
-                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${
-                    activeDay === d.key ? "text-white/90" : "text-gray-600"
-                  }`}
+                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${activeDay === d.key ? "text-white/90" : "text-gray-600"
+                    }`}
                 >
                   {format(d.date, "MMM")}
                 </span>
@@ -479,14 +474,13 @@ function Availability() {
                       className={`
                         flex flex-col items-center justify-between min-h-[82px]
                         px-2 py-2.5 rounded-[10px] border transition-all duration-150 gap-1.5
-                        ${
-                          booked
-                            ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
-                            : pending
-                              ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
-                              : available
-                                ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
-                                : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
+                        ${booked
+                          ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
+                          : pending
+                            ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
+                            : available
+                              ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
+                              : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
                         }
                       `}
                     >
@@ -669,10 +663,7 @@ function Training() {
                 className="group rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur
                            hover:bg-white/10 hover:-translate-y-1.5 transition-all duration-300 block"
               >
-                <i
-                  className={`${o.icon} text-4xl mb-5 block`}
-                  style={{ color: o.color }}
-                />
+                <span className="text-4xl mb-5 block">{o.icon}</span>
                 <h3 className="font-display text-2xl uppercase tracking-wide mb-2">
                   {o.name}
                 </h3>
