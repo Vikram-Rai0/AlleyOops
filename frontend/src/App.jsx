@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { Suspense, lazy } from "react";
+import { LazyMotion, domAnimation } from "framer-motion";
 import { ErrorBoundary }  from "./components/ErrorBoundary";
 import { useAuth }        from "./context/AuthContext.js";
 import { AuthProvider }   from "./context/AuthProvider.jsx";
@@ -51,47 +52,49 @@ function LoginGuard({ children }) {
 
 function AppRoutes() {
   return (
-    <Suspense fallback={<PageLoader />}>
-      <ScrollToTop />
-      <Routes>
-        {/* Public */}
-        <Route path="/"           element={<ErrorBoundary><HomePage /></ErrorBoundary>} />
-        <Route path="/book"       element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
-        <Route path="/taekwondo"  element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
-        <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
-        <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
+    <LazyMotion features={domAnimation}>
+      <Suspense fallback={<PageLoader />}>
+        <ScrollToTop />
+        <Routes>
+          {/* Public */}
+          <Route path="/"           element={<ErrorBoundary><HomePage /></ErrorBoundary>} />
+          <Route path="/book"       element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
+          <Route path="/taekwondo"  element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
+          <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
+          <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
 
-        {/* Admin login */}
-        <Route
-          path="/admin/login"
-          element={
-            <LoginGuard>
-              <AdminLogin />
-            </LoginGuard>
-          }
-        />
+          {/* Admin login */}
+          <Route
+            path="/admin/login"
+            element={
+              <LoginGuard>
+                <AdminLogin />
+              </LoginGuard>
+            }
+          />
 
-        {/* Protected admin shell */}
-        <Route
-          path="/admin"
-          element={
-            <AdminGuard>
-              <ErrorBoundary>
-                <AdminLayout />
-              </ErrorBoundary>
-            </AdminGuard>
-          }
-        >
-          <Route index              element={<Navigate to="/admin/dashboard" replace />} />
-          <Route path="dashboard"   element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
-          <Route path="bookings"    element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
-          <Route path="courts"      element={<ErrorBoundary><Courts /></ErrorBoundary>} />
-          <Route path="slots"       element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
-        </Route>
+          {/* Protected admin shell */}
+          <Route
+            path="/admin"
+            element={
+              <AdminGuard>
+                <ErrorBoundary>
+                  <AdminLayout />
+                </ErrorBoundary>
+              </AdminGuard>
+            }
+          >
+            <Route index              element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard"   element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+            <Route path="bookings"    element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
+            <Route path="courts"      element={<ErrorBoundary><Courts /></ErrorBoundary>} />
+            <Route path="slots"       element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
+          </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </LazyMotion>
   );
 }
 
