@@ -20,9 +20,9 @@ import { pushApi } from "../api/index";
 // ── Breadcrumb map ─────────────────────────────────────────────
 const CRUMBS = {
   "/admin/dashboard": "Dashboard",
-  "/admin/bookings":  "Bookings",
-  "/admin/courts":    "Courts",
-  "/admin/slots":     "Time Slots",
+  "/admin/bookings": "Bookings",
+  "/admin/courts": "Courts",
+  "/admin/slots": "Time Slots",
 };
 
 // ── VAPID key helper (same as PushNotificationToggle) ──────────
@@ -30,8 +30,8 @@ const CRUMBS = {
 // without importing from a component file.
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64  = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw     = atob(base64);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
 
@@ -43,11 +43,11 @@ function useSubscribeToPush() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
     if (Notification.permission !== "granted") return;
 
-    const { data }           = await pushApi.getVapidKey();
+    const { data } = await pushApi.getVapidKey();
     const applicationServerKey = urlBase64ToUint8Array(data.data.publicKey);
-    const reg                = await navigator.serviceWorker.ready;
-    const subscription       = await reg.pushManager.subscribe({
-      userVisibleOnly:    true,
+    const reg = await navigator.serviceWorker.ready;
+    const subscription = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
       applicationServerKey,
     });
     await pushApi.subscribe(subscription.toJSON());
@@ -57,7 +57,7 @@ function useSubscribeToPush() {
 // ── Layout ─────────────────────────────────────────────────────
 export default function AdminLayout() {
   const { pathname } = useLocation();
-  const crumb        = CRUMBS[pathname] ?? "";
+  const crumb = CRUMBS[pathname] ?? "";
 
   // ── SW update flow ───────────────────────────────────────────
   // useRegisterSW detects when a new SW is waiting.
@@ -68,8 +68,8 @@ export default function AdminLayout() {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
-    onNeedRefresh() {}, // sets needRefresh = true; we handle it in the effect below
-    onOfflineReady() {},
+    onNeedRefresh() { }, // sets needRefresh = true; we handle it in the effect below
+    onOfflineReady() { },
   });
 
   useEffect(() => {
@@ -92,8 +92,8 @@ export default function AdminLayout() {
       className="flex min-h-screen bg-[hsl(var(--charcoal))]"
       style={{
         paddingBottom: "env(safe-area-inset-bottom)",
-        paddingLeft:   "env(safe-area-inset-left)",
-        paddingRight:  "env(safe-area-inset-right)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
       }}
     >
       <AdminSidebar />
@@ -108,7 +108,7 @@ export default function AdminLayout() {
                      px-3 sm:px-5 lg:px-6"
           style={{
             paddingTop: "env(safe-area-inset-top)",
-            height:     "calc(3.5rem + env(safe-area-inset-top))",
+            height: "calc(3.5rem + env(safe-area-inset-top))",
           }}
         >
           {/* Breadcrumb */}

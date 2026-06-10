@@ -165,7 +165,9 @@ function TrainingDropdown({ isActive }) {
                   "transition-colors duration-150 hover:bg-white/[0.06]",
                 ].join(" ")}
               >
-                <span className="text-lg leading-none select-none">{t.icon}</span>
+                <span className="text-lg leading-none select-none">
+                  {t.icon}
+                </span>
                 <div>
                   <p className="text-[13px] font-medium text-white/80 group-hover/item:text-white transition-colors duration-150 leading-snug">
                     {t.label}
@@ -238,7 +240,6 @@ export default function Navbar() {
         ].join(" ")}
       >
         <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
-
           {/* Logo */}
           <Link
             to="/"
@@ -339,7 +340,6 @@ export default function Navbar() {
         ].join(" ")}
       >
         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-
           {/* Main links */}
           <div className="space-y-0.5">
             {navLinks.map((l) => {
@@ -347,9 +347,7 @@ export default function Navbar() {
               const Tag = isHash ? "a" : Link;
               const props = isHash ? { href: l.href } : { to: l.href };
               const isActive =
-                l.href === "/"
-                  ? loc.pathname === "/"
-                  : loc.pathname === l.href;
+                l.href === "/" ? loc.pathname === "/" : loc.pathname === l.href;
 
               return (
                 <Tag
@@ -459,7 +457,6 @@ export default function Navbar() {
               Book a Court
             </Link>
           </div>
-
         </div>
       </div>
     </>

@@ -169,6 +169,7 @@ body,
     font-family: "Bebas Neue", sans-serif;
     font-weight: 400; /* Bebas Neue is single-weight — 700 triggers faux bold */
     line-height: 0.95;
+    letter-spacing: 0.05em;
   }
 
   /* ── Media defaults — prevents overflow on any viewport ── */

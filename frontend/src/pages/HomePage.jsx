@@ -19,6 +19,7 @@ import ZoomImage from "../components/animations/ZoomImage";
 import ScaleReveal from "../components/animations/ScaleReveal";
 import BlurReveal from "../components/animations/BlurReveal";
 import SlideRight from "../components/animations/SlideRight";
+import { BasketballIcon,PickleballIcon,TaekwondoIcon } from "../components/ui/SportIcons";
 
 /* ─── Hero ──────────────────────────────────────────────────── */
 function Hero() {
@@ -116,7 +117,7 @@ function Sports() {
   const sports = [
     {
       name: "Basketball",
-      emoji: "fa-solid fa-basketball",
+      icon: <BasketballIcon color="#C8341A" size={44} />,
       tag: "Half_court_3x3",
       desc: "Modern 3x3 Half basketball court, professional hoop setup, LED lighting, and a tournament-ready playing surface.",
       rate: "Rs. 1,000/hr",
@@ -124,7 +125,7 @@ function Sports() {
     },
     {
       name: "Pickleball",
-      emoji: "fa-solid fa-table-tennis",
+      icon: <PickleballIcon color="#1D7245" size={44} />,
       tag: "TRENDING",
       desc: "Same premium surface, lined for pickleball with regulation nets and paddles on request.",
       rate: "Rs. 1,000/hr",
@@ -179,7 +180,7 @@ function Sports() {
                   style={{ background: s.color }}
                 />
                 <div className="flex items-start justify-between mb-5">
-                  <span className="text-4xl sm:text-5xl">{s.emoji}</span>
+                  {/* <span className="mb-5 block">{s.icon}</span> */}
                   <span
                     className="text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
                     style={{ background: s.color + "15", color: s.color }}
@@ -663,7 +664,7 @@ function Training() {
                 className="group rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur
                            hover:bg-white/10 hover:-translate-y-1.5 transition-all duration-300 block"
               >
-                <span className="text-4xl mb-5 block">{o.icon}</span>
+                {/* <span className="text-4xl mb-5 block">{o.icon}</span> */}
                 <h3 className="font-display text-2xl uppercase tracking-wide mb-2">
                   {o.name}
                 </h3>
