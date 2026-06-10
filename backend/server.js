@@ -14,7 +14,7 @@ import { attachCsrf, validateCsrf } from "./src/middleware/csrf.js";
 import publicRoutes from "./src/routes/publicRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import errorHandler from "./src/middleware/errorHandler.js";
-import { apiLimiter } from "./src/middleware/rateLimiter.js";
+import { apiLimiter, authLimiter, bookingLimiter } from "./src/middleware/rateLimiter.js";
 import { requestId } from "./src/middleware/requestId.js";
 import { sanitizeBody } from "./src/middleware/sanitize.js";
 import { testConnection } from "./src/config/database.js";
@@ -123,7 +123,10 @@ if (process.env.NODE_ENV !== "test") {
 }
 
 // ── Rate Limiting ─────────────────────────────────────────────
+// ── Rate Limiting ─────────────────────────────────────────────
 app.use("/api", apiLimiter);
+app.use("/api/admin/login", authLimiter);        // 5 attempts / 15 min per IP+username
+app.use("/api/bookings", bookingLimiter);        // 5 submissions / hour per phone
 
 // ── CSRF Protection ───────────────────────────────────────────
 app.use("/api", attachCsrf);
