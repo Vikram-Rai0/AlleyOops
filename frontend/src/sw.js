@@ -1,11 +1,35 @@
-// src/sw.js — AlleyOops custom service worker
+// src/sw.js — AlleyOops service worker
 import { precacheAndRoute, cleanupOutdatedCaches } from "workbox-precaching";
+import { clientsClaim } from "workbox-core";
+import { registerRoute } from "workbox-routing";
+import { CacheFirst } from "workbox-strategies";
+import { CacheableResponsePlugin } from "workbox-cacheable-response";
+import { ExpirationPlugin } from "workbox-expiration";
 
-// Vite injects the precache manifest here at build time
+// ── Activation ────────────────────────────────────────────────
+self.skipWaiting();   // replace old SW immediately on deploy
+clientsClaim();       // take control of all open tabs right away
+
+// ── Precache (Vite injects manifest at build time) ────────────
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
 
-// ── Push notification handler ──────────────────────────────────
+// ── Runtime font cache (fallback if precache misses) ──────────
+registerRoute(
+  ({ request }) => request.destination === "font",
+  new CacheFirst({
+    cacheName: "fonts-v1",
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
+      new ExpirationPlugin({
+        maxEntries: 20,
+        maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+      }),
+    ],
+  })
+);
+
+// ── Push notification handler ─────────────────────────────────
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
@@ -17,35 +41,35 @@ self.addEventListener("push", (event) => {
   }
 
   const {
-    title     = "New Booking",
-    body      = "",
-    url       = "/admin/bookings",
+    title = "New Booking",
+    body = "",
+    url = "/admin/bookings",
     bookingId,
   } = data;
 
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon:     "/icons/icon-192.png",
-      badge:    "/icons/badge-72.png",
-      tag:      bookingId ? `booking-${bookingId}` : "alleyoops",
-      renotify: !!bookingId, // vibrate again for each distinct booking
-      data:     { url },
+      icon: "/icons/logo.jpg",
+      badge: "/icons/logo.jpg",
+      tag: bookingId ? `booking-${bookingId}` : "alleyoops",
+      renotify: !!bookingId,
+      data: { url },
     })
   );
 });
 
-// ── Notification click handler ─────────────────────────────────
+// ── Notification click handler ────────────────────────────────
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
   const targetUrl = event.notification.data?.url ?? "/admin/bookings";
 
   event.waitUntil(
+    /* global clients */
     clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
-        // Focus existing admin tab if open
         for (const client of clientList) {
           if (client.url.includes("/admin") && "focus" in client) {
             return client.focus().then(() => client.navigate(targetUrl));
