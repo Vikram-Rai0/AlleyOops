@@ -5,9 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import App from "./App.jsx";
+// main.jsx — import only what exists
+import "@fontsource/bebas-neue"; // defaults to 400 ✓
+import "@fontsource/dm-sans";
 import "./index.css";
 
-// Self-hosted fonts — eliminates render-blocking Google Fonts request
 
 
 const queryClient = new QueryClient({
