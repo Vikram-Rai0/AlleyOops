@@ -1,6 +1,6 @@
 // src/components/public/Footer.jsx
 import { Link } from "react-router-dom";
-import { SZLogo } from "./Navbar"; // Reuse the logo component from Navbar.jsx
+// import { SZLogo } from "./Navbar"; // Reuse the logo component from Navbar.jsx
 import { FaFacebookF, FaInstagram, FaWhatsapp, } from "react-icons/fa";
 import { MdOutlineMail } from "react-icons/md";
 
@@ -30,7 +30,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="xs:col-span-2 md:col-span-1">
             <div className="mb-5">
-              <SZLogo className="h-10 w-10 rounded-full mb-2" />
+              {/* <SZLogo className="h-10 w-10 rounded-full mb-2" /> */}
             </div>
             <p className="text-sm leading-relaxed text-gray-400 max-w-[240px]">
               Kathmandu's premium sports facility. Professional court,

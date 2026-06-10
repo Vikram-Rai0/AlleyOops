@@ -1,44 +1,17 @@
-/* =========================================================
-   ROOT LAYOUT
-========================================================= */
+@keyframes logo-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
 
-/* =========================================================
-   OPTIONAL DEMO / LEGACY SUPPORT
-   (Keep only if you still use these classes)
-========================================================= */
-
-/* Logo (only if used somewhere) */
-/* .logo {
-  @apply h-20 transition-all duration-300;
-  will-change: transform, filter;
+.logo {
+  height: 5rem;
+  transition: filter 300ms, transform 300ms;
 }
 
 .logo:hover {
   transform: scale(1.05);
-} */
-
-/* Animation (optional) */
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.spin-slow {
-  animation: logo-spin 20s linear infinite;
-}
-
-
-.logo {
-  height: 5rem;
-  transition: filter 300ms;
   will-change: transform, filter;
 }
-
-.logo:hover { transform: scale(1.05); }
 
 .spin-slow {
   animation: logo-spin 20s linear infinite;
