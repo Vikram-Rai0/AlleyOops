@@ -1,12 +1,12 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { Suspense, lazy } from "react";
 import { LazyMotion, domAnimation } from "framer-motion";
-import { ErrorBoundary }  from "./components/ErrorBoundary";
-import { useAuth }        from "./context/AuthContext.js";
-import { AuthProvider }   from "./context/AuthProvider.jsx";
-import AdminLayout        from "./layouts/AdminLayout.jsx";
-import { PageLoader }     from "./components/ui/Spinner";
-import ScrollToTop        from "./components/ScrollToTop.jsx";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { useAuth } from "./context/AuthContext.js";
+import { AuthProvider } from "./context/AuthProvider.jsx";
+import AdminLayout from "./layouts/AdminLayout.jsx";
+import { PageLoader } from "./components/ui/Spinner";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 
 // ── Chunk-retry wrapper ───────────────────────────────────────
 const lazyWithRetry = (fn) =>
@@ -21,24 +21,24 @@ const lazyWithRetry = (fn) =>
   );
 
 // ── Public pages ──────────────────────────────────────────────
-const HomePage       = lazyWithRetry(() => import("./pages/HomePage"));
-const BookPage       = lazyWithRetry(() => import("./pages/BookPage"));
-const Taekwondo      = lazyWithRetry(() => import("./pages/Taekwondo"));
+const HomePage = lazyWithRetry(() => import("./pages/HomePage"));
+const BookPage = lazyWithRetry(() => import("./pages/BookPage"));
+const Taekwondo = lazyWithRetry(() => import("./pages/Taekwondo"));
 const BasketballPage = lazyWithRetry(() => import("./pages/BasketballPage"));
 const PickleballPage = lazyWithRetry(() => import("./pages/PickleballPage"));
 
 // ── Admin pages ───────────────────────────────────────────────
 const AdminLogin = lazyWithRetry(() => import("./pages/admin/AdminLogin"));
-const Dashboard  = lazyWithRetry(() => import("./pages/admin/Dashboard"));
-const Bookings   = lazyWithRetry(() => import("./pages/admin/Bookings"));
-const Courts     = lazyWithRetry(() => import("./pages/admin/Courts"));
-const TimeSlots  = lazyWithRetry(() => import("./pages/admin/TimeSlots"));
+const Dashboard = lazyWithRetry(() => import("./pages/admin/Dashboard"));
+const Bookings = lazyWithRetry(() => import("./pages/admin/Bookings"));
+const Courts = lazyWithRetry(() => import("./pages/admin/Courts"));
+const TimeSlots = lazyWithRetry(() => import("./pages/admin/TimeSlots"));
 
 // ── AdminGuard ────────────────────────────────────────────────
 function AdminGuard({ children }) {
   const { admin, loading } = useAuth();
   if (loading) return <PageLoader />;
-  if (!admin)  return <Navigate to="/admin/login" replace />;
+  if (!admin) return <Navigate to="/admin/login" replace />;
   return children;
 }
 
@@ -46,20 +46,20 @@ function AdminGuard({ children }) {
 function LoginGuard({ children }) {
   const { admin, loading } = useAuth();
   if (loading) return <PageLoader />;
-  if (admin)   return <Navigate to="/admin/dashboard" replace />;
+  if (admin) return <Navigate to="/admin/dashboard" replace />;
   return children;
 }
 
 function AppRoutes() {
   return (
     <LazyMotion features={domAnimation}>
+      <ScrollToTop />
       <Suspense fallback={<PageLoader />}>
-        <ScrollToTop />
         <Routes>
           {/* Public */}
-          <Route path="/"           element={<ErrorBoundary><HomePage /></ErrorBoundary>} />
-          <Route path="/book"       element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
-          <Route path="/taekwondo"  element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
+          <Route path="/" element={<ErrorBoundary><HomePage /></ErrorBoundary>} />
+          <Route path="/book" element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
+          <Route path="/taekwondo" element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
           <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
           <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
 
@@ -84,11 +84,11 @@ function AppRoutes() {
               </AdminGuard>
             }
           >
-            <Route index              element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="dashboard"   element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
-            <Route path="bookings"    element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
-            <Route path="courts"      element={<ErrorBoundary><Courts /></ErrorBoundary>} />
-            <Route path="slots"       element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+            <Route path="bookings" element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
+            <Route path="courts" element={<ErrorBoundary><Courts /></ErrorBoundary>} />
+            <Route path="slots" element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
