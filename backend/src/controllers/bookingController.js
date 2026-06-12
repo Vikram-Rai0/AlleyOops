@@ -101,10 +101,10 @@ export const createBooking = async (req, res, next) => {
 // GET /api/admin/bookings
 export const getAllBookings = async (req, res, next) => {
   try {
-    const { status, sport_type, search, page, limit } = req.query;
-    const { bookings, pagination } = await bookingService.listBookings({
-      status, sport_type, search, page, limit,
-    });
+  const { status, sport_type, search, page, limit, date } = req.query;
+const { bookings, pagination } = await bookingService.listBookings({
+  status, sport_type, search, page, limit, date,
+});
     return R.paginated(res, bookings, pagination, "Bookings fetched.");
   } catch (err) {
     next(err);
