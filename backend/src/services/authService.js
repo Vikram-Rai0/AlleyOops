@@ -7,6 +7,8 @@ import { rotateCsrf } from "../middleware/csrf.js";
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
+const isProd = process.env.NODE_ENV === "production";
+
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MINUTES     = 15;
 
@@ -47,12 +49,14 @@ const appError = (msg, code = 400) => {
  * Schema: admins(id, username, password_hash, failed_attempts, locked_until)
  */
 export const attemptLogin = async (username, password) => {
+  const norm = username.trim().toLowerCase();
+
   // 1. Fetch admin — use a single query; timing equalisation covers the
   //    "not found" case below.
   const [[admin]] = await pool.execute(
     `SELECT id, username, password_hash, failed_attempts, locked_until
      FROM admins WHERE username = ? LIMIT 1`,
-    [username],
+    [norm],
   );
 
   // 2. Always run argon2.verify so the response time is the same whether
@@ -101,7 +105,7 @@ export const attemptLogin = async (username, password) => {
     [admin.id],
   );
 
-  logger.info({ message: "admin:login", adminId: admin.id, username: admin.username });
+  logger.info({ message: "admin:login", adminId: admin.id, username: norm });
   return admin;
 };
 
@@ -116,9 +120,9 @@ export const createSession = (req, res, admin) =>
     req.session.regenerate((err) => {
       if (err) return reject(err);
 
-      req.session.userId        = admin.id;
-      req.session.username      = admin.username;
-      req.session.role          = "admin";
+      req.session.userId         = admin.id;
+      req.session.username       = admin.username;
+      req.session.role           = "admin";
       // Hard 24-hour absolute ceiling regardless of the 7-day rolling maxAge.
       req.session.absoluteExpiry = Date.now() + 24 * 60 * 60 * 1000;
 
@@ -140,12 +144,12 @@ export const destroySession = async (req, res) => {
     secure:   isProd,
     httpOnly: true,
     sameSite: "lax",
-    path:     "/",       // ← add this
+    path:     "/",
   });
   res.clearCookie("csrf_token", {
     secure:   isProd,
     sameSite: "lax",
-    path:     "/",       // ← add this
+    path:     "/",
   });
 };
 
@@ -154,21 +158,23 @@ export const destroySession = async (req, res) => {
  * Disabled in production via the /register route guard in adminRoutes.js.
  */
 export const createAdmin = async (username, password) => {
+  const norm = username.trim().toLowerCase();
+
   // Check for existing username before hashing (saves CPU on duplicate attempt)
   const [[existing]] = await pool.execute(
     "SELECT id FROM admins WHERE username = ? LIMIT 1",
-    [username],
+    [norm],
   );
   if (existing) throw appError("Username already taken.", 409);
 
   const hash = await argon2.hash(password, ARGON2_OPTS);
   const [result] = await pool.execute(
     "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
-    [username, hash],
+    [norm, hash],
   );
 
-  logger.info({ message: "admin:created", id: result.insertId, username });
-  return { id: result.insertId, username };
+  logger.info({ message: "admin:created", id: result.insertId, username: norm });
+  return { id: result.insertId, username: norm };
 };
 
 /**
