@@ -25,6 +25,16 @@ const safeId = (id) => {
   return n;
 };
 
+// FIX B6: Nepal is UTC+05:45. Using NOW() directly in SQL compares UTC
+// timestamps against Nepal local-time slot values, which fires auto-complete
+// ~5h45m early. We compute a UTC-adjusted "now" string that, when compared
+// against TIMESTAMP(requested_date, requested_time), gives correct results
+// regardless of the DB connection timezone setting.
+//
+// The safest fix without touching database.js is to use CONVERT_TZ in SQL.
+// Nepal Standard Time (NST) offset is +05:45 (no DST — NST is fixed).
+const NST_OFFSET = "+05:45";
+
 // ── Public helpers ────────────────────────────────────────────────────────
 
 /**
@@ -88,6 +98,7 @@ export const listBookings = async ({
   search,
   page,
   limit,
+  date,
 }) => {
   const cond = [],
     params = [];
@@ -104,7 +115,10 @@ export const listBookings = async ({
     cond.push("(b.name LIKE ? OR b.phone LIKE ? OR b.email LIKE ?)");
     params.push(`%${search}%`, `%${search}%`, `%${search}%`);
   }
-
+  if (date) {
+    cond.push("b.requested_date = ?");
+    params.push(date);
+  }
   const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "";
 
   const [[{ total }]] = await pool.execute(
@@ -165,11 +179,11 @@ export const createBooking = async (body) => {
     throw appError("Invalid duration.", 400);
   }
 
-// Revert to sport-agnostic court lookup
-const [[court]] = await pool.execute(
-  "SELECT id FROM courts WHERE status = 'active' AND deleted_at IS NULL LIMIT 1",
-);
-if (!court) throw appError("No active court is currently available.", 503);
+  // Revert to sport-agnostic court lookup
+  const [[court]] = await pool.execute(
+    "SELECT id FROM courts WHERE status = 'active' AND deleted_at IS NULL LIMIT 1",
+  );
+  if (!court) throw appError("No active court is currently available.", 503);
 
   await ensureInstances(requested_date, court.id);
 
@@ -177,7 +191,8 @@ if (!court) throw appError("No active court is currently available.", 503);
   try {
     await conn.beginTransaction();
 
-    // 1. Lock exactly `safeDuration` available slots from requested_time
+    // 1. Lock exactly `safeDuration` available slots from requested_time.
+    //    ORDER BY start_time ASC so we get the earliest contiguous block.
     const [candidateSlots] = await conn.execute(
       `SELECT id, start_time, end_time
        FROM time_slots
@@ -196,9 +211,26 @@ if (!court) throw appError("No active court is currently available.", 503);
       await conn.rollback();
       throw appError(
         `Only ${candidateSlots.length} slot(s) available from ${requested_time}. ` +
-          `${safeDuration} needed.`,
+        `${safeDuration} needed.`,
         409,
       );
+    }
+
+    // FIX B4: Validate contiguity — each slot's start_time must equal the
+    // previous slot's end_time. A gap (e.g. 09:00-10:00 then 11:00-12:00)
+    // means the user requested a continuous block that doesn't exist.
+    // Compare as HH:MM strings — they sort/compare correctly lexicographically.
+    for (let i = 1; i < candidateSlots.length; i++) {
+      const prevEnd   = String(candidateSlots[i - 1].end_time).slice(0, 5);
+      const currStart = String(candidateSlots[i].start_time).slice(0, 5);
+      if (prevEnd !== currStart) {
+        await conn.rollback();
+        throw appError(
+          `No contiguous ${safeDuration}-hour block available from ${requested_time}. ` +
+          `A gap exists between ${prevEnd} and ${currStart}.`,
+          409,
+        );
+      }
     }
 
     const slotIds = candidateSlots.map((s) => s.id);
@@ -250,7 +282,7 @@ if (!court) throw appError("No active court is currently available.", 503);
     await conn.rollback();
     throw err;
   } finally {
-    conn.release();   // note: release(), not conn.release() wrapped in await — release is sync in mysql2
+    conn.release();
   }
 };
 
@@ -371,7 +403,14 @@ export const rejectBooking = async (rawId) => {
 
 /**
  * Restore a rejected booking to pending: rejected → pending, slots → pending.
- * Guards against re-activating slots already taken by another booking.
+ *
+ * FIX B9: The original guard `status !== "available"` also blocked the unreject
+ * when a slot was `inactive` (admin toggled it off temporarily). This is wrong —
+ * `inactive` means the admin disabled the slot on the schedule, but the slot
+ * itself isn't taken by another booking.  We now only block on 'pending' or
+ * 'booked' (i.e. an active booking holds the slot).  For 'inactive', we
+ * re-activate the slot back to 'pending' — the admin chose to unreject the
+ * booking so we restore the slot to match.
  */
 export const unrejectBooking = async (rawId) => {
   const id = safeId(rawId);
@@ -406,13 +445,21 @@ export const unrejectBooking = async (rawId) => {
         slotIds,
       );
 
-      // Prevent re-activation if any slot was already taken
-      const taken = lockRows.filter((s) => s.status !== "available");
-      if (taken.length > 0) {
+      // FIX B9: Only block if a slot is actively held by another booking
+      // ('pending' or 'booked'). 'inactive' just means the admin toggled the
+      // schedule off — it's not taken, so we can restore it alongside the booking.
+      const hardBlocked = lockRows.filter(
+        (s) => s.status === "pending" || s.status === "booked",
+      );
+      if (hardBlocked.length > 0) {
         await conn.rollback();
-        throw appError(`${taken.length} slot(s) are no longer available.`, 409);
+        throw appError(
+          `${hardBlocked.length} slot(s) are already held by another booking and cannot be restored.`,
+          409,
+        );
       }
 
+      // Restore all slots (including previously-inactive ones) to 'pending'.
       await conn.execute(
         `UPDATE time_slots SET status = 'pending' WHERE id IN (${ph})`,
         slotIds,
@@ -532,13 +579,13 @@ export const completeBooking = async (rawId) => {
  *   confirmed + end-time in the past   → 'completed'
  *   pending   + start-time in the past → 'auto_completed'  (admin never approved)
  *
- * Returns { processed, completedIds } so the job layer can emit socket events.
+ * FIX B6: requested_date / requested_time are stored in Nepal local time
+ * (NST = UTC+05:45). The database connection uses timezone:'Z' (UTC), so
+ * NOW() returns UTC. We use CONVERT_TZ(NOW(), '+00:00', '+05:45') to get
+ * "current time in Nepal" as a comparable timestamp. This is a fixed offset —
+ * Nepal has no DST.
  *
- * NOTE on timezone: database.js uses timezone:'Z' (UTC) so NOW() is UTC.
- * requested_date / requested_time are stored in Nepal local time (UTC+5:45).
- * In practice the ~5h45m offset means auto-completion fires early-morning
- * UTC for Nepal daytime slots.  To fix precisely, change timezone to '+05:45'
- * in database.js.
+ * Returns { processed, completedIds } so the job layer can emit socket events.
  */
 export const autoCompleteBookings = async () => {
   const conn = await pool.getConnection();
@@ -547,11 +594,17 @@ export const autoCompleteBookings = async () => {
   try {
     await conn.beginTransaction();
 
+    // FIX B6: Nepal local "now" for comparison against Nepal-time slot values.
+    // CONVERT_TZ(NOW(), '+00:00', '+05:45') gives us the current instant
+    // expressed as a Nepal wall-clock timestamp, so comparisons against
+    // TIMESTAMP(requested_date, requested_time) are apples-to-apples.
+    const nepalNow = `CONVERT_TZ(NOW(), '+00:00', '${NST_OFFSET}')`;
+
     // ── 1. confirmed bookings whose end-time has passed → completed ──────
     const [confirmedExpired] = await conn.execute(
       `SELECT id FROM bookings
        WHERE status = 'confirmed'
-         AND TIMESTAMPADD(HOUR, duration, TIMESTAMP(requested_date, requested_time)) < NOW()
+         AND TIMESTAMPADD(HOUR, duration, TIMESTAMP(requested_date, requested_time)) < ${nepalNow}
        FOR UPDATE`,
     );
 
@@ -576,7 +629,7 @@ export const autoCompleteBookings = async () => {
     const [pendingExpired] = await conn.execute(
       `SELECT id FROM bookings
        WHERE status = 'pending'
-         AND TIMESTAMP(requested_date, requested_time) < NOW()
+         AND TIMESTAMP(requested_date, requested_time) < ${nepalNow}
        FOR UPDATE`,
     );
 
