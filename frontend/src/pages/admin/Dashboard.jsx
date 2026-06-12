@@ -1,15 +1,28 @@
-import { useState, useRef, useCallback ,useMemo } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../../hooks/useSocket";
 import { Link } from "react-router-dom";
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
 } from "recharts";
 import {
-  ClipboardList, CalendarClock, Trophy,
-  DollarSign, TrendingUp, ArrowUpRight,
-  Activity, Filter,
+  ClipboardList,
+  CalendarClock,
+  Trophy,
+  DollarSign,
+  TrendingUp,
+  ArrowUpRight,
+  Activity,
+  Filter,
+  ChevronDown,
 } from "lucide-react";
 import { adminApi } from "../../api/index";
 import { useQuery } from "@tanstack/react-query";
@@ -19,14 +32,17 @@ import Badge from "../../components/ui/Badge";
 import { CRIMSON, GREEN } from "../../constants/brand";
 
 const SPORT_FILTER = ["All", "Basketball", "Pickleball"];
+const TREND_RANGES = [
+  { label: "Week", value: "week" },
+  { label: "Month", value: "month" },
+  { label: "Year", value: "year" },
+];
 const PIE_COLORS = { basketball: CRIMSON, pickleball: GREEN };
 
 // ── Spark helper ──────────────────────────────────────────────
-// Converts an array of numbers (or {count} objects) into SVG polyline points.
-// Returns undefined when there is no data so the spark is simply hidden.
 function buildSparkPoints(data, viewW = 96, viewH = 40) {
   if (!data?.length) return undefined;
-  const vals = data.map((d) => (typeof d === "number" ? d : d.count ?? 0));
+  const vals = data.map((d) => (typeof d === "number" ? d : (d.count ?? 0)));
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const range = max - min || 1;
@@ -71,7 +87,10 @@ function KpiCard({ title, value, sub, icon, accent = CRIMSON, sparkPoints }) {
         </div>
       </div>
       {sparkPoints && (
-        <div className="relative mt-3 flex items-end justify-end" aria-hidden="true">
+        <div
+          className="relative mt-3 flex items-end justify-end"
+          aria-hidden="true"
+        >
           <div className="h-9 w-20 opacity-60">
             <svg viewBox="0 0 96 40" className="h-full w-full">
               <polyline
@@ -117,7 +136,9 @@ function ChartTooltip({ active, payload, label }) {
   return (
     <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-elevated">
       <p className="mb-0.5 text-muted-foreground">{label}</p>
-      <p className="font-semibold text-foreground">{payload[0].value} bookings</p>
+      <p className="font-semibold text-foreground">
+        {payload[0].value} bookings
+      </p>
     </div>
   );
 }
@@ -137,7 +158,9 @@ function BookingCard({ b }) {
           </div>
           <div className="min-w-0">
             <div className="truncate text-sm font-medium">{b.name}</div>
-            <div className="font-mono text-xs text-muted-foreground">{b.display_id}</div>
+            <div className="font-mono text-xs text-muted-foreground">
+              {b.display_id}
+            </div>
           </div>
         </div>
         <Badge status={b.status} />
@@ -155,31 +178,33 @@ function BookingCard({ b }) {
 // ── Main ──────────────────────────────────────────────────────
 export default function Dashboard() {
   const [sportFilter, setSportFilter] = useState(null);
+  const [trendRange, setTrendRange] = useState("week");
   const { admin } = useAuth();
   const qc = useQueryClient();
 
- // AFTER (replace with this)
-const debounceTimer = useRef(null);
+  const debounceTimer = useRef(null);
+  const invalidateDashboard = useCallback(() => {
+    clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(() => {
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    }, 400);
+  }, [qc]);
 
-const invalidateDashboard = useCallback(() => {
-  clearTimeout(debounceTimer.current);
-  debounceTimer.current = setTimeout(() => {
-    qc.invalidateQueries({ queryKey: ["dashboard"] });
-  }, 400);
-}, [qc]);
-
-useSocket({
-  isAuthenticated: !!admin,
-  onDashboardRefresh: invalidateDashboard,
-  onBookingNew:       invalidateDashboard,
-  onBookingUpdated:   invalidateDashboard,
-});
+  useSocket({
+    isAuthenticated: !!admin,
+    onDashboardRefresh: invalidateDashboard,
+    onBookingNew: invalidateDashboard,
+    onBookingUpdated: invalidateDashboard,
+  });
 
   const { data, isLoading } = useQuery({
-    queryKey: ["dashboard", sportFilter],
-    queryFn: () => adminApi.dashboard(sportFilter ? { sport: sportFilter } : {}),
+    queryKey: ["dashboard", sportFilter, trendRange],
+    queryFn: () =>
+      adminApi.dashboard({
+        ...(sportFilter ? { sport: sportFilter } : {}),
+        range: trendRange,
+      }),
     select: (r) => r.data.data,
-    // Socket invalidates on booking events — polling removed to cut redundant /dashboard load.
     enabled: !!admin,
     retry: false,
     throwOnError: false,
@@ -191,7 +216,6 @@ useSocket({
   const statusSum = data?.statusSummary || {};
   const recent = data?.recentBookings || [];
 
-  // ── Memoize derived chart data ────────────────────────────
   const pieData = useMemo(
     () =>
       [
@@ -203,48 +227,82 @@ useSocket({
 
   const recentSlice = useMemo(() => recent.slice(0, 8), [recent]);
 
-  // ── Derive spark series from real API data ────────────────
-  // totalSpark  → daily booking counts from the trend array (sport-filtered by API)
-  // pendingSpark → per-day pending if backend sends trend[].pending, else mirrors total shape
-  // courtsSpark  → flat line at the real activeCourts value (courts don't vary daily)
-  // revenueSpark → per-day revenue if backend sends trend[].revenue,
-  //                else estimated as count × average-revenue-per-booking
   const sparkPoints = useMemo(() => {
     const avgPerBooking =
       kpis.totalBookings > 0 ? (kpis.revenue || 0) / kpis.totalBookings : 0;
-
     return {
       total: buildSparkPoints(trend),
       pending: buildSparkPoints(trend.map((d) => d.pending ?? d.count)),
       courts: buildSparkPoints(
-        Array(trend.length || 7).fill(kpis.activeCourts ?? 0)
+        Array(trend.length || 7).fill(kpis.activeCourts ?? 0),
       ),
       revenue: buildSparkPoints(
-        trend.map((d) => d.revenue ?? Math.round(d.count * avgPerBooking))
+        trend.map((d) => d.revenue ?? Math.round(d.count * avgPerBooking)),
       ),
     };
   }, [trend, kpis]);
 
+  // ── Derived labels ────────────────────────────────────────
+  const trendLabel =
+    TREND_RANGES.find((r) => r.value === trendRange)?.label ?? "Week";
+  const trendSubLabel = {
+    week: "Last 7 days",
+    month: "Last 30 days",
+    year: "Last 12 months",
+  }[trendRange];
+
+  // ── Sport filter helpers ──────────────────────────────────
+  const sportSelectValue = sportFilter ?? "all";
+  const handleSportSelect = (e) => {
+    const v = e.target.value;
+    setSportFilter(v === "all" ? null : v);
+  };
+
   return (
     <div className="space-y-5 sm:space-y-6 lg:space-y-8">
-
       {/* ── Header ────────────────────────────────────────── */}
       <div className="flex flex-wrap items-start justify-between gap-3 sm:items-end sm:gap-4">
         <div className="hidden md:block">
           <span className="label-eyebrow">Overview</span>
-          <h1 className="mt-1 font-display text-3xl  lg:text-4xl">
-            Welcome back, Admin 
+          <h1 className="mt-1 font-display text-3xl lg:text-4xl">
+            Welcome back, Admin
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-           Here's what's happening at AlleyOops today.
+            Here's what's happening at AlleyOops today.
           </p>
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 md:ml-auto md:w-auto">
-          {/* Sport filter pills */}
+          {/* ── Sport filter — mobile dropdown ── */}
+          <div className="relative flex-1 sm:hidden">
+            <Filter
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5
+                         -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <select
+              value={sportSelectValue}
+              onChange={handleSportSelect}
+              className="w-full appearance-none rounded-lg border border-border bg-card
+                         py-2 pl-8 pr-8 text-xs font-semibold text-foreground shadow-card
+                         focus:outline-none focus:ring-1  focus:ring-ring"
+              aria-label="Filter by sport"
+            >
+              <option value="all">All sports</option>
+              <option value="basketball">🏀 Basketball</option>
+              <option value="pickleball">🏓 Pickleball</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 
+                         -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </div>
+
+          {/* ── Sport filter — desktop pills ── */}
           <div
-            className="inline-flex min-w-0 flex-1 items-center gap-1 overflow-x-auto
-                       rounded-lg border border-border bg-card p-1 shadow-card md:flex-none"
+            className="hidden sm:inline-flex min-w-0 items-center gap-1 overflow-x-auto
+                       rounded-lg border border-border bg-card p-1 shadow-card"
           >
             <Filter
               className="ml-1.5 h-3.5 w-3.5 flex-shrink-0 text-muted-foreground"
@@ -254,9 +312,12 @@ useSocket({
               const val = f === "All" ? null : f.toLowerCase();
               const active = sportFilter === val;
               const bg =
-                active && f === "Basketball" ? CRIMSON
-                  : active && f === "Pickleball" ? GREEN
-                    : active ? "#1a1a1a"
+                active && f === "Basketball"
+                  ? CRIMSON
+                  : active && f === "Pickleball"
+                    ? GREEN
+                    : active
+                      ? "#1a1a1a"
                       : "transparent";
 
               return (
@@ -292,53 +353,56 @@ useSocket({
             style={{ background: CRIMSON }}
           >
             Manage bookings
-            <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+            <ArrowUpRight
+              className="h-3.5 w-3.5 sm:h-4 sm:w-4"
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </div>
 
       {/* ── KPI cards ─────────────────────────────────────── */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
-        {isLoading
-          ? [1, 2, 3, 4].map((i) => (
+        {isLoading ? (
+          [1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-28 rounded-lg sm:h-36" />
           ))
-          : (
-            <>
-              <KpiCard
-                title="Total Bookings"
-                value={kpis.totalBookings}
-                sub="All sports"
-                icon={<ClipboardList className="h-4 w-4 sm:h-5 sm:w-5" />}
-                accent={CRIMSON}
-                sparkPoints={sparkPoints.total}
-              />
-              <KpiCard
-                title="Pending"
-                value={kpis.pending}
-                sub="Awaiting approval"
-                icon={<CalendarClock className="h-4 w-4 sm:h-5 sm:w-5" />}
-                accent="#d97706"
-                sparkPoints={sparkPoints.pending}
-              />
-              <KpiCard
-                title="Active Courts"
-                value={kpis.activeCourts}
-                sub={`of ${kpis.totalCourts ?? "—"} total`}
-                icon={<Trophy className="h-4 w-4 sm:h-5 sm:w-5" />}
-                accent={GREEN}
-                sparkPoints={sparkPoints.courts}
-              />
-              <KpiCard
-                title="Revenue"
-                value={`Rs. ${(kpis.revenue || 0).toLocaleString()}`}
-                sub="Confirmed + completed"
-                icon={<DollarSign className="h-4 w-4 sm:h-5 sm:w-5" />}
-                accent="#7c3aed"
-                sparkPoints={sparkPoints.revenue}
-              />
-            </>
-          )}
+        ) : (
+          <>
+            <KpiCard
+              title="Total Bookings"
+              value={kpis.totalBookings}
+              sub="All sports"
+              icon={<ClipboardList className="h-4 w-4 sm:h-5 sm:w-5" />}
+              accent={CRIMSON}
+              sparkPoints={sparkPoints.total}
+            />
+            <KpiCard
+              title="Pending"
+              value={kpis.pending}
+              sub="Awaiting approval"
+              icon={<CalendarClock className="h-4 w-4 sm:h-5 sm:w-5" />}
+              accent="#d97706"
+              sparkPoints={sparkPoints.pending}
+            />
+            <KpiCard
+              title="Active Courts"
+              value={kpis.activeCourts}
+              sub={`of ${kpis.totalCourts ?? "—"} total`}
+              icon={<Trophy className="h-4 w-4 sm:h-5 sm:w-5" />}
+              accent={GREEN}
+              sparkPoints={sparkPoints.courts}
+            />
+            <KpiCard
+              title="Revenue"
+              value={`Rs. ${(kpis.revenue || 0).toLocaleString()}`}
+              sub="Confirmed + completed"
+              icon={<DollarSign className="h-4 w-4 sm:h-5 sm:w-5" />}
+              accent="#7c3aed"
+              sparkPoints={sparkPoints.revenue}
+            />
+          </>
+        )}
       </div>
 
       {/* ── Charts row ────────────────────────────────────── */}
@@ -350,21 +414,76 @@ useSocket({
         >
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="label-eyebrow">Last 7 days</span>
-              <h2 className="mt-1 font-display text-xl  sm:text-2xl">
+              <span className="label-eyebrow">{trendSubLabel}</span>
+              <h2 className="mt-1 font-display text-xl sm:text-2xl">
                 Booking trend
               </h2>
             </div>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              style={{ background: GREEN + "18", color: GREEN }}
-            >
-              <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-              Live
-            </span>
+
+            <div className="flex items-center gap-2">
+              {/* Live badge */}
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+                style={{ background: GREEN + "18", color: GREEN }}
+              >
+                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                Live
+              </span>
+
+              {/* Range — mobile dropdown */}
+              <div className="relative sm:hidden">
+                <select
+                  value={trendRange}
+                  onChange={(e) => setTrendRange(e.target.value)}
+                  className="appearance-none rounded-lg border border-border bg-card
+                             py-1.5 pl-3 pr-7 text-xs font-semibold text-foreground
+                             shadow-card focus:outline-none focus:ring-2 focus:ring-ring"
+                  aria-label="Trend range"
+                >
+                  {TREND_RANGES.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2 top-1/2 h-3 w-3
+                             -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </div>
+
+              {/* Range — desktop pills */}
+              <div
+                className="hidden sm:inline-flex items-center gap-0.5 rounded-lg
+                           border border-border bg-card p-0.5 shadow-card"
+              >
+                {TREND_RANGES.map((r) => {
+                  const active = trendRange === r.value;
+                  return (
+                    <button
+                      key={r.value}
+                      onClick={() => setTrendRange(r.value)}
+                      className="rounded-md px-3 py-1.5 text-xs font-semibold
+                                 transition-all duration-150
+                                 focus-visible:outline-none focus-visible:ring-2
+                                 focus-visible:ring-ring"
+                      style={
+                        active
+                          ? { background: CRIMSON, color: "#fff" }
+                          : { color: "hsl(var(--muted-foreground))" }
+                      }
+                      aria-pressed={active}
+                    >
+                      {r.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </header>
 
-          <div className="mt-4 h-52 w-full min-h-[13rem] min-w-0 sm:mt-6 sm:h-64">
+          <div className="mt-4 w-full sm:mt-6">
             {isLoading || trend.length === 0 ? (
               isLoading ? (
                 <Skeleton className="h-full rounded-lg" />
@@ -374,17 +493,35 @@ useSocket({
                 </div>
               )
             ) : (
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={208}>
-                <LineChart data={trend} margin={{ left: -16, right: 8, top: 8, bottom: 0 }}>
+              <ResponsiveContainer width="100%" height={208}>
+                <LineChart
+                  data={trend}
+                  margin={{ left: -16, right: 8, top: 8, bottom: 0 }}
+                >
                   <XAxis
                     dataKey="day"
-                    tick={{ fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
-                    tickFormatter={(v) => v?.slice(5)}
+                    tick={{
+                      fontSize: 10,
+                      fontWeight: 600,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
+                    tickFormatter={(v) => {
+                      if (!v) return "";
+                      if (trendRange === "year") return v.slice(0, 7); // YYYY-MM → "YYYY-MM"
+                      if (trendRange === "month") {
+                        const idx = trend.findIndex((d) => d.day === v);
+                        return idx % 5 === 0 ? v.slice(5) : ""; // MM-DD every 5th to avoid crowding
+                      }
+                      return v.slice(5); // week: MM-DD
+                    }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                    tick={{
+                      fontSize: 10,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                     allowDecimals={false}
                     axisLine={false}
                     tickLine={false}
@@ -405,25 +542,25 @@ useSocket({
           </div>
         </section>
 
-        {/* Sport breakdown */}
+        {/* Sport breakdown — unchanged ─────────────────── */}
         <section
           className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-6"
           aria-label="Sport breakdown chart"
         >
           <span className="label-eyebrow">Sport mix</span>
-          <h2 className="mt-1 font-display text-xl sm:text-2xl">
-            Breakdown
-          </h2>
+          <h2 className="mt-1 font-display text-xl sm:text-2xl">Breakdown</h2>
 
           {isLoading ? (
             <Skeleton className="mt-4 h-48 rounded-lg" />
           ) : (
             <>
-              <div className="relative mt-4 h-44 min-h-[11rem] min-w-0 sm:h-48">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={176}>
+              <div className="relative mt-4">
+                <ResponsiveContainer width="100%" height={176}>
                   <PieChart>
                     <Pie
-                      data={pieData.length ? pieData : [{ name: "None", value: 1 }]}
+                      data={
+                        pieData.length ? pieData : [{ name: "None", value: 1 }]
+                      }
                       cx="50%"
                       cy="50%"
                       innerRadius={48}
@@ -443,7 +580,6 @@ useSocket({
                   </PieChart>
                 </ResponsiveContainer>
 
-                {/* Centre label */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <div className="font-display text-2xl tracking-tight sm:text-3xl">
                     {breakdown.total || 0}
@@ -452,13 +588,15 @@ useSocket({
                 </div>
               </div>
 
-              {/* Legend */}
               <div className="mt-4 space-y-2">
                 {[
                   ["basketball", "Basketball", "🏀"],
                   ["pickleball", "Pickleball", "🏓"],
                 ].map(([k, label, emoji]) => (
-                  <div key={k} className="flex items-center justify-between text-sm">
+                  <div
+                    key={k}
+                    className="flex items-center justify-between text-sm"
+                  >
                     <span className="inline-flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
@@ -471,13 +609,13 @@ useSocket({
                       </span>
                     </span>
                     <span className="font-mono text-xs text-muted-foreground">
-                      {breakdown[k]?.count || 0} · {breakdown[k]?.percentage || 0}%
+                      {breakdown[k]?.count || 0} ·{" "}
+                      {breakdown[k]?.percentage || 0}%
                     </span>
                   </div>
                 ))}
               </div>
 
-              {/* Status summary */}
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4">
                 <div>
                   <div className="label-eyebrow">Confirmed</div>
@@ -515,7 +653,7 @@ useSocket({
               style={{ color: CRIMSON }}
               aria-hidden="true"
             />
-            <h2 className="font-display text-lg  sm:text-2xl">
+            <h2 className="font-display text-lg sm:text-2xl">
               Recent bookings
             </h2>
           </div>
@@ -536,15 +674,17 @@ useSocket({
           <table className="w-full text-sm">
             <thead className="bg-muted text-left">
               <tr className="text-xs uppercase tracking-wider text-muted-foreground">
-                {["ID", "Customer", "Sport", "Date / Time", "Status"].map((h) => (
-                  <th
-                    key={h}
-                    scope="col"
-                    className="whitespace-nowrap px-5 py-3 font-semibold sm:px-6"
-                  >
-                    {h}
-                  </th>
-                ))}
+                {["ID", "Customer", "Sport", "Date / Time", "Status"].map(
+                  (h) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className="whitespace-nowrap px-5 py-3 font-semibold sm:px-6"
+                    >
+                      {h}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -560,13 +700,19 @@ useSocket({
                 ))
               ) : recentSlice.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-14 text-center text-sm text-muted-foreground">
+                  <td
+                    colSpan={5}
+                    className="px-6 py-14 text-center text-sm text-muted-foreground"
+                  >
                     No bookings yet.
                   </td>
                 </tr>
               ) : (
                 recentSlice.map((b) => (
-                  <tr key={b.id} className="transition-colors hover:bg-muted/40">
+                  <tr
+                    key={b.id}
+                    className="transition-colors hover:bg-muted/40"
+                  >
                     <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-muted-foreground sm:px-6">
                       {b.display_id}
                     </td>
@@ -587,11 +733,16 @@ useSocket({
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3 sm:px-6"><SportBadge sport={b.sport_type} /></td>
-                    <td className="whitespace-nowrap px-5 py-3 text-xs text-muted-foreground sm:px-6">
-                      {b.requested_date} · {String(b.requested_time || "").slice(0, 5)}
+                    <td className="px-5 py-3 sm:px-6">
+                      <SportBadge sport={b.sport_type} />
                     </td>
-                    <td className="px-5 py-3 sm:px-6"><Badge status={b.status} /></td>
+                    <td className="whitespace-nowrap px-5 py-3 text-xs text-muted-foreground sm:px-6">
+                      {b.requested_date} ·{" "}
+                      {String(b.requested_time || "").slice(0, 5)}
+                    </td>
+                    <td className="px-5 py-3 sm:px-6">
+                      <Badge status={b.status} />
+                    </td>
                   </tr>
                 ))
               )}
