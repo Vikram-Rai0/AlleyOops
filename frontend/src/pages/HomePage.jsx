@@ -213,8 +213,8 @@ function Hero() {
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === current ? "true" : undefined}
               className={`rounded-full transition-all duration-300 ${i === current
-                ? "w-7 h-[5px] bg-white"
-                : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
+                  ? "w-7 h-[5px] bg-white"
+                  : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
                 }`}
             />
           ))}
@@ -830,35 +830,16 @@ function Training() {
 /* ─── CTA ────────────────────────────────────────────────────── */
 function CTA() {
   return (
-    <section className="relative overflow-hidden py-20 sm:py-24 px-5 sm:px-8 lg:px-10 text-white">
-
-      {/* ── Background video ─────────────────────────────────── */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="absolute inset-0 w-full h-full object-cover object-center"
-      >
-        <source src={ctaBg} type="video/mp4" />
-      </video>
-
-      {/* ── Overlays: brand-red tint + dark scrim for readability ── */}
-      <div className="absolute inset-0 bg-[#C8341A]/75" />
-      <div className="absolute inset-0 bg-black/30" />
-
-      {/* ── Diagonal line texture (same as before, kept subtle) ── */}
+    <section className="bg-[#C8341A] py-20 sm:py-24 px-5 sm:px-8 lg:px-10 relative overflow-hidden">
       <div
-        className="absolute inset-0 opacity-[0.05]"
+        className="absolute inset-0 opacity-[0.06]"
         style={{
           backgroundImage:
             "repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 1px,transparent 40px)",
         }}
       />
-
-      {/* ── Content ──────────────────────────────────────────── */}
       <div className="relative z-10 text-center max-w-4xl mx-auto">
-
+        {/* Heading blurs in */}
         <BlurReveal>
           <h2
             className="font-display font-black uppercase text-white leading-[0.88] mb-4 sm:mb-5"
@@ -870,6 +851,7 @@ function CTA() {
           </h2>
         </BlurReveal>
 
+        {/* Sub-copy + button fade up */}
         <FadeUp delay={0.2}>
           <p className="text-white/65 text-sm sm:text-[15px] mb-8 sm:mb-10 font-light">
             No deposit required. Pay cash on arrival.
@@ -877,16 +859,12 @@ function CTA() {
           <MagneticButton>
             <Link
               to="/book"
-              className="inline-flex items-center gap-2.5 bg-white text-[#C8341A] font-black
-                         px-8 sm:px-10 py-3.5 sm:py-4 rounded-lg text-sm sm:text-[15px]
-                         hover:bg-red-50 transition-all hover:-translate-y-0.5
-                         hover:shadow-2xl hover:shadow-black/20"
+              className="inline-flex items-center gap-2.5 bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4 rounded-lg text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
             >
               Book a Court →
             </Link>
           </MagneticButton>
         </FadeUp>
-
       </div>
     </section>
   );
