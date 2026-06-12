@@ -32,7 +32,6 @@ function useDateTabs() {
       DAY2_STR: day2Str,
       DAY_TABS: options.map((opt) => ({
         label: opt.label,
-        sub: format(opt.date, "EEEE, MMM d"),
         value: opt.dateStr,
         date: opt.date,
       })),
@@ -90,7 +89,8 @@ const step2Schema = z.object({
   sport_type: z.enum(["basketball", "pickleball"], {
     errorMap: () => ({ message: "Pick a sport to continue" }),
   }),
-  duration: z.coerce.number().int().min(1).max(3),
+  // FIX: max was 3 but UI shows buttons 1–5 and backend allows up to 5.
+  duration: z.coerce.number().int().min(1).max(5),
   requested_date: z.string().min(1, "Choose a day"),
   requested_time: z.preprocess(
     (v) => v ?? "",
@@ -103,6 +103,40 @@ const step2Schema = z.object({
     .regex(/^[^<>{}]*$/, "Notes contain invalid characters")
     .optional(),
 });
+
+/* ─── fieldClass (shared) ────────────────────────────────────── */
+/**
+ * Returns the className string for a text input.
+ *
+ * Border logic:
+ *   - Neutral (gray)  → field untouched and form not yet submitted
+ *   - Red             → field has changed (dirty) OR form was submitted, AND there is an error
+ *   - Green           → field has changed (dirty) AND there is no error
+ *                       optional fields also require non-empty content to earn green
+ *
+ * @param {string}  name       - react-hook-form field name
+ * @param {object}  formState  - { errors, dirtyFields, isSubmitted }
+ * @param {Function} getValues - react-hook-form getValues
+ * @param {boolean} optional   - if true, an empty value won't show green
+ */
+const getFieldClass = (name, { errors, dirtyFields, isSubmitted }, getValues, optional = false) => {
+  const base =
+    "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all duration-200";
+
+  const hasError = !!errors[name];
+  const isDirty = !!dirtyFields[name];
+  const isActive = isDirty || isSubmitted;
+  const showError = hasError && isActive;
+  const val = getValues(name);
+  const hasContent = val != null && val !== "";
+  const showValid = !hasError && isDirty && (!optional || hasContent);
+
+  if (showError)
+    return `${base} border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/10`;
+  if (showValid)
+    return `${base} border-green-500 bg-green-50/30 focus:border-green-600 focus:ring-2 focus:ring-green-500/10`;
+  return `${base} border-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10`;
+};
 
 /* ─── FieldError ─────────────────────────────────────────────── */
 // Renders a red error message that blinks on each submit attempt.
@@ -188,44 +222,11 @@ function Step1({ onNext }) {
     formState: { errors, dirtyFields, isSubmitted, submitCount },
   } = useForm({
     resolver: zodResolver(step1Schema),
-    // Validate on every keystroke so borders update in real-time.
-    // Visual feedback is gated on dirtyFields so the form doesn't
-    // scream at the user before they've had a chance to type.
     mode: "onChange",
   });
 
-  /**
-   * Returns the full className string for a text input.
-   *
-   * Border logic:
-   *   - Neutral (gray)  → field untouched and form not yet submitted
-   *   - Red             → field has changed (dirty) OR form was submitted, AND there is an error
-   *   - Green           → field has changed (dirty) AND there is no error
-   *                       optional fields also require non-empty content to earn green
-   *
-   * @param {string}  name     - react-hook-form field name
-   * @param {boolean} optional - if true, an empty value won't show green
-   */
-  const fieldClass = (name, optional = false) => {
-    const hasError = !!errors[name];
-    const isDirty = !!dirtyFields[name];
-    // Activate validation display once user has typed OR after a submit attempt
-    const isActive = isDirty || isSubmitted;
-    const showError = hasError && isActive;
-    // Optional fields (e.g. email) only earn a green border when they contain content
-    const val = getValues(name);
-    const hasContent = val != null && val !== "";
-    const showValid = !hasError && isDirty && (!optional || hasContent);
-
-    const base =
-      "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all duration-200";
-
-    if (showError)
-      return `${base} border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/10`;
-    if (showValid)
-      return `${base} border-green-500 bg-green-50/30 focus:border-green-600 focus:ring-2 focus:ring-green-500/10`;
-    return `${base} border-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10`;
-  };
+  const fieldClass = (name, optional = false) =>
+    getFieldClass(name, { errors, dirtyFields, isSubmitted }, getValues, optional);
 
   return (
     <form onSubmit={handleSubmit(onNext)}>
@@ -274,7 +275,6 @@ function Step1({ onNext }) {
               {...register("email")}
               type="email"
               placeholder="you@example.com"
-              // optional=true → empty value stays gray, not green
               className={fieldClass("email", true)}
             />
             <FieldError
@@ -442,7 +442,6 @@ function SlotGrid({ slots, selectedTime, duration, onSelect, onBlockError }) {
 /* ─── Step 2 ─────────────────────────────────────────────────── */
 function Step2({ onNext, onBack }) {
   const { TODAY_STR, TOMORROW_STR, DAY_TABS } = useDateTabs();
-  // For the time-slot error box blink (not a standard input, handled inline)
   const reducedMotion = useReducedMotion();
 
   const {
@@ -500,8 +499,6 @@ function Step2({ onNext, onBack }) {
         ? slotData.tomorrow
         : slotData.day_after || [];
 
-  // Include shouldDirty: true so button-driven fields participate in
-  // the dirty-state tracking used by fieldClass and error display.
   const handleDurationChange = (d) => {
     setValue("duration", d, { shouldValidate: true, shouldDirty: true });
     setValue("requested_time", "", { shouldValidate: false });
@@ -517,28 +514,8 @@ function Step2({ onNext, onBack }) {
     setBlockError(null);
   };
 
-  /**
-   * Same field-class logic as Step 1.
-   * See Step1.fieldClass for full documentation.
-   */
-  const fieldClass = (name, optional = false) => {
-    const hasError = !!errors[name];
-    const isDirty = !!dirtyFields[name];
-    const isActive = isDirty || isSubmitted;
-    const showError = hasError && isActive;
-    const val = getValues(name);
-    const hasContent = val != null && val !== "";
-    const showValid = !hasError && isDirty && (!optional || hasContent);
-
-    const base =
-      "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all duration-200";
-
-    if (showError)
-      return `${base} border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/10`;
-    if (showValid)
-      return `${base} border-green-500 bg-green-50/30 focus:border-green-600 focus:ring-2 focus:ring-green-500/10`;
-    return `${base} border-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10`;
-  };
+  const fieldClass = (name, optional = false) =>
+    getFieldClass(name, { errors, dirtyFields, isSubmitted }, getValues, optional);
 
   const formatTime12 = (pad) => {
     if (!pad) return "";
@@ -552,8 +529,6 @@ function Step2({ onNext, onBack }) {
     ? String(Number(time.slice(0, 2)) + duration).padStart(2, "0") + ":00"
     : "";
 
-  // Whether to show the sport-type container's error ring.
-  // Only after the user has tried to submit without picking a sport.
   const sportHasError = !!errors.sport_type && isSubmitted;
 
   return (
@@ -564,10 +539,6 @@ function Step2({ onNext, onBack }) {
           <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
             Sport <span className="text-red-600">*</span>
           </label>
-          {/*
-            Red ring on the options container when submitted without
-            a selection — gives the group a clear error boundary.
-          */}
           <div
             className={`grid grid-cols-2 gap-3 rounded-xl transition-all duration-200 ${
               sportHasError ? "ring-1 ring-red-400/50 p-1 -m-1" : ""
@@ -643,12 +614,14 @@ function Step2({ onNext, onBack }) {
                 key={d.value}
                 type="button"
                 onClick={() => handleDayChange(d.value)}
-                className={`flex flex-col items-center justify-center w-15 sm:w-17 h-[60px] sm:h-[70px] rounded-md border-2 transition-all
-          ${
-            selectedDate === d.value
-              ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
-              : "border-gray-200 bg-white/60 hover:border-gray-300"
-          }`}
+                // FIX: w-15/w-17 are not in Tailwind's default spacing scale.
+                // Replaced with w-16/w-[72px] which are valid.
+                className={`flex flex-col items-center justify-center w-16 sm:w-[72px] h-[60px] sm:h-[70px] rounded-md border-2 transition-all
+                  ${
+                    selectedDate === d.value
+                      ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
+                      : "border-gray-200 bg-white/60 hover:border-gray-300"
+                  }`}
               >
                 <span
                   className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${
@@ -766,7 +739,6 @@ function Step2({ onNext, onBack }) {
             {...register("notes")}
             maxLength={240}
             placeholder="Anything we should know? (e.g. number of players, special requests)"
-            // optional=true → empty textarea stays gray, green only once content exists
             className={`${fieldClass("notes", true)} resize-none h-24`}
           />
           <FieldError
