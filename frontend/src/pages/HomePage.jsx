@@ -1,5 +1,5 @@
 // src/pages/HomePage.jsx
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../hooks/useSocket";
@@ -8,7 +8,6 @@ import { publicApi } from "../api/index";
 import { ArrowRight } from "lucide-react";
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
-import heroBg from "../assets/heroSectionBg.webp";
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
 import FadeUp from "../components/animations/FadeUp";
@@ -19,73 +18,219 @@ import ZoomImage from "../components/animations/ZoomImage";
 import ScaleReveal from "../components/animations/ScaleReveal";
 import BlurReveal from "../components/animations/BlurReveal";
 import SlideRight from "../components/animations/SlideRight";
-import { BasketballIcon,PickleballIcon,TaekwondoIcon } from "../components/ui/SportIcons";
+import { BasketballIcon, PickleballIcon, TaekwondoIcon } from "../components/ui/SportIcons";
+import slide2 from "../assets/hero1.jpg";
+import slide3 from "../assets/hero2.jpg";
+import slide4 from "../assets/hero3.jpg";
+import slide5 from "../assets/hero4.jpg";
+import slide6 from "../assets/hero5.png";
 
+
+const HERO_SLIDES = [
+  {
+    img: slide6,
+    eyebrow: "SPORTZONE KATHMANDU · EST. 2018",
+    headline: "BOOK YOUR\nCOURT TODAY",
+    sub: "Open every day 6AM–8PM. Instant booking, confirmed within 24 hours.",
+  },
+  {
+    img: slide2,
+    eyebrow: "PREMIUM BASKETBALL",
+    headline: "3×3 HALF\nCOURT RENTAL",
+    sub: "Professional hoop setup, LED lighting, and a tournament-ready surface in Lazimpat.",
+  },
+  {
+    img: slide3,
+    eyebrow: "COMPETE · TRAIN · IMPROVE",
+    headline: "PLAY YOUR\nBEST GAME",
+    sub: "The only premium indoor court in central Kathmandu, built for players who are serious.",
+  },
+  {
+    img: slide4,
+    eyebrow: "PICKLEBALL · NOW IN KATHMANDU",
+    headline: "PICKLEBALL\nIS HERE",
+    sub: "Nepal's fastest-growing racquet sport. Same court, same rate. Paddles available on request.",
+  },
+  {
+    img: slide5,
+    eyebrow: "ONE COURT · TWO SPORTS",
+    headline: "BASKETBALL\n& PICKLEBALL",
+    sub: "One booking. One premium court. Choose your sport on the day.",
+  },
+];
 /* ─── Hero ──────────────────────────────────────────────────── */
 function Hero() {
+  const [current, setCurrent] = useState(0);
+  const total = HERO_SLIDES.length;
+
+  const goTo = useCallback(
+    (idx) => setCurrent(((idx % total) + total) % total),
+    [total]
+  );
+
+  useEffect(() => {
+    const id = setInterval(() => setCurrent((c) => (c + 1) % total), 3000);
+    return () => clearInterval(id);
+  }, [total]);
+
   return (
     <section className="relative isolate overflow-hidden text-white">
-      <img
-  src={heroBg}
-  alt="AlleyOops court"
-  fetchPriority="high"           // ← was fetchpriority
-  loading="eager"
-  decoding="async"
-  className="absolute inset-0 w-full h-full object-cover object-center -z-10"
-/>
-      <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#020617]/45 to-black/70 bg-slate-700/40" />
+      {/* ── Keyframes ────────────────────────────────────────── */}
+      <style>{`
+        @keyframes hKBIn {
+          from { transform: scale(1.00) translate(0px,   0px); }
+          to   { transform: scale(1.10) translate(-10px, -5px); }
+        }
+        @keyframes hKBOut {
+          from { transform: scale(1.10) translate(-10px, -5px); }
+          to   { transform: scale(1.00) translate(0px,   0px); }
+        }
+        .hero-kb-even { animation: hKBIn  8s ease-in-out infinite alternate; }
+        .hero-kb-odd  { animation: hKBOut 8s ease-in-out infinite alternate; }
 
-      <div className="container-page relative py-12 md:py-40">
-        {/* Eyebrow */}
-        <BlurReveal>
-          <span className="font-sans label-eyebrow text-white/70 text-[12px] font-semibold">
-            SPORTZONE KATHMANDU · EST. 2018
-          </span>
-        </BlurReveal>
+        .hero-wrap {
+          height: 100vh;
+          height: 100svh;
+          min-height: 580px;
+          max-height: 920px;
+        }
 
-        {/* Heading */}
-        <BlurReveal delay={0.15}>
-          <h1
-            className="mt-4 max-w-4xl font-display scale-y-100 leading-[0.90] from-neutral-50 tracking-wide font-semibold text-balance"
-            style={{ fontSize: "clamp(3.7rem, 5vw, 5rem)" }}
+        @media (prefers-reduced-motion: reduce) {
+          .hero-kb-even,
+          .hero-kb-odd { animation: none; }
+        }
+      `}</style>
+
+      {/* ── Slide stack ──────────────────────────────────────── */}
+      <div className="hero-wrap relative">
+
+        {HERO_SLIDES.map((slide, i) => (
+          <div
+            key={i}
+            aria-hidden={i !== current}
+            className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
+            style={{ opacity: i === current ? 1 : 0 }}
           >
-            BOOK YOUR COURT
-            <br />
-            TODAY
-          </h1>
-        </BlurReveal>
-
-        {/* Sub-copy */}
-        <FadeUp delay={0.28}>
-          <p className="mt-6 max-w-xl text-md text-white/80">
-            Open every day 6AM to 8PM. Instant booking, confirmed within 24
-            hours.
-          </p>
-        </FadeUp>
-
-        {/* CTA row */}
-        <FadeUp delay={0.4}>
-          <div className="mt-10 flex flex-wrap gap-4">
-            <MagneticButton>
-              <Link
-                to="/book"
-                className="group inline-flex items-center gap-2 rounded-md bg-[#C8341A] px-7 py-4 font-semibold shadow-cta transition hover:bg-[#b02e17] hover:scale-[1.02]"
-              >
-                Book a Court →
-              </Link>
-            </MagneticButton>
-            <a
-              href="#availability"
-              className="inline-flex items-center gap-2 rounded-md border border-white/30 bg-white/5 px-7 py-4 font-semibold text-white backdrop-blur transition hover:bg-white/10"
-            >
-              View live availability
-            </a>
+            <img
+              src={slide.img}
+              alt={slide.eyebrow}
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "low"}
+              decoding="async"
+              className={`absolute inset-0 w-full h-full object-cover object-center ${i % 2 === 0 ? "hero-kb-even" : "hero-kb-odd"
+                }`}
+            />
           </div>
-        </FadeUp>
+        ))}
+
+        {/* ── Gradient overlay ─────────────────────────────── */}
+        <div className="pointer-events-none absolute inset-0 z-10">
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+        </div>
+
+        {/* ── Static text content ──────────────────────────── */}
+        <div className="absolute inset-0 z-20 flex items-end pb-20 sm:pb-24 md:pb-28">
+          <div className="container-page w-full">
+            <div className="max-w-2xl">
+              <span className="block font-sans text-[10px] sm:text-[11px] font-bold
+                               tracking-[0.26em] uppercase text-white/50 mb-3">
+                SPORTZONE KATHMANDU · EST. 2018
+              </span>
+              <h1
+                className="font-display uppercase font-semibold leading-[0.88]
+                           tracking-wide text-white mb-5 whitespace-pre-line"
+                style={{ fontSize: "clamp(3.2rem, 6vw, 5.5rem)" }}
+              >
+                {"BOOK YOUR\nCOURT TODAY"}
+              </h1>
+              <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8 leading-relaxed">
+                Open every day 6AM–8PM. Instant booking, confirmed within 24 hours.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <MagneticButton>
+                  <Link
+                    to="/book"
+                    className="inline-flex items-center gap-2 rounded-md bg-[#C8341A]
+                               px-7 py-[14px] text-sm font-semibold shadow-cta
+                               transition hover:bg-[#b02e17] hover:scale-[1.02]"
+                  >
+                    Book a Court →
+                  </Link>
+                </MagneticButton>
+                <a
+                  href="#availability"
+                  className="inline-flex items-center gap-2 rounded-md border
+                             border-white/30 bg-white/5 px-7 py-[14px] text-sm
+                             font-semibold text-white backdrop-blur transition
+                             hover:bg-white/10"
+                >
+                  View live availability
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Prev arrow ───────────────────────────────────── */}
+        <button
+          onClick={() => goTo(current - 1)}
+          aria-label="Previous slide"
+          className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
+                     w-10 h-10 sm:w-11 sm:h-11 rounded-full
+                     bg-white/10 hover:bg-white/25 border border-white/20
+                     backdrop-blur-sm flex items-center justify-center text-white
+                     transition-all duration-200 hover:scale-110 active:scale-95"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M11 14L6 9l5-5" stroke="currentColor" strokeWidth="1.75"
+              strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        {/* ── Next arrow ───────────────────────────────────── */}
+        <button
+          onClick={() => goTo(current + 1)}
+          aria-label="Next slide"
+          className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
+                     w-10 h-10 sm:w-11 sm:h-11 rounded-full
+                     bg-white/10 hover:bg-white/25 border border-white/20
+                     backdrop-blur-sm flex items-center justify-center text-white
+                     transition-all duration-200 hover:scale-110 active:scale-95"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M7 4l5 5-5 5" stroke="currentColor" strokeWidth="1.75"
+              strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        {/* ── Dot / pill indicators ────────────────────────── */}
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-[7px]">
+          {HERO_SLIDES.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => goTo(i)}
+              aria-label={`Go to slide ${i + 1}`}
+              aria-current={i === current ? "true" : undefined}
+              className={`rounded-full transition-all duration-300 ${i === current
+                  ? "w-7 h-[5px] bg-white"
+                  : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
+                }`}
+            />
+          ))}
+        </div>
+
+        {/* ── Slide counter (desktop only) ─────────────────── */}
+        <div className="absolute top-7 right-8 z-30 hidden sm:flex items-center gap-2.5
+                        text-[10px] font-bold tracking-[0.22em] text-white/40">
+          <span className="text-white/90">{String(current + 1).padStart(2, "0")}</span>
+          <span className="w-7 h-px bg-white/25" />
+          <span>{String(total).padStart(2, "0")}</span>
+        </div>
       </div>
 
-      {/* Stats bar */}
-      <div className="relative border-t border-white/10 bg-[#191825]/60 backdrop-blur">
+      {/* ── Stats bar ────────────────────────────────────────── */}
+      <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
         <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
           {[
             ["1", "Courts"],
@@ -95,12 +240,8 @@ function Hero() {
             <StaggerItem key={label}>
               <div className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
-                  <div className="font-display text-3xl font-semibold md:text-4xl">
-                    {val}
-                  </div>
-                  <div className="text-xs uppercase tracking-widest text-white/60">
-                    {label}
-                  </div>
+                  <div className="font-display text-3xl font-semibold md:text-4xl">{val}</div>
+                  <div className="text-xs uppercase tracking-widest text-white/60">{label}</div>
                 </div>
               </div>
             </StaggerItem>
@@ -391,8 +532,8 @@ function Availability() {
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
                 className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${activeDay === d.key
-                    ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
-                    : "border-gray-200 bg-white/60 hover:border-gray-300"
+                  ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
+                  : "border-gray-200 bg-white/60 hover:border-gray-300"
                   }`}
               >
                 <span
@@ -689,16 +830,35 @@ function Training() {
 /* ─── CTA ────────────────────────────────────────────────────── */
 function CTA() {
   return (
-    <section className="bg-[#C8341A] py-20 sm:py-24 px-5 sm:px-8 lg:px-10 relative overflow-hidden">
+    <section className="relative overflow-hidden py-20 sm:py-24 px-5 sm:px-8 lg:px-10 text-white">
+
+      {/* ── Background video ─────────────────────────────────── */}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="absolute inset-0 w-full h-full object-cover object-center"
+      >
+        <source src={ctaBg} type="video/mp4" />
+      </video>
+
+      {/* ── Overlays: brand-red tint + dark scrim for readability ── */}
+      <div className="absolute inset-0 bg-[#C8341A]/75" />
+      <div className="absolute inset-0 bg-black/30" />
+
+      {/* ── Diagonal line texture (same as before, kept subtle) ── */}
       <div
-        className="absolute inset-0 opacity-[0.06]"
+        className="absolute inset-0 opacity-[0.05]"
         style={{
           backgroundImage:
             "repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 1px,transparent 40px)",
         }}
       />
+
+      {/* ── Content ──────────────────────────────────────────── */}
       <div className="relative z-10 text-center max-w-4xl mx-auto">
-        {/* Heading blurs in */}
+
         <BlurReveal>
           <h2
             className="font-display font-black uppercase text-white leading-[0.88] mb-4 sm:mb-5"
@@ -710,7 +870,6 @@ function CTA() {
           </h2>
         </BlurReveal>
 
-        {/* Sub-copy + button fade up */}
         <FadeUp delay={0.2}>
           <p className="text-white/65 text-sm sm:text-[15px] mb-8 sm:mb-10 font-light">
             No deposit required. Pay cash on arrival.
@@ -718,12 +877,16 @@ function CTA() {
           <MagneticButton>
             <Link
               to="/book"
-              className="inline-flex items-center gap-2.5 bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4 rounded-lg text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
+              className="inline-flex items-center gap-2.5 bg-white text-[#C8341A] font-black
+                         px-8 sm:px-10 py-3.5 sm:py-4 rounded-lg text-sm sm:text-[15px]
+                         hover:bg-red-50 transition-all hover:-translate-y-0.5
+                         hover:shadow-2xl hover:shadow-black/20"
             >
               Book a Court →
             </Link>
           </MagneticButton>
         </FadeUp>
+
       </div>
     </section>
   );
