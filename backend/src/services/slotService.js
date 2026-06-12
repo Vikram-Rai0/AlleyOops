@@ -27,7 +27,7 @@ const currentTimeStr = () => nstTimeStr();
 // ── Public: today + tomorrow + day-after slots ─────────────────
 
 export const getPublicSlots = async () => {
-  const today = todayStr();
+  const today   = todayStr();
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
@@ -37,7 +37,7 @@ export const getPublicSlots = async () => {
   if (!court) return { today: [], tomorrow: [], day_after: [] };
 
   await Promise.all([
-    ensureInstances(today, court.id),
+    ensureInstances(today,    court.id),
     ensureInstances(tomorrow, court.id),
     ensureInstances(dayAfter, court.id),
   ]);
@@ -49,10 +49,6 @@ export const getPublicSlots = async () => {
      JOIN   courts c ON ts.court_id = c.id
      WHERE  ts.court_id = ?
        AND  ts.date IN (?, ?, ?)
-       -- FIX B5: exclude both 'blocked' AND 'inactive' from the public view.
-       -- 'inactive' means the admin toggled the slot off — users should not
-       -- see it at all. 'blocked' is an admin hard-block. Neither belongs
-       -- in the public availability list.
        AND  ts.status NOT IN ('blocked', 'inactive')
      ORDER  BY ts.date ASC, ts.start_time ASC`,
     [court.id, today, tomorrow, dayAfter],
@@ -63,30 +59,20 @@ export const getPublicSlots = async () => {
 
   const nowTime = currentTimeStr();
 
-  // FIX B1: map DB status → public-facing display status.
-  // Admin side keeps 'pending'; public users see 'reserved' so they
-  // understand the slot is held — not available, not confirmed, but taken.
-  // All other statuses pass through unchanged.
-  const toPublicStatus = (status) => (status === "pending" ? "reserved" : status);
-
-  const normalize = (row) => ({ ...row, status: toPublicStatus(row.status) });
-
   const todaySlots = rows
     .filter((r) => norm(r.date) === today)
     .filter((r) => {
       const slotStart = String(r.start_time).slice(0, 5);
-      // Only filter out past available slots — reserved/booked slots
-      // from today are still shown (so users know the slot exists but
-      // is taken, rather than getting confused by a time gap).
+      // Only hide past available slots — pending/booked slots still show
+      // so users know the slot is taken rather than seeing a confusing gap.
       if (r.status === "available") return slotStart > nowTime;
       return true;
-    })
-    .map(normalize);
+    });
 
   return {
-    today: todaySlots,
-    tomorrow: rows.filter((r) => norm(r.date) === tomorrow).map(normalize),
-    day_after: rows.filter((r) => norm(r.date) === dayAfter).map(normalize),
+    today:     todaySlots,
+    tomorrow:  rows.filter((r) => norm(r.date) === tomorrow),
+    day_after: rows.filter((r) => norm(r.date) === dayAfter),
   };
 };
 
@@ -95,9 +81,9 @@ export const getPublicSlots = async () => {
 export const listAllSlots = async ({ page, limit, date, status, court_id }) => {
   const conditions = [], params = [];
 
-  if (date) { conditions.push("ts.date = ?"); params.push(date); }
-  if (status) { conditions.push("ts.status = ?"); params.push(status); }
-  if (court_id) { conditions.push("ts.court_id = ?"); params.push(safeId(court_id)); }
+  if (date)     { conditions.push("ts.date = ?");      params.push(date); }
+  if (status)   { conditions.push("ts.status = ?");    params.push(status); }
+  if (court_id) { conditions.push("ts.court_id = ?");  params.push(safeId(court_id)); }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
