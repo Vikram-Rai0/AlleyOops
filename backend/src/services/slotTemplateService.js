@@ -1,10 +1,10 @@
 // src/services/slotTemplateService.js
 import pool from "../config/database.js";
-import { format, addDays } from "date-fns";
+import { nstDateStr } from "../utils/nst.js";
 
 const error = (msg, code = 400) => {
   const e = new Error(msg);
-  e.statusCode    = code;
+  e.statusCode = code;
   e.isOperational = true;
   return e;
 };
@@ -20,13 +20,17 @@ const safeId = (id) => {
   return n;
 };
 
-// ── Date helpers (exported for use in slotService) ─────────────
-export const todayStr    = () => format(new Date(), "yyyy-MM-dd");
-export const tomorrowStr = () => format(addDays(new Date(), 1), "yyyy-MM-dd");
-export const dayAfterStr = () => format(addDays(new Date(), 2), "yyyy-MM-dd");
+// ── NST date helpers (exported for slotService) ───────────────
+// These are thin wrappers around nst.js so callers in this file
+// and in slotService.js can import a single consistent API.
+export const todayStr = () => nstDateStr(0);
+export const tomorrowStr = () => nstDateStr(1);
+export const dayAfterStr = () => nstDateStr(2);
 
 const isValidBookingDate = (dateStr) =>
-  dateStr === todayStr() || dateStr === tomorrowStr() || dateStr === dayAfterStr();
+  dateStr === todayStr() ||
+  dateStr === tomorrowStr() ||
+  dateStr === dayAfterStr();
 
 const getActiveCourt = async () => {
   const [[court]] = await pool.execute(
@@ -64,7 +68,9 @@ async function _doEnsureInstances(dateStr, courtId) {
 
   if (!templates.length) return;
 
-  const placeholders = templates.map(() => "(?, ?, ?, ?, ?, 'available')").join(", ");
+  const placeholders = templates
+    .map(() => "(?, ?, ?, ?, ?, 'available')")
+    .join(", ");
   const values = templates.flatMap((tpl) => [
     courtId,
     tpl.id,
@@ -84,12 +90,12 @@ async function _doEnsureInstances(dateStr, courtId) {
 
 export const listTemplates = async () => {
   const court = await getActiveCourt();
-  const today    = todayStr();
+  const today = todayStr();
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
   await Promise.all([
-    ensureInstances(today,    court.id),
+    ensureInstances(today, court.id),
     ensureInstances(tomorrow, court.id),
     ensureInstances(dayAfter, court.id),
   ]);
@@ -112,14 +118,16 @@ export const listTemplates = async () => {
     [today, tomorrow, dayAfter, court.id],
   );
 
-  return { templates: rows, today, tomorrow, dayAfter };
+return { templates: rows };
 };
 
 // ── Admin: create template ─────────────────────────────────────
 
 export const createTemplate = async ({ start_time, end_time }) => {
-  if (!start_time || !end_time) throw error("start_time and end_time are required.");
-  if (start_time >= end_time)   throw error("Start time must be before end time.");
+  if (!start_time || !end_time)
+    throw error("start_time and end_time are required.");
+  if (start_time >= end_time)
+    throw error("Start time must be before end time.");
 
   const court = await getActiveCourt();
 
@@ -127,7 +135,8 @@ export const createTemplate = async ({ start_time, end_time }) => {
     `SELECT id FROM slot_templates WHERE court_id = ? AND start_time < ? AND end_time > ?`,
     [court.id, end_time, start_time],
   );
-  if (overlap.length > 0) throw error("Template overlaps with an existing one.", 409);
+  if (overlap.length > 0)
+    throw error("Template overlaps with an existing one.", 409);
 
   const [result] = await pool.execute(
     `INSERT INTO slot_templates (court_id, start_time, end_time) VALUES (?, ?, ?)`,
@@ -135,7 +144,9 @@ export const createTemplate = async ({ start_time, end_time }) => {
   );
 
   const dates = [todayStr(), tomorrowStr(), dayAfterStr()];
-  const placeholders = dates.map(() => "(?, ?, ?, ?, ?, 'available')").join(", ");
+  const placeholders = dates
+    .map(() => "(?, ?, ?, ?, ?, 'available')")
+    .join(", ");
   const values = dates.flatMap((dateStr) => [
     court.id,
     result.insertId,
@@ -150,7 +161,13 @@ export const createTemplate = async ({ start_time, end_time }) => {
     values,
   );
 
-  return { id: result.insertId, court_id: court.id, start_time, end_time, is_active: 1 };
+  return {
+    id: result.insertId,
+    court_id: court.id,
+    start_time,
+    end_time,
+    is_active: 1,
+  };
 };
 
 // ── Admin: delete template ─────────────────────────────────────
@@ -158,7 +175,7 @@ export const createTemplate = async ({ start_time, end_time }) => {
 export const deleteTemplate = async (rawId) => {
   const id = safeId(rawId);
 
-  const today    = todayStr();
+  const today = todayStr();
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
@@ -187,11 +204,17 @@ export const deleteTemplate = async (rawId) => {
 
   if (slotIds.length > 0) {
     const ph = slotIds.map(() => "?").join(",");
-    await pool.execute(`DELETE FROM booking_slots WHERE slot_id IN (${ph})`, slotIds);
+    await pool.execute(
+      `DELETE FROM booking_slots WHERE slot_id IN (${ph})`,
+      slotIds,
+    );
     await pool.execute(`DELETE FROM time_slots WHERE id IN (${ph})`, slotIds);
   }
 
-  const [result] = await pool.execute("DELETE FROM slot_templates WHERE id = ?", [id]);
+  const [result] = await pool.execute(
+    "DELETE FROM slot_templates WHERE id = ?",
+    [id],
+  );
   if (result.affectedRows === 0) throw error("Template not found.", 404);
 
   return { id, deleted: true };
@@ -203,7 +226,7 @@ export const toggleInstance = async ({ template_id, date }) => {
   template_id = safeId(template_id);
   if (!date) throw error("date is required.");
 
-  const today    = todayStr();
+  const today = todayStr();
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
 
@@ -228,12 +251,25 @@ export const toggleInstance = async ({ template_id, date }) => {
       [slot.id],
     );
     if (activeBooking) {
-      throw error(`Cannot toggle — slot has an active ${slot.status} booking.`, 409);
+      throw error(
+        `Cannot toggle — slot has an active ${slot.status} booking.`,
+        409,
+      );
     }
   }
 
   const next = slot.status === "available" ? "inactive" : "available";
-  await pool.execute("UPDATE time_slots SET status = ? WHERE id = ?", [next, slot.id]);
+  await pool.execute("UPDATE time_slots SET status = ? WHERE id = ?", [
+    next,
+    slot.id,
+  ]);
 
-  return { id: slot.id, template_id, date, status: next, start_time: slot.start_time, end_time: slot.end_time };
+  return {
+    id: slot.id,
+    template_id,
+    date,
+    status: next,
+    start_time: slot.start_time,
+    end_time: slot.end_time,
+  };
 };
