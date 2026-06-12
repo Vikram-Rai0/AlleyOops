@@ -26,13 +26,13 @@ function Hero() {
   return (
     <section className="relative isolate overflow-hidden text-white">
       <img
-        src={heroBg}
-        alt="AlleyOops court"
-        fetchpriority="high"
-        loading="eager"
-        decoding="async"
-        className="absolute inset-0 w-full h-full object-cover object-center -z-10"
-      />
+  src={heroBg}
+  alt="AlleyOops court"
+  fetchPriority="high"           // ← was fetchpriority
+  loading="eager"
+  decoding="async"
+  className="absolute inset-0 w-full h-full object-cover object-center -z-10"
+/>
       <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#020617]/45 to-black/70 bg-slate-700/40" />
 
       <div className="container-page relative py-12 md:py-40">
