@@ -189,6 +189,8 @@ app.use(errorHandler);
 // ── Server Startup ────────────────────────────────────────────
 const start = async () => {
   await testConnection();
+  await redisClient.ping();         // add this
+  logger.info({ message: 'Redis ready' });
 
   const httpServer = createServer(app);
 
@@ -245,4 +247,7 @@ const start = async () => {
   });
 };
 
-start();
+start().catch((err) => {
+  logger.error({ message: 'Startup failed', error: err.message, stack: err.stack });
+  process.exit(1);
+});
