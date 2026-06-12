@@ -80,7 +80,7 @@ const formatSlot = (slot) => ({
  */
 const isWithinHoldWindow = (entry) => {
   if (!entry.notifiedAt) return false;
-  const elapsed = Date.now() - new Date(entry.notifiedAt).getTime();
+  const elapsed = Date.now() - new Date(String(entry.notifiedAt) + "Z").getTime();
   return elapsed < HOLD_WINDOW_MS;
 };
 
