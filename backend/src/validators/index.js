@@ -1,5 +1,19 @@
 import Joi from "joi";
 
+// ── Nepal Standard Time helpers ───────────────────────────────
+// NST = UTC+05:45. No DST, ever.
+// Compute the current date in NST regardless of the Node process TZ.
+// We add 5h45m to UTC epoch, then read the UTC date fields — that gives
+// us the NST calendar date without relying on TZ env being set.
+const NST_OFFSET_MS = (5 * 60 + 45) * 60 * 1000; // 20700000 ms
+
+function todayNST() {
+  const nst = new Date(Date.now() + NST_OFFSET_MS);
+  // Return a Date representing NST midnight expressed as a UTC timestamp.
+  // This is what we compare against new Date('YYYY-MM-DD') which is also UTC midnight.
+  return new Date(Date.UTC(nst.getUTCFullYear(), nst.getUTCMonth(), nst.getUTCDate()));
+}
+
 const id = Joi.number().integer().positive();
 const sport = Joi.string().valid("basketball", "pickleball");
 const status = (values) => Joi.string().valid(...values);
@@ -7,18 +21,19 @@ const status = (values) => Joi.string().valid(...values);
 const calendarDate = Joi.string()
   .pattern(/^\d{4}-\d{2}-\d{2}$/)
   .custom((value, helpers) => {
-    const d = new Date(value);
+    const d = new Date(value); // YYYY-MM-DD parses as UTC midnight per spec
     if (isNaN(d.getTime())) return helpers.error("any.invalid");
     if (d.toISOString().slice(0, 10) !== value) return helpers.error("any.invalid");
 
-    // Reject past dates — can't book yesterday
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Reject past dates — compared against NST "today midnight" so a
+    // Nepal user at 23:59 can still book for today, and the 00:00–05:44
+    // window correctly rejects yesterday.
+    const today = todayNST();
     if (d < today) return helpers.error("date.past");
 
     // Reject dates more than 30 days in the future
     const maxDate = new Date(today);
-    maxDate.setDate(maxDate.getDate() + 30);
+    maxDate.setUTCDate(maxDate.getUTCDate() + 30);
     if (d > maxDate) return helpers.error("date.tooFar");
 
     return value;
