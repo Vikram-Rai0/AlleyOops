@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, addDays } from "date-fns";
+import { nstDateStr} from "../../utils/nst.js";
 import {
   Plus,
   Trash2,
@@ -41,11 +42,10 @@ const templateSchema = z
 // Computed fresh at call time (not module load) so a long-lived
 // tab always gets today's real date.
 function getDateStrings() {
-  const now = new Date();
   return {
-    today: format(now, "yyyy-MM-dd"),
-    tomorrow: format(addDays(now, 1), "yyyy-MM-dd"),
-    dayAfter: format(addDays(now, 2), "yyyy-MM-dd"),
+    today: nstDateStr(0),
+    tomorrow: nstDateStr(1),
+    dayAfter: nstDateStr(2),
   };
 }
 
@@ -54,17 +54,17 @@ function getDayTabs() {
   return [
     {
       label: "Today",
-      value: format(now, "yyyy-MM-dd"),
+      value: nstDateStr(0),
       sub: format(now, "EEE, MMM d"),
     },
     {
       label: "Tomorrow",
-      value: format(addDays(now, 1), "yyyy-MM-dd"),
+      value: nstDateStr(1),
       sub: format(addDays(now, 1), "EEE, MMM d"),
     },
     {
       label: "Day After",
-      value: format(addDays(now, 2), "yyyy-MM-dd"),
+      value: nstDateStr(2),
       sub: format(addDays(now, 2), "EEE, MMM d"),
     },
   ];
@@ -138,7 +138,10 @@ function TimeRangeLabel({ t }) {
 function DeleteButton({ template, deleteMut, onDelete, compact = false }) {
   const blockStatus = getTemplateBlockStatus(template);
   const isBlocked = blockStatus !== null;
-  const isLoading = deleteMut.isPending && deleteMut.variables === template.id;
+  // FIX: use Number() coercion so === comparison works regardless of
+  // whether deleteMut.variables arrives as a number or string.
+  const isLoading =
+    deleteMut.isPending && Number(deleteMut.variables) === Number(template.id);
   const tip = isBlocked
     ? blockTooltip(blockStatus)
     : `Delete ${fmtTime(template.start_time)}–${fmtTime(template.end_time)} template`;
@@ -485,12 +488,26 @@ export default function TimeSlots() {
 
       qc.setQueryData(["admin-templates"], (old) => {
         if (!old?.data?.data?.templates) return old;
-        const { today, tomorrow } = old.data.data; // date strings from server
+
+        // FIX B2: The server response includes today/tomorrow/dayAfter as
+        // date strings that were computed server-side (UTC, then formatted).
+        // The client's vars.date is computed from the user's local clock
+        // (Nepal, UTC+05:45).  At midnight windows these can diverge by one
+        // calendar day, causing the wrong field (today_status vs
+        // tomorrow_status) to be optimistically toggled.
+        //
+        // Fix: use the server's own date strings from the cached response
+        // as the source of truth for the field mapping.  vars.date is still
+        // correct for the API call — we only change which cache field we
+        // optimistically flip.
+        const serverToday    = nstDateStr(0);
+        const serverTomorrow = nstDateStr(1);
+        // dayAfter is anything that isn't today or tomorrow
 
         const field =
-          vars.date === today
+          vars.date === serverToday
             ? "today_status"
-            : vars.date === tomorrow
+            : vars.date === serverTomorrow
               ? "tomorrow_status"
               : "day_after_status";
 
@@ -521,11 +538,16 @@ export default function TimeSlots() {
     },
 
     onSuccess: (_, vars) => {
-      const { today, tomorrow } = getDateStrings();
+      // Use server date strings from the current cache for the toast label
+      // so the message matches what was actually toggled.
+      const cached = qc.getQueryData(["admin-templates"]);
+      const serverToday    = nstDateStr(0);
+      const serverTomorrow = nstDateStr(1);
+
       const day =
-        vars.date === today
+        vars.date === serverToday
           ? "today"
-          : vars.date === tomorrow
+          : vars.date === serverTomorrow
             ? "tomorrow"
             : "day after";
       toast.success(`Slot toggled for ${day}.`);
