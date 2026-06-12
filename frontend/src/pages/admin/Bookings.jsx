@@ -19,6 +19,7 @@ import Pagination from "../../components/ui/Pagination";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { useSocket } from "../../hooks/useSocket";
+import { nstDateStr, nstDate } from "../../utils/nst.js";
 
 const STATUS_CONFIG = {
   all: { label: "All", tabBg: "#1C1C1C" },
@@ -32,6 +33,25 @@ const STATUSES = Object.keys(STATUS_CONFIG);
 const LOCKED = new Set(["completed", "auto_completed"]);
 
 const MIN_SEARCH_CHARS = 2;
+
+// ── Date filter constants & helpers ─────────────────────────
+const DATE_FILTER_OPTIONS = [
+  { value: "all", label: "All Bookings" },
+  { value: "today", label: "Today" },
+  { value: "tomorrow", label: "Tomorrow" },
+  { value: "dayAfterTomorrow", label: "Day After Tomorrow" },
+];
+
+/**
+ * Returns a local "YYYY-MM-DD" string for the given filter value,
+ * using the browser's local timezone so it stays accurate in Nepal (UTC+5:45).
+ */
+function getDateForFilter(filterValue) {
+  const offsets = { today: 0, tomorrow: 1, dayAfterTomorrow: 2 };
+  const offset = offsets[filterValue];
+  if (offset === undefined) return undefined;
+  return nstDateStr(offset);
+}
 
 // ── Date / time formatters ─────────────────────────────────────
 function formatDate(dateStr) {
@@ -205,8 +225,9 @@ const SearchBar = forwardRef(function SearchBar(
 });
 
 function isBookingPast(booking) {
-  const dt = new Date(`${booking.requested_date}T${booking.requested_time}`);
-  return dt < new Date();
+  const d = nstDate(0);
+  const nowStr = `${nstDateStr(0)}T${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  return `${booking.requested_date}T${String(booking.requested_time).slice(0, 5)}` < nowStr;
 }
 
 // ── RowMenu ───────────────────────────────────────────────────
@@ -394,16 +415,11 @@ function MobileBookingCard({
             unconfirmPending={unconfirmPending}
             completePending={completePending}
           />
-
-
         </div>
 
       </div>
       {/* ── Row 2: details grid (indented past avatar) ── */}
       <div className="mt-2.5 ml-[52px] space-y-1.5">
-
-
-
         {/* Sport + Date + Time — wrap gracefully */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {/* Sport pill */}
@@ -520,6 +536,123 @@ function MobileCardSkeleton({ rows = 5 }) {
   );
 }
 
+// ── DateFilterDropdown ────────────────────────────────────────
+function DateFilterDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const isActive = value !== "all";
+
+  // Close on outside click
+  useEffect(() => {
+    if (!open) return;
+    const h = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, [open]);
+
+  // Close on Escape
+  useEffect(() => {
+    if (!open) return;
+    const h = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", h);
+    return () => document.removeEventListener("keydown", h);
+  }, [open]);
+
+  const selected = DATE_FILTER_OPTIONS.find((o) => o.value === value);
+
+  return (
+    <div ref={ref} className="relative flex-shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Filter bookings by date"
+        className={[
+          "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3",
+          "text-sm font-medium whitespace-nowrap",
+          "transition-[border-color,background-color,box-shadow] duration-150",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isActive
+            ? "border-ring bg-card text-foreground"
+            : open
+              ? "border-border bg-muted text-foreground"
+              : "border-input bg-card text-foreground hover:border-border hover:bg-muted",
+        ].join(" ")}
+      >
+        <CalendarDays
+          className="h-3.5 w-3.5 flex-none"
+          style={{ color: isActive ? CRIMSON : undefined }}
+          aria-hidden="true"
+        />
+        <span>{selected?.label}</span>
+        <motion.span
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={{ duration: 0.15 }}
+          className="inline-flex"
+        >
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        </motion.span>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="listbox"
+            aria-label="Date range filter"
+            initial={{ opacity: 0, scale: 0.95, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: -4 }}
+            transition={{ duration: 0.1 }}
+            className="absolute left-0 z-50 mt-1.5 min-w-[216px] overflow-hidden rounded-lg border border-border bg-card shadow-elevated"
+          >
+            {DATE_FILTER_OPTIONS.map((opt) => {
+              const isSelected = value === opt.value;
+              // Show the actual local date next to each relative label
+              const dateSub = opt.value !== "all"
+                ? formatDateShort(getDateForFilter(opt.value))
+                : null;
+              return (
+                <button
+                  key={opt.value}
+                  role="option"
+                  type="button"
+                  aria-selected={isSelected}
+                  onClick={() => { onChange(opt.value); setOpen(false); }}
+                  className={[
+                    "flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm",
+                    "transition-colors focus-visible:outline-none focus-visible:bg-muted",
+                    isSelected
+                      ? "bg-muted font-semibold text-foreground"
+                      : "font-medium text-foreground hover:bg-muted",
+                  ].join(" ")}
+                >
+                  {/* Selection indicator dot — invisible when not selected */}
+                  <span
+                    className="h-1.5 w-1.5 flex-none rounded-full transition-opacity duration-100"
+                    style={{
+                      background: CRIMSON,
+                      opacity: isSelected ? 1 : 0,
+                    }}
+                  />
+                  <span className="flex-1">{opt.label}</span>
+                  {dateSub && (
+                    <span className="text-[11px] font-normal tabular-nums text-muted-foreground">
+                      {dateSub}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 // ── ApproveModal ──────────────────────────────────────────────
 function ApproveModal({ booking, open, onClose, onApprove }) {
   const { data: courts = [], isLoading: courtsLoading } = useQuery({
@@ -608,6 +741,8 @@ export default function Bookings() {
   const [status, setStatus] = useState(() => searchParams.get("status") || "all");
   const [page, setPage] = useState(() => Number(searchParams.get("page")) || 1);
   const [searchRaw, setSearchRaw] = useState(() => searchParams.get("q") || "");
+  // Date filter — persisted in URL as ?date=today|tomorrow|dayAfterTomorrow
+  const [dateFilter, setDateFilter] = useState(() => searchParams.get("date") || "all");
 
   // Accordion state: tracks which card ID is expanded on mobile
   const [expandedCardId, setExpandedCardId] = useState(null);
@@ -616,13 +751,15 @@ export default function Bookings() {
     setExpandedCardId((prev) => (prev === id ? null : id));
   }, []);
 
+  // ── Sync all filter state → URL params ───────────────────
   useEffect(() => {
     const next = new URLSearchParams();
     if (status !== "all") next.set("status", status);
     if (page > 1) next.set("page", String(page));
     if (searchRaw.trim()) next.set("q", searchRaw.trim());
+    if (dateFilter !== "all") next.set("date", dateFilter);
     setSearchParams(next, { replace: true });
-  }, [status, page, searchRaw, setSearchParams]);
+  }, [status, page, searchRaw, dateFilter, setSearchParams]);
 
   const searchEffective = searchRaw.trim().length >= MIN_SEARCH_CHARS ? searchRaw.trim() : "";
   const search = useDebounce(searchEffective, 400);
@@ -633,11 +770,13 @@ export default function Bookings() {
   const qc = useQueryClient();
   const { confirm, ConfirmUI } = useConfirm();
 
-  useEffect(() => { setPage(1); }, [status, search]);
+  // Reset to page 1 whenever any filter changes
+  useEffect(() => { setPage(1); }, [status, search, dateFilter]);
 
-  // Collapse any open card when the list changes (tab/search/page)
-  useEffect(() => { setExpandedCardId(null); }, [status, search, page]);
+  // Collapse any open card when the list changes (tab/search/date/page)
+  useEffect(() => { setExpandedCardId(null); }, [status, search, page, dateFilter]);
 
+  // '/' keyboard shortcut → focus search
   useEffect(() => {
     const handler = (e) => {
       if (
@@ -687,14 +826,18 @@ export default function Bookings() {
 
   const queryOpts = { enabled: !!admin, retry: false, staleTime: 30_000 };
 
+  // dateFilter is included in the query key so React Query re-fetches on change.
+  // getDateForFilter runs inside queryFn so the date string is computed at
+  // fetch-time (correct for midnight edge cases).
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["adminBookings", status, page, search],
+    queryKey: ["adminBookings", status, page, search, dateFilter],
     queryFn: () =>
       adminApi.getBookings({
         status: status === "all" ? undefined : status,
         search: search || undefined,
         page,
         limit: 10,
+        date: getDateForFilter(dateFilter),
       }),
     select: (r) => r.data,
     placeholderData: (prev) => prev,
@@ -805,10 +948,12 @@ export default function Bookings() {
     completePending: completeMut.isPending,
   });
 
-  // Shared empty state message
+  // Contextual empty-state copy that reflects both active filters
+  const activeDateLabel =
+    DATE_FILTER_OPTIONS.find((o) => o.value === dateFilter)?.label ?? "";
   const emptyMessage = search
-    ? `No bookings matched "${search}". Try a different name, email, or phone number.`
-    : `No${status !== "all" ? ` ${STATUS_CONFIG[status]?.label.toLowerCase()}` : ""} bookings found.`;
+    ? `No bookings matched "${search}"${dateFilter !== "all" ? ` for ${activeDateLabel.toLowerCase()}` : ""}. Try a different name, email, or phone number.`
+    : `No${status !== "all" ? ` ${STATUS_CONFIG[status]?.label.toLowerCase()}` : ""} bookings found${dateFilter !== "all" ? ` for ${activeDateLabel.toLowerCase()}` : ""}.`;
 
   return (
     <div className="space-y-5">
@@ -828,20 +973,30 @@ export default function Bookings() {
       </div>
 
       {/* ── Toolbar ──────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-        {/* Tabs — overflow-x-auto enables horizontal scroll on mobile */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-3">
+        {/* Status tabs — overflow-x-auto enables horizontal scroll on mobile */}
         <div className="min-w-0 flex-1 overflow-x-auto pb-0.5">
           <StatusTabs value={status} onChange={(s) => setStatus(s)} counts={tabCounts} />
         </div>
-        <div className="w-full sm:w-72 lg:w-80 flex-shrink-0">
-          <SearchBar
-            ref={searchInputRef}
-            value={searchRaw}
-            onChange={setSearchRaw}
-            resultCount={pagination.total ?? 0}
-            isSearching={isSearching}
-            isTooShort={isTooShort}
-          />
+
+        {/*
+          Right-side controls: date filter + search.
+          On mobile these share one row so the search input
+          stretches to fill remaining space.
+          On sm+ they sit inline with the tabs.
+        */}
+        <div className="flex items-start gap-2 flex-shrink-0">
+          <DateFilterDropdown value={dateFilter} onChange={setDateFilter} />
+          <div className="flex-1 sm:flex-none sm:w-56 lg:w-72">
+            <SearchBar
+              ref={searchInputRef}
+              value={searchRaw}
+              onChange={setSearchRaw}
+              resultCount={pagination.total ?? 0}
+              isSearching={isSearching}
+              isTooShort={isTooShort}
+            />
+          </div>
         </div>
       </div>
 
@@ -858,6 +1013,11 @@ export default function Bookings() {
           >
             <span className="min-w-0 truncate">
               Results for <strong className="font-semibold">"{search}"</strong>
+              {dateFilter !== "all" && (
+                <span className="ml-1 font-normal opacity-75">
+                  · {activeDateLabel}
+                </span>
+              )}
               {pagination.total != null && (
                 <span className="ml-1 font-normal text-muted-foreground">
                   — {pagination.total} {pagination.total === 1 ? "match" : "matches"}
