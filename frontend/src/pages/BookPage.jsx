@@ -540,9 +540,8 @@ function Step2({ onNext, onBack }) {
             Sport <span className="text-red-600">*</span>
           </label>
           <div
-            className={`grid grid-cols-2 gap-3 rounded-xl transition-all duration-200 ${
-              sportHasError ? "ring-1 ring-red-400/50 p-1 -m-1" : ""
-            }`}
+            className={`grid grid-cols-2 gap-3 rounded-xl transition-all duration-200 ${sportHasError ? "ring-1 ring-red-400/50 p-1 -m-1" : ""
+              }`}
           >
             {[
               { value: "basketball", label: "Basketball" },
@@ -551,11 +550,10 @@ function Step2({ onNext, onBack }) {
               <label
                 key={s.value}
                 className={`flex items-center gap-2.5 border rounded-lg px-4 py-3 cursor-pointer transition-all text-sm font-semibold
-                    ${
-                      watch("sport_type") === s.value
-                        ? "border-red-600 bg-red-50 text-red-700"
-                        : "border-gray-200 hover:border-gray-300"
-                    }`}
+                    ${watch("sport_type") === s.value
+                    ? "border-red-600 bg-red-50 text-red-700"
+                    : "border-gray-200 hover:border-gray-300"
+                  }`}
               >
                 <input
                   type="radio"
@@ -585,11 +583,10 @@ function Step2({ onNext, onBack }) {
                 type="button"
                 onClick={() => handleDurationChange(d)}
                 className={`w-11 h-11 rounded-lg border text-sm font-bold transition-all
-                    ${
-                      duration === d
-                        ? "bg-red-600 text-white border-red-600 shadow-sm shadow-red-600/30"
-                        : "border-gray-200 text-gray-600 hover:border-gray-300"
-                    }`}
+                    ${duration === d
+                    ? "bg-red-600 text-white border-red-600 shadow-sm shadow-red-600/30"
+                    : "border-gray-200 text-gray-600 hover:border-gray-300"
+                  }`}
               >
                 {d}h
               </button>
@@ -617,30 +614,26 @@ function Step2({ onNext, onBack }) {
                 // FIX: w-15/w-17 are not in Tailwind's default spacing scale.
                 // Replaced with w-16/w-[72px] which are valid.
                 className={`flex flex-col items-center justify-center w-16 sm:w-[72px] h-[60px] sm:h-[70px] rounded-md border-2 transition-all
-                  ${
-                    selectedDate === d.value
-                      ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
-                      : "border-gray-200 bg-white/60 hover:border-gray-300"
+                  ${selectedDate === d.value
+                    ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
+                    : "border-gray-200 bg-white/60 hover:border-gray-300"
                   }`}
               >
                 <span
-                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${
-                    selectedDate === d.value ? "text-white" : "text-gray-600"
-                  }`}
+                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${selectedDate === d.value ? "text-white" : "text-gray-600"
+                    }`}
                 >
                   {d.label}
                 </span>
                 <span
-                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${
-                    selectedDate === d.value ? "text-white" : "text-gray-800"
-                  }`}
+                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${selectedDate === d.value ? "text-white" : "text-gray-800"
+                    }`}
                 >
                   {format(d.date, "d")}
                 </span>
                 <span
-                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${
-                    selectedDate === d.value ? "text-white/90" : "text-gray-600"
-                  }`}
+                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${selectedDate === d.value ? "text-white/90" : "text-gray-600"
+                    }`}
                 >
                   {format(d.date, "MMM")}
                 </span>
@@ -932,7 +925,7 @@ export default function BookPage() {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      await ensureCsrfToken().catch(() => {});
+      await ensureCsrfToken().catch(() => { });
       const payload = { ...formData };
       if (!payload.email) delete payload.email;
       const res = await publicApi.createBooking(payload);
@@ -944,7 +937,7 @@ export default function BookPage() {
     } catch (err) {
       toast.error(
         err.response?.data?.message ||
-          "Something went wrong — please try again.",
+        "Something went wrong — please try again.",
       );
     } finally {
       setLoading(false);
