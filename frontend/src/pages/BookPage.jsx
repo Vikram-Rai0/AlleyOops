@@ -5,7 +5,7 @@ import { useSocket } from "../hooks/useSocket";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 import { CheckCircle2, AlertCircle } from "lucide-react";
@@ -19,12 +19,12 @@ import { usePageVisible } from "../hooks/usePageVisible";
 /* ─── Date tabs hook ─────────────────────────────────────────── */
 function useDateTabs() {
   return useMemo(() => {
-    const options = getDayOptions(); // shared source of truth
+    const options = getDayOptions();
     const [d0, d1, d2] = options;
 
-    const todayStr = format(d0.date, "yyyy-MM-dd");
-    const tomorrowStr = format(d1.date, "yyyy-MM-dd");
-    const day2Str = format(d2.date, "yyyy-MM-dd");
+    const todayStr = d0.dateStr;
+    const tomorrowStr = d1.dateStr;
+    const day2Str = d2.dateStr;
 
     return {
       TODAY_STR: todayStr,
@@ -33,7 +33,7 @@ function useDateTabs() {
       DAY_TABS: options.map((opt) => ({
         label: opt.label,
         sub: format(opt.date, "EEEE, MMM d"),
-        value: format(opt.date, "yyyy-MM-dd"),
+        value: opt.dateStr,
         date: opt.date,
       })),
       getDayLabel: (dateStr) => {
@@ -70,12 +70,12 @@ const step1Schema = z.object({
   phone: z
     .string()
     .trim()
-    .transform(v => v.replace(/\D/g, ''))
+    .transform((v) => v.replace(/\D/g, ""))
     .refine(
-      v => /^(977)?[9][6-9]\d{8}$/.test(v),
-      "Enter a valid Nepali mobile number (e.g. 98XXXXXXXX)"
+      (v) => /^(977)?[9][6-9]\d{8}$/.test(v),
+      "Enter a valid Nepali mobile number (e.g. 98XXXXXXXX)",
     )
-    .transform(v => v.replace(/^977/, '')),
+    .transform((v) => v.replace(/^977/, "")),
   email: z
     .string()
     .trim()
@@ -103,6 +103,37 @@ const step2Schema = z.object({
     .regex(/^[^<>{}]*$/, "Notes contain invalid characters")
     .optional(),
 });
+
+/* ─── FieldError ─────────────────────────────────────────────── */
+// Renders a red error message that blinks on each submit attempt.
+// - submitCount=0 (real-time validation): error appears without animation
+// - submitCount>0 (user tried to submit): blink plays to draw attention
+// - prefers-reduced-motion: blink is suppressed entirely
+function FieldError({ message, submitCount = 0 }) {
+  const reducedMotion = useReducedMotion();
+  if (!message) return null;
+
+  const shouldBlink = !reducedMotion && submitCount > 0;
+
+  return (
+    <motion.p
+      // key remounts the element on every new submit attempt → animation replays
+      key={`fe-${submitCount}`}
+      className="text-red-600 text-xs mt-1.5 flex items-center gap-1.5 select-none"
+      initial={{ opacity: 1 }}
+      animate={
+        shouldBlink
+          ? { opacity: [1, 0.08, 1, 0.08, 1, 0.08, 1] }
+          : { opacity: 1 }
+      }
+      transition={{ duration: 1.0, ease: "easeInOut" }}
+    >
+      <AlertCircle size={11} className="flex-shrink-0 mt-px" />
+      {message}
+    </motion.p>
+  );
+}
+
 /* ─── StepIndicator ──────────────────────────────────────────── */
 function StepIndicator({ step }) {
   return (
@@ -153,18 +184,53 @@ function Step1({ onNext }) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm({ resolver: zodResolver(step1Schema) });
+    getValues,
+    formState: { errors, dirtyFields, isSubmitted, submitCount },
+  } = useForm({
+    resolver: zodResolver(step1Schema),
+    // Validate on every keystroke so borders update in real-time.
+    // Visual feedback is gated on dirtyFields so the form doesn't
+    // scream at the user before they've had a chance to type.
+    mode: "onChange",
+  });
 
-  // in Step1 — field helper
-  const field = (name) =>
-    `w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all
-  focus:border-red-600 focus:ring-2 focus:ring-red-600/10
-  ${errors[name] ? "border-red-400 bg-red-50" : "border-gray-200"}`;
+  /**
+   * Returns the full className string for a text input.
+   *
+   * Border logic:
+   *   - Neutral (gray)  → field untouched and form not yet submitted
+   *   - Red             → field has changed (dirty) OR form was submitted, AND there is an error
+   *   - Green           → field has changed (dirty) AND there is no error
+   *                       optional fields also require non-empty content to earn green
+   *
+   * @param {string}  name     - react-hook-form field name
+   * @param {boolean} optional - if true, an empty value won't show green
+   */
+  const fieldClass = (name, optional = false) => {
+    const hasError = !!errors[name];
+    const isDirty = !!dirtyFields[name];
+    // Activate validation display once user has typed OR after a submit attempt
+    const isActive = isDirty || isSubmitted;
+    const showError = hasError && isActive;
+    // Optional fields (e.g. email) only earn a green border when they contain content
+    const val = getValues(name);
+    const hasContent = val != null && val !== "";
+    const showValid = !hasError && isDirty && (!optional || hasContent);
+
+    const base =
+      "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all duration-200";
+
+    if (showError)
+      return `${base} border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/10`;
+    if (showValid)
+      return `${base} border-green-500 bg-green-50/30 focus:border-green-600 focus:ring-2 focus:ring-green-500/10`;
+    return `${base} border-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10`;
+  };
 
   return (
     <form onSubmit={handleSubmit(onNext)}>
       <div className="space-y-5">
+        {/* Name */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">
             Full Name <span className="text-red-600">*</span>
@@ -172,13 +238,15 @@ function Step1({ onNext }) {
           <input
             {...register("name")}
             placeholder="Your name"
-            className={field("name")}
+            className={fieldClass("name")}
           />
-          {errors.name && (
-            <p className="text-red-600 text-xs mt-1">{errors.name.message}</p>
-          )}
+          <FieldError
+            message={errors.name?.message}
+            submitCount={submitCount}
+          />
         </div>
 
+        {/* Phone + Email */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">
@@ -187,14 +255,14 @@ function Step1({ onNext }) {
             <input
               {...register("phone")}
               placeholder="+977 98XXXXXXXX"
-              className={field("phone")}
+              className={fieldClass("phone")}
             />
-            {errors.phone && (
-              <p className="text-red-600 text-xs mt-1">
-                {errors.phone.message}
-              </p>
-            )}
+            <FieldError
+              message={errors.phone?.message}
+              submitCount={submitCount}
+            />
           </div>
+
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">
               Email{" "}
@@ -206,13 +274,13 @@ function Step1({ onNext }) {
               {...register("email")}
               type="email"
               placeholder="you@example.com"
-              className={field("email")}
+              // optional=true → empty value stays gray, not green
+              className={fieldClass("email", true)}
             />
-            {errors.email && (
-              <p className="text-red-600 text-xs mt-1">
-                {errors.email.message}
-              </p>
-            )}
+            <FieldError
+              message={errors.email?.message}
+              submitCount={submitCount}
+            />
           </div>
         </div>
       </div>
@@ -374,15 +442,19 @@ function SlotGrid({ slots, selectedTime, duration, onSelect, onBlockError }) {
 /* ─── Step 2 ─────────────────────────────────────────────────── */
 function Step2({ onNext, onBack }) {
   const { TODAY_STR, TOMORROW_STR, DAY_TABS } = useDateTabs();
+  // For the time-slot error box blink (not a standard input, handled inline)
+  const reducedMotion = useReducedMotion();
 
   const {
     register,
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    getValues,
+    formState: { errors, dirtyFields, isSubmitted, submitCount },
   } = useForm({
     resolver: zodResolver(step2Schema),
+    mode: "onChange",
     defaultValues: {
       duration: 1,
       requested_date: TODAY_STR,
@@ -428,16 +500,44 @@ function Step2({ onNext, onBack }) {
         ? slotData.tomorrow
         : slotData.day_after || [];
 
+  // Include shouldDirty: true so button-driven fields participate in
+  // the dirty-state tracking used by fieldClass and error display.
   const handleDurationChange = (d) => {
-    setValue("duration", d, { shouldValidate: true });
+    setValue("duration", d, { shouldValidate: true, shouldDirty: true });
     setValue("requested_time", "", { shouldValidate: false });
     setBlockError(null);
   };
 
   const handleDayChange = (value) => {
-    setValue("requested_date", value, { shouldValidate: true });
+    setValue("requested_date", value, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     setValue("requested_time", "", { shouldValidate: false });
     setBlockError(null);
+  };
+
+  /**
+   * Same field-class logic as Step 1.
+   * See Step1.fieldClass for full documentation.
+   */
+  const fieldClass = (name, optional = false) => {
+    const hasError = !!errors[name];
+    const isDirty = !!dirtyFields[name];
+    const isActive = isDirty || isSubmitted;
+    const showError = hasError && isActive;
+    const val = getValues(name);
+    const hasContent = val != null && val !== "";
+    const showValid = !hasError && isDirty && (!optional || hasContent);
+
+    const base =
+      "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all duration-200";
+
+    if (showError)
+      return `${base} border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/10`;
+    if (showValid)
+      return `${base} border-green-500 bg-green-50/30 focus:border-green-600 focus:ring-2 focus:ring-green-500/10`;
+    return `${base} border-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10`;
   };
 
   const formatTime12 = (pad) => {
@@ -452,15 +552,27 @@ function Step2({ onNext, onBack }) {
     ? String(Number(time.slice(0, 2)) + duration).padStart(2, "0") + ":00"
     : "";
 
+  // Whether to show the sport-type container's error ring.
+  // Only after the user has tried to submit without picking a sport.
+  const sportHasError = !!errors.sport_type && isSubmitted;
+
   return (
     <form onSubmit={handleSubmit(onNext)}>
       <div className="space-y-6">
-        {/* Sport */}
+        {/* ── Sport ──────────────────────────────────────────────── */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
             Sport <span className="text-red-600">*</span>
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          {/*
+            Red ring on the options container when submitted without
+            a selection — gives the group a clear error boundary.
+          */}
+          <div
+            className={`grid grid-cols-2 gap-3 rounded-xl transition-all duration-200 ${
+              sportHasError ? "ring-1 ring-red-400/50 p-1 -m-1" : ""
+            }`}
+          >
             {[
               { value: "basketball", label: "Basketball" },
               { value: "pickleball", label: "Pickleball" },
@@ -468,10 +580,11 @@ function Step2({ onNext, onBack }) {
               <label
                 key={s.value}
                 className={`flex items-center gap-2.5 border rounded-lg px-4 py-3 cursor-pointer transition-all text-sm font-semibold
-                    ${watch("sport_type") === s.value
-                    ? "border-red-600 bg-red-50 text-red-700"
-                    : "border-gray-200 hover:border-gray-300"
-                  }`}
+                    ${
+                      watch("sport_type") === s.value
+                        ? "border-red-600 bg-red-50 text-red-700"
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
               >
                 <input
                   type="radio"
@@ -483,14 +596,13 @@ function Step2({ onNext, onBack }) {
               </label>
             ))}
           </div>
-          {errors.sport_type && (
-            <p className="text-red-600 text-xs mt-1">
-              {errors.sport_type.message}
-            </p>
-          )}
+          <FieldError
+            message={errors.sport_type?.message}
+            submitCount={submitCount}
+          />
         </div>
 
-        {/* Duration */}
+        {/* ── Duration ───────────────────────────────────────────── */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
             How many hours?
@@ -502,10 +614,11 @@ function Step2({ onNext, onBack }) {
                 type="button"
                 onClick={() => handleDurationChange(d)}
                 className={`w-11 h-11 rounded-lg border text-sm font-bold transition-all
-                    ${duration === d
-                    ? "bg-red-600 text-white border-red-600 shadow-sm shadow-red-600/30"
-                    : "border-gray-200 text-gray-600 hover:border-gray-300"
-                  }`}
+                    ${
+                      duration === d
+                        ? "bg-red-600 text-white border-red-600 shadow-sm shadow-red-600/30"
+                        : "border-gray-200 text-gray-600 hover:border-gray-300"
+                    }`}
               >
                 {d}h
               </button>
@@ -519,7 +632,7 @@ function Step2({ onNext, onBack }) {
           )}
         </div>
 
-        {/* Day */}
+        {/* ── Day ────────────────────────────────────────────────── */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
             Day <span className="text-red-600">*</span>
@@ -531,40 +644,43 @@ function Step2({ onNext, onBack }) {
                 type="button"
                 onClick={() => handleDayChange(d.value)}
                 className={`flex flex-col items-center justify-center w-15 sm:w-17 h-[60px] sm:h-[70px] rounded-md border-2 transition-all
-          ${selectedDate === d.value
-                    ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
-                    : "border-gray-200 bg-white/60 hover:border-gray-300"
-                  }`}
+          ${
+            selectedDate === d.value
+              ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
+              : "border-gray-200 bg-white/60 hover:border-gray-300"
+          }`}
               >
                 <span
-                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${selectedDate === d.value ? "text-white" : "text-gray-600"
-                    }`}
+                  className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide ${
+                    selectedDate === d.value ? "text-white" : "text-gray-600"
+                  }`}
                 >
                   {d.label}
                 </span>
                 <span
-                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${selectedDate === d.value ? "text-white" : "text-gray-800"
-                    }`}
+                  className={`text-xl sm:text-2xl font-extrabold leading-none my-0.5 ${
+                    selectedDate === d.value ? "text-white" : "text-gray-800"
+                  }`}
                 >
                   {format(d.date, "d")}
                 </span>
                 <span
-                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${selectedDate === d.value ? "text-white/90" : "text-gray-600"
-                    }`}
+                  className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest ${
+                    selectedDate === d.value ? "text-white/90" : "text-gray-600"
+                  }`}
                 >
                   {format(d.date, "MMM")}
                 </span>
               </button>
             ))}
           </div>
-          {errors.requested_date && (
-            <p className="text-red-600 text-xs mt-1">
-              {errors.requested_date.message}
-            </p>
-          )}
+          <FieldError
+            message={errors.requested_date?.message}
+            submitCount={submitCount}
+          />
         </div>
 
-        {/* Time Slot Grid */}
+        {/* ── Time Slot Grid ──────────────────────────────────────── */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
             Pick a Start Time <span className="text-red-600">*</span>
@@ -581,7 +697,10 @@ function Step2({ onNext, onBack }) {
               selectedTime={time}
               duration={duration}
               onSelect={(t) => {
-                setValue("requested_time", t, { shouldValidate: true });
+                setValue("requested_time", t, {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                });
                 setBlockError(null);
               }}
               onBlockError={(msg) => {
@@ -591,18 +710,30 @@ function Step2({ onNext, onBack }) {
             />
           )}
 
+          {/* Error box: blockError or RHF schema error — text blinks on submit */}
           {(blockError || errors.requested_time) && (
             <div className="flex items-start gap-2 mt-2 bg-red-50 border border-red-100 rounded-lg px-3 py-2.5">
               <AlertCircle
                 size={14}
                 className="text-red-600 flex-shrink-0 mt-0.5"
               />
-              <p className="text-red-600 text-xs leading-snug">
+              <motion.p
+                key={`slot-err-${submitCount}`}
+                className="text-red-600 text-xs leading-snug"
+                initial={{ opacity: 1 }}
+                animate={
+                  !reducedMotion && submitCount > 0
+                    ? { opacity: [1, 0.08, 1, 0.08, 1, 0.08, 1] }
+                    : { opacity: 1 }
+                }
+                transition={{ duration: 1.0, ease: "easeInOut" }}
+              >
                 {blockError || errors.requested_time?.message}
-              </p>
+              </motion.p>
             </div>
           )}
 
+          {/* Success confirmation */}
           {time && !blockError && (
             <div className="flex items-center gap-2 mt-2 bg-green-50 border border-green-100 rounded-lg px-3 py-2.5">
               <CheckCircle2
@@ -622,7 +753,8 @@ function Step2({ onNext, onBack }) {
             </div>
           )}
         </div>
-        {/* Notes */}
+
+        {/* ── Notes ──────────────────────────────────────────────── */}
         <div>
           <div className="flex justify-between items-center mb-1.5">
             <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600">
@@ -634,12 +766,13 @@ function Step2({ onNext, onBack }) {
             {...register("notes")}
             maxLength={240}
             placeholder="Anything we should know? (e.g. number of players, special requests)"
-            className="w-full px-4 py-3 border border-gray-200 rounded-lg text-base sm:text-sm outline-none
-  focus:border-red-600 focus:ring-2 focus:ring-red-600/10 transition-all resize-none h-24"
+            // optional=true → empty textarea stays gray, green only once content exists
+            className={`${fieldClass("notes", true)} resize-none h-24`}
           />
-          {errors.notes && (
-            <p className="text-red-600 text-xs mt-1">{errors.notes.message}</p>
-          )}
+          <FieldError
+            message={errors.notes?.message}
+            submitCount={submitCount}
+          />
         </div>
       </div>
 
@@ -827,7 +960,7 @@ export default function BookPage() {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      await ensureCsrfToken().catch(() => { });
+      await ensureCsrfToken().catch(() => {});
       const payload = { ...formData };
       if (!payload.email) delete payload.email;
       const res = await publicApi.createBooking(payload);
@@ -839,7 +972,7 @@ export default function BookPage() {
     } catch (err) {
       toast.error(
         err.response?.data?.message ||
-        "Something went wrong — please try again.",
+          "Something went wrong — please try again.",
       );
     } finally {
       setLoading(false);
@@ -870,9 +1003,7 @@ export default function BookPage() {
       ) : (
         <>
           <main className="flex-1 pt-16">
-
-            {/* ── Mobile header (visible below md, hidden on md+) ───────── */}
-            {/* Mirrors the desktop left sidebar content in a stacked layout */}
+            {/* ── Mobile header ─────────────────────────────────────── */}
             <div className="md:hidden px-4 sm:px-6 pt-6 pb-2">
               <a
                 href="/"
@@ -889,15 +1020,13 @@ export default function BookPage() {
               <p className="text-sm text-gray-600 mb-6 leading-relaxed">
                 Three quick steps. We'll confirm within 24 hours.
               </p>
-              {/* Step indicator updates reactively as step changes */}
               <StepIndicator step={step} />
               <CashNotice />
             </div>
 
-            {/* ── Main grid (desktop: 2-col sidebar + form; mobile: full-width form) ── */}
+            {/* ── Main grid ─────────────────────────────────────────── */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12 grid md:grid-cols-5 gap-8 md:gap-10 items-start">
-
-              {/* Desktop-only left sidebar (hidden on mobile — shown above instead) */}
+              {/* Desktop sidebar */}
               <div className="hidden md:block md:col-span-2">
                 <a
                   href="/"
@@ -918,7 +1047,7 @@ export default function BookPage() {
                 <CashNotice />
               </div>
 
-              {/* Form panel — full width on mobile, 3-col on desktop */}
+              {/* Form panel */}
               <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
                 <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
                   <AnimatePresence mode="wait">
@@ -963,7 +1092,6 @@ export default function BookPage() {
                   </AnimatePresence>
                 </div>
               </div>
-
             </div>
           </main>
           <Footer />
