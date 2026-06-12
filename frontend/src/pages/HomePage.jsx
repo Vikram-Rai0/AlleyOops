@@ -213,8 +213,8 @@ function Hero() {
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === current ? "true" : undefined}
               className={`rounded-full transition-all duration-300 ${i === current
-                  ? "w-7 h-[5px] bg-white"
-                  : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
+                ? "w-7 h-[5px] bg-white"
+                : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
                 }`}
             />
           ))}
