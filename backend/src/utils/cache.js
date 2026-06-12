@@ -4,8 +4,11 @@ import logger from "./logger.js";
 const DEFAULT_TTL_SEC = Number(process.env.CACHE_DASHBOARD_TTL_SEC) || 30;
 const SLOTS_TTL_SEC = Number(process.env.CACHE_SLOTS_TTL_SEC) || 15;
 
+const VALID_RANGES = ["week", "month", "year"];
+
 export const cacheKey = {
-  dashboard: (sport) => `cache:dashboard:${sport || "all"}`,
+  dashboard: (sport, range = "week") =>
+    `cache:dashboard:${sport || "all"}:${VALID_RANGES.includes(range) ? range : "week"}`,
   publicSlots: () => "cache:slots:public",
   bookingTabCounts: () => "cache:bookings:status-counts",
 };
@@ -40,38 +43,31 @@ export const invalidateCache = async (...keys) => {
 };
 
 export const invalidateBookingCaches = async () => {
+  const sports = ["all", "basketball", "pickleball"];
+  const ranges = VALID_RANGES;
+
+  // Invalidate every sport × range combination so no stale
+  // trend data survives a booking mutation.
+  const dashboardKeys = sports.flatMap((s) =>
+    ranges.map((r) => cacheKey.dashboard(s, r))
+  );
+
   await invalidateCache(
-    cacheKey.dashboard("all"),
-    cacheKey.dashboard("basketball"),
-    cacheKey.dashboard("pickleball"),
+    ...dashboardKeys,
     cacheKey.publicSlots(),
     cacheKey.bookingTabCounts(),
   );
 };
 
 // ── Stampede protection ───────────────────────────────────────
-// Single-process on Railway → an in-memory Map safely coalesces
-// concurrent cache misses into one DB call per key.
 const inFlight = new Map();
 
-/**
- * Read-through cache with stampede protection.
- * If N callers miss the cache simultaneously, only the FIRST one
- * calls fn(). The other N-1 await the same promise instead of
- * firing N duplicate DB queries.
- *
- * Usage:
- *   const data = await getOrSetCache(key, () => expensiveDbCall(), ttl);
- */
 export const getOrSetCache = async (key, fn, ttlSec) => {
-  // 1. Warm cache → return immediately
   const cached = await getCache(key);
   if (cached) return cached;
 
-  // 2. Another caller is already fetching → share their promise
   if (inFlight.has(key)) return inFlight.get(key);
 
-  // 3. First miss: run fn(), broadcast result to all waiting callers
   const promise = fn()
     .then(async (data) => {
       await setCache(key, data, ttlSec);
