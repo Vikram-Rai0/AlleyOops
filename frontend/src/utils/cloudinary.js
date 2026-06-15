@@ -1,7 +1,7 @@
 // src/utils/cloudinary.js
 // src/utils/cloudinary.js
 const CLOUD = 'dysoyoxsa'; // Public — already visible in every Cloudinary URL we serve
-const BASE  = `https://res.cloudinary.com/${CLOUD}/image/upload`;
+const BASE = `https://res.cloudinary.com/${CLOUD}/image/upload`;
 
 // For gallery — injects transforms into a full Cloudinary URL returned by the API
 export function transformCldUrl(url, { w = 800, h, q = 'auto', f = 'auto', fit = 'fill' } = {}) {
