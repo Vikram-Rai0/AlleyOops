@@ -12,8 +12,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import Navbar from "../components/public/Navbar";
-import Footer from "../components/public/Footer";
+import PublicLayout from "../layouts/PublicLayout";
 import { CiTrophy, CiStar } from "react-icons/ci";
 import { PiBasketballLight } from "react-icons/pi";
 
@@ -127,8 +126,9 @@ const coaches = [
 /* ─── Component ─────────────────────────────────────────────── */
 export default function BasketballPage() {
   return (
+      <PublicLayout darkHero>
     <div className="min-h-screen bg-white text-[#191825]">
-      <Navbar />
+     
 
       <main id="main-content">
         {/* ────────────────────────────────────────────────────── */}
@@ -515,7 +515,10 @@ export default function BasketballPage() {
         </section>
       </main>
 
-      <Footer />
+      
     </div>
+  </PublicLayout>
+
   );
+  
 }

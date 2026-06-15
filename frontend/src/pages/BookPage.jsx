@@ -11,8 +11,7 @@ import toast from "react-hot-toast";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 import { publicApi } from "../api/index";
 import { ensureCsrfToken } from "../api/client";
-import Navbar from "../components/public/Navbar";
-import Footer from "../components/public/Footer";
+import PublicLayout from "../layouts/PublicLayout"; 
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
 
@@ -950,118 +949,109 @@ export default function BookPage() {
     setSuccess(null);
   };
 
-  return (
-    <div className="flex min-h-screen flex-col bg-[#F9F8F5]">
-      <Navbar />
+return (
+  <PublicLayout bgColor="#F9F8F5" padTop>
+    {success ? (
+      <div className="max-w-2xl mx-auto px-6 py-16">
+        <div className="bg-white rounded-lg border border-gray-100 p-8 shadow-sm">
+          <Success booking={success} onReset={handleReset} />
+        </div>
+      </div>
+    ) : (
+      <>
+        {/* ── Mobile header ─────────────────────────────────────── */}
+        <div className="md:hidden px-4 sm:px-6 pt-6 pb-2">
+          <a
+            href="/"
+            className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-5 transition-colors"
+          >
+            ← Back
+          </a>
+          <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
+            Reservation
+          </p>
+          <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-2 text-3xl">
+            Book a Court.
+          </h1>
+          <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+            Three quick steps. We'll confirm within 24 hours.
+          </p>
+          <StepIndicator step={step} />
+          <CashNotice />
+        </div>
 
-      {success ? (
-        <>
-          <main className="flex-1 pt-16">
-            <div className="max-w-2xl mx-auto px-6 py-16">
-              <div className="bg-white rounded-lg border border-gray-100 p-8 shadow-sm">
-                <Success booking={success} onReset={handleReset} />
-              </div>
-            </div>
-          </main>
-          <Footer />
-        </>
-      ) : (
-        <>
-          <main className="flex-1 pt-16">
-            {/* ── Mobile header ─────────────────────────────────────── */}
-            <div className="md:hidden px-4 sm:px-6 pt-6 pb-2">
-              <a
-                href="/"
-                className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-5 transition-colors"
-              >
-                ← Back
-              </a>
-              <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
-                Reservation
-              </p>
-              <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-2 text-3xl">
-                Book a Court.
-              </h1>
-              <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-                Three quick steps. We'll confirm within 24 hours.
-              </p>
-              <StepIndicator step={step} />
-              <CashNotice />
-            </div>
+        {/* ── Main grid ─────────────────────────────────────────── */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12 grid md:grid-cols-5 gap-8 md:gap-10 items-start">
+          {/* Desktop sidebar */}
+          <div className="hidden md:block md:col-span-2">
+            <a
+              href="/"
+              className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-6 transition-colors"
+            >
+              ← Back
+            </a>
+            <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
+              Reservation
+            </p>
+            <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-3 text-4xl sm:text-5xl">
+              Book a Court.
+            </h1>
+            <p className="text-md text-gray-600 mb-8 leading-relaxed">
+              Three quick steps. We'll confirm within 24 hours.
+            </p>
+            <StepIndicator step={step} />
+            <CashNotice />
+          </div>
 
-            {/* ── Main grid ─────────────────────────────────────────── */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12 grid md:grid-cols-5 gap-8 md:gap-10 items-start">
-              {/* Desktop sidebar */}
-              <div className="hidden md:block md:col-span-2">
-                <a
-                  href="/"
-                  className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-6 transition-colors"
-                >
-                  ← Back
-                </a>
-                <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
-                  Reservation
-                </p>
-                <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-3 text-4xl sm:text-5xl">
-                  Book a Court.
-                </h1>
-                <p className="text-md text-gray-600 mb-8 leading-relaxed">
-                  Three quick steps. We'll confirm within 24 hours.
-                </p>
-                <StepIndicator step={step} />
-                <CashNotice />
-              </div>
-
-              {/* Form panel */}
-              <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
-                <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-                  <AnimatePresence mode="wait">
-                    {step === 1 && (
-                      <motion.div
-                        key="s1"
-                        initial={{ opacity: 0, x: 16 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -16 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Step1 onNext={handleStep1} />
-                      </motion.div>
-                    )}
-                    {step === 2 && (
-                      <motion.div
-                        key="s2"
-                        initial={{ opacity: 0, x: 16 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -16 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Step2 onNext={handleStep2} onBack={() => setStep(1)} />
-                      </motion.div>
-                    )}
-                    {step === 3 && (
-                      <motion.div
-                        key="s3"
-                        initial={{ opacity: 0, x: 16 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -16 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Step3
-                          data={formData}
-                          onBack={() => setStep(2)}
-                          onSubmit={handleSubmit}
-                          loading={loading}
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
+          {/* Form panel */}
+          <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
+            <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+              <AnimatePresence mode="wait">
+                {step === 1 && (
+                  <motion.div
+                    key="s1"
+                    initial={{ opacity: 0, x: 16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -16 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Step1 onNext={handleStep1} />
+                  </motion.div>
+                )}
+                {step === 2 && (
+                  <motion.div
+                    key="s2"
+                    initial={{ opacity: 0, x: 16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -16 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Step2 onNext={handleStep2} onBack={() => setStep(1)} />
+                  </motion.div>
+                )}
+                {step === 3 && (
+                  <motion.div
+                    key="s3"
+                    initial={{ opacity: 0, x: 16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -16 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Step3
+                      data={formData}
+                      onBack={() => setStep(2)}
+                      onSubmit={handleSubmit}
+                      loading={loading}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </main>
-          <Footer />
-        </>
-      )}
-    </div>
-  );
+          </div>
+        </div>
+      </>
+    )}
+  </PublicLayout>
+);
+   
 }

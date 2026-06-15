@@ -13,8 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 
-import Navbar from "../components/public/Navbar";
-import Footer from "../components/public/Footer";
+import PublicLayout from "../layouts/PublicLayout";
 import TaekwondoImg from "../assets/taekwondo.jpg";
 import { PiMedalMilitaryLight } from "react-icons/pi";
 import { LiaUserNinjaSolid } from "react-icons/lia";
@@ -130,8 +129,9 @@ const instructors = [
 
 export default function Taekwondo() {
   return (
+
+      <PublicLayout darkHero>
     <div className="min-h-screen bg-white text-[#191825]">
-      <Navbar />
 
       {/* ------------------------------------------------------------------ */}
       {/* HERO                                                                */}
@@ -467,7 +467,8 @@ export default function Taekwondo() {
         </div>
       </section>
 
-      <Footer />
+    
     </div>
+    </PublicLayout>
   );
 }
