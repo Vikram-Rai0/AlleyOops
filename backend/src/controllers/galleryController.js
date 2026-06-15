@@ -12,23 +12,6 @@ const eventsCacheKey = () => `gallery:events`;
 const SPORT_TTL  = 10 * 60; // 10 min
 const EVENTS_TTL =  5 * 60; //  5 min
 
-// #region agent log
-const logGalleryStep = (location, message, data = {}, hypothesisId = "B") => {
-  fetch("http://127.0.0.1:7587/ingest/a6f71869-b30e-4b23-aaca-aaebbb42c646", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "28de4b" },
-    body: JSON.stringify({
-      sessionId: "28de4b",
-      location,
-      message,
-      data,
-      timestamp: Date.now(),
-      hypothesisId,
-    }),
-  }).catch(() => {});
-};
-// #endregion
-
 // ── Helpers ───────────────────────────────────────────────────
 const ok = (res, data, status = 200) =>
   res.status(status).json({ success: true, data, error: null });
@@ -67,29 +50,14 @@ export const getSportMedia = async (req, res, next) => {
     }
 
     const cacheKey = sportCacheKey(category);
-    // #region agent log
-    logGalleryStep("galleryController.js:getSportMedia", "redis_get_start", { category, cacheKey });
-    // #endregion
     const cached = await getCache(cacheKey);
-    // #region agent log
-    logGalleryStep("galleryController.js:getSportMedia", "redis_get_done", { category, cacheHit: Boolean(cached) });
-    // #endregion
     if (cached) return ok(res, cached);
 
     const media = await galleryService.getSportMedia(category);
-    // #region agent log
-    logGalleryStep("galleryController.js:getSportMedia", "db_query_done", { category, rowCount: media.length }, "A");
-    // #endregion
     await setCache(cacheKey, media, SPORT_TTL);
-    // #region agent log
-    logGalleryStep("galleryController.js:getSportMedia", "redis_set_done", { category });
-    // #endregion
 
     return ok(res, media);
   } catch (err) {
-    // #region agent log
-    logGalleryStep("galleryController.js:getSportMedia", "handler_error", { code: err?.code ?? null, message: err?.message ?? null }, "A");
-    // #endregion
     next(err);
   }
 };
@@ -98,23 +66,14 @@ export const getSportMedia = async (req, res, next) => {
 export const getEventMedia = async (req, res, next) => {
   try {
     const cacheKey = eventsCacheKey();
-    // #region agent log
-    logGalleryStep("galleryController.js:getEventMedia", "redis_get_start", { cacheKey });
-    // #endregion
     const cached = await getCache(cacheKey);
     if (cached) return ok(res, cached);
 
     const media = await galleryService.getActiveEventMedia();
-    // #region agent log
-    logGalleryStep("galleryController.js:getEventMedia", "db_query_done", { rowCount: media.length }, "A");
-    // #endregion
     await setCache(cacheKey, media, EVENTS_TTL);
 
     return ok(res, media);
   } catch (err) {
-    // #region agent log
-    logGalleryStep("galleryController.js:getEventMedia", "handler_error", { code: err?.code ?? null, message: err?.message ?? null }, "A");
-    // #endregion
     next(err);
   }
 };
@@ -130,9 +89,6 @@ export const getAdminSportMedia = async (req, res, next) => {
     const media = await galleryService.getSportMediaAdmin(category);
     return ok(res, media);
   } catch (err) {
-    // #region agent log
-    logGalleryStep("galleryController.js:getAdminSportMedia", "handler_error", { code: err?.code ?? null, message: err?.message ?? null }, "A");
-    // #endregion
     next(err);
   }
 };
@@ -143,9 +99,6 @@ export const getAdminEventMedia = async (req, res, next) => {
     const media = await galleryService.getAllEventMedia();
     return ok(res, media);
   } catch (err) {
-    // #region agent log
-    logGalleryStep("galleryController.js:getAdminEventMedia", "handler_error", { code: err?.code ?? null, message: err?.message ?? null }, "A");
-    // #endregion
     next(err);
   }
 };
