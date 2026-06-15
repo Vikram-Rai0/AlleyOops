@@ -4,7 +4,6 @@ import { LazyMotion, domAnimation } from "framer-motion";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useAuth } from "./context/AuthContext.js";
 import { AuthProvider } from "./context/AuthProvider.jsx";
-import AdminLayout from "./layouts/AdminLayout.jsx";
 import { PageLoader } from "./components/ui/Spinner";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 
@@ -21,20 +20,21 @@ const lazyWithRetry = (fn) =>
   );
 
 // ── Public pages ──────────────────────────────────────────────
-const HomePage = lazyWithRetry(() => import("./pages/HomePage"));
-const BookPage = lazyWithRetry(() => import("./pages/BookPage"));
-const Taekwondo = lazyWithRetry(() => import("./pages/Taekwondo"));
+const HomePage       = lazyWithRetry(() => import("./pages/HomePage"));
+const BookPage       = lazyWithRetry(() => import("./pages/BookPage"));
+const Taekwondo      = lazyWithRetry(() => import("./pages/Taekwondo"));
 const BasketballPage = lazyWithRetry(() => import("./pages/BasketballPage"));
 const PickleballPage = lazyWithRetry(() => import("./pages/PickleballPage"));
 const Gallery        = lazyWithRetry(() => import("./pages/Gallery"));
 
 // ── Admin pages ───────────────────────────────────────────────
-const AdminLogin = lazyWithRetry(() => import("./pages/admin/AdminLogin"));
-const Dashboard = lazyWithRetry(() => import("./pages/admin/Dashboard"));
-const Bookings = lazyWithRetry(() => import("./pages/admin/Bookings"));
-const Courts = lazyWithRetry(() => import("./pages/admin/Courts"));
-const TimeSlots     = lazyWithRetry(() => import("./pages/admin/TimeSlots"));
-const AdminGallery  = lazyWithRetry(() => import("./pages/admin/AdminGallery"));
+const AdminLayout  = lazyWithRetry(() => import("./layouts/AdminLayout.jsx"));
+const AdminLogin   = lazyWithRetry(() => import("./pages/admin/AdminLogin"));
+const Dashboard    = lazyWithRetry(() => import("./pages/admin/Dashboard"));
+const Bookings     = lazyWithRetry(() => import("./pages/admin/Bookings"));
+const Courts       = lazyWithRetry(() => import("./pages/admin/Courts"));
+const TimeSlots    = lazyWithRetry(() => import("./pages/admin/TimeSlots"));
+const AdminGallery = lazyWithRetry(() => import("./pages/admin/AdminGallery"));
 
 // ── AdminGuard ────────────────────────────────────────────────
 function AdminGuard({ children }) {

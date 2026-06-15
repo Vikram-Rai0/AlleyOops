@@ -9,6 +9,7 @@ export default function MediaGrid({
   isLoading = false,
   showEventDate = false,
   skeletonCount = 8,
+  sport = "basketball",        // ← add
 }) {
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
@@ -47,7 +48,8 @@ export default function MediaGrid({
             key={item.id}
             item={item}
             onClick={() => openLightbox(i)}
-            showEventDate={showEventDate}
+            showEvent={showEventDate}  // ← was showEventDate, MediaCard expects showEvent
+            sport={sport}              // ← add
           />
         ))}
       </div>

@@ -1,9 +1,18 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  // Root-level: applies to transforms AND esbuild minifier
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+
   esbuild: {
     drop: ["console", "debugger"],
   },
@@ -58,7 +67,11 @@ export default defineConfig({
             id.includes("node_modules/axios/")
           ) return "vendor-query";
 
-          if (id.includes("node_modules/framer-motion/")) return "vendor-motion";
+          if (
+            id.includes("node_modules/framer-motion/") ||
+            id.includes("node_modules/motion-dom/") ||
+            id.includes("node_modules/motion/")
+          ) return "vendor-motion";
 
           if (
             id.includes("node_modules/react-hook-form/") ||
@@ -75,16 +88,13 @@ export default defineConfig({
 
           if (id.includes("node_modules/date-fns/")) return "vendor-dates";
 
-          // Icons — lucide + react-icons together; both are pure icon trees
           if (
             id.includes("node_modules/lucide-react/") ||
             id.includes("node_modules/react-icons/")
           ) return "vendor-icons";
 
-          // Toast — tiny but changes independently
           if (id.includes("node_modules/react-hot-toast/")) return "vendor-toast";
 
-          // Sanitization + validation utilities
           if (
             id.includes("node_modules/dompurify/") ||
             id.includes("node_modules/validator/")
