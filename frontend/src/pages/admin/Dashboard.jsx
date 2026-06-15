@@ -482,16 +482,13 @@ export default function Dashboard() {
               </div>
             </div>
           </header>
-
           <div className="mt-4 w-full sm:mt-6">
-            {isLoading || trend.length === 0 ? (
-              isLoading ? (
-                <Skeleton className="h-full rounded-lg" />
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  No trend data yet
-                </div>
-              )
+            {isLoading ? (
+              <Skeleton className="h-52 rounded-lg" />
+            ) : trend.length === 0 ? (
+              <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">
+                No trend data yet
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={208}>
                 <LineChart
@@ -507,21 +504,18 @@ export default function Dashboard() {
                     }}
                     tickFormatter={(v) => {
                       if (!v) return "";
-                      if (trendRange === "year") return v.slice(0, 7); // YYYY-MM → "YYYY-MM"
+                      if (trendRange === "year") return v.slice(0, 7);
                       if (trendRange === "month") {
                         const idx = trend.findIndex((d) => d.day === v);
-                        return idx % 5 === 0 ? v.slice(5) : ""; // MM-DD every 5th to avoid crowding
+                        return idx % 5 === 0 ? v.slice(5) : "";
                       }
-                      return v.slice(5); // week: MM-DD
+                      return v.slice(5);
                     }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{
-                      fontSize: 10,
-                      fill: "hsl(var(--muted-foreground))",
-                    }}
+                    tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
                     allowDecimals={false}
                     axisLine={false}
                     tickLine={false}

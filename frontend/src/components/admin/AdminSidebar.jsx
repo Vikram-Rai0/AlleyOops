@@ -3,16 +3,17 @@ import { useState, useEffect, useCallback } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Calendar, Trophy, Clock,
-  LogOut, Menu, X,
+  Images, LogOut, Menu, X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
 
 const NAV = [
   { to: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/admin/bookings", icon: Calendar, label: "Bookings" },
-  { to: "/admin/courts", icon: Trophy, label: "Courts" },
-  { to: "/admin/slots", icon: Clock, label: "Time Slots" },
+  { to: "/admin/bookings",  icon: Calendar,         label: "Bookings" },
+  { to: "/admin/courts",    icon: Trophy,            label: "Courts" },
+  { to: "/admin/slots",     icon: Clock,             label: "Time Slots" },
+  { to: "/admin/gallery",   icon: Images,            label: "Gallery" },
 ];
 
 // ── SessionTimer ─────────────────────────────────────────────

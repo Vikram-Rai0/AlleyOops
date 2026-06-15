@@ -14,9 +14,10 @@ import { pushApi } from "../api/index";
 // ── Breadcrumb map ─────────────────────────────────────────────
 const CRUMBS = {
   "/admin/dashboard": "Dashboard",
-  "/admin/bookings": "Bookings",
-  "/admin/courts": "Courts",
-  "/admin/slots": "Time Slots",
+  "/admin/bookings":  "Bookings",
+  "/admin/courts":    "Courts",
+  "/admin/slots":     "Time Slots",
+  "/admin/gallery":   "Gallery",
 };
 
 // ── VAPID key helper ───────────────────────────────────────────
