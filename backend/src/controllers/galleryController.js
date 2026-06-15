@@ -13,18 +13,32 @@ const SPORT_TTL  = 10 * 60; // 10 min
 const EVENTS_TTL =  5 * 60; //  5 min
 
 // ── Helpers ───────────────────────────────────────────────────
-const appError = (msg, code = 400) => {
-  const e = new Error(msg);
-  e.statusCode = code;
-  e.isOperational = true;
-  return e;
-};
-
 const ok = (res, data, status = 200) =>
   res.status(status).json({ success: true, data, error: null });
 
 const fail = (res, message, status = 400) =>
   res.status(status).json({ success: false, message, data: null, error: "GALLERY_ERROR" });
+
+/**
+ * Checks file size against per-type env limits.
+ * Returns true if within limits; writes a 413 and returns false if not.
+ */
+function enforceSizeLimit(res, file) {
+  const isVideo    = file.mimetype.startsWith("video/");
+  const limitMb    = parseInt(process.env[isVideo ? "MAX_VIDEO_SIZE_MB" : "MAX_IMAGE_SIZE_MB"] ?? (isVideo ? "100" : "10"));
+  const limitBytes = limitMb * 1024 * 1024;
+
+  if (file.size > limitBytes) {
+    res.status(413).json({
+      success: false,
+      message: `File too large. ${isVideo ? "Videos" : "Images"} must be under ${limitMb} MB.`,
+      data:    null,
+      error:   "FILE_TOO_LARGE",
+    });
+    return false;
+  }
+  return true;
+}
 
 // ── Public: GET sports media ──────────────────────────────────
 export const getSportMedia = async (req, res, next) => {
@@ -64,7 +78,7 @@ export const getEventMedia = async (req, res, next) => {
   }
 };
 
-// ── Admin: GET sports media (all, no expiry) ──────────────────
+// ── Admin: GET sports media (all, no expiry filter) ───────────
 export const getAdminSportMedia = async (req, res, next) => {
   try {
     const { category } = req.query;
@@ -95,55 +109,36 @@ export const uploadSportMedia = async (req, res, next) => {
   let isVideo = false;
 
   try {
-    // 1. Multer + magic bytes already ran — req.file is validated
     if (!req.file) return fail(res, "No file uploaded. Field name must be 'media'.");
 
     isVideo = req.file.mimetype.startsWith("video/");
 
-    // 2. Per-type size check
-    const limitMb = isVideo
-      ? parseInt(process.env.MAX_VIDEO_SIZE_MB ?? "100")
-      : parseInt(process.env.MAX_IMAGE_SIZE_MB ?? "10");
-    const limitBytes = limitMb * 1024 * 1024;
+    if (!enforceSizeLimit(res, req.file)) return;
 
-    if (req.file.size > limitBytes) {
-      return res.status(413).json({
-        success: false,
-        message: `File too large. ${isVideo ? "Videos" : "Images"} must be under ${limitMb} MB.`,
-        data: null,
-        error: "FILE_TOO_LARGE",
-      });
-    }
-
-    // 3. Zod validation on body
     const parsed = sportUploadSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return fail(res, parsed.error.errors[0].message);
-    }
+    if (!parsed.success) return fail(res, parsed.error.errors[0].message);
     const { category } = parsed.data;
 
-    // 4. Upload to Cloudinary
     const uploaded = await uploadMedia(req.file.buffer, {
       folder: `gallery/${category}`,
       isVideo,
     });
     cloudinaryPublicId = uploaded.public_id;
 
-    // 5. Duration check for videos
     if (isVideo) {
       const maxSeconds = parseInt(process.env.MAX_VIDEO_DURATION_SECONDS ?? "60");
       if (uploaded.duration_seconds > maxSeconds) {
         await deleteMedia(cloudinaryPublicId, "video");
+        cloudinaryPublicId = null; // already cleaned up — don't retry in catch
         return res.status(422).json({
           success: false,
           message: `Video exceeds the ${maxSeconds}-second limit (uploaded: ${uploaded.duration_seconds}s).`,
-          data: null,
-          error: "VIDEO_TOO_LONG",
+          data:    null,
+          error:   "VIDEO_TOO_LONG",
         });
       }
     }
 
-    // 6. DB insert
     const id = await galleryService.insertSportMedia({
       category,
       media_type:           isVideo ? "video" : "image",
@@ -154,7 +149,6 @@ export const uploadSportMedia = async (req, res, next) => {
       admin_id:             req.user.id,
     });
 
-    // 7. Invalidate cache
     await redisClient.del(sportCacheKey(category));
 
     logger.info({ message: "gallery:sport:uploaded", id, category, media_type: isVideo ? "video" : "image" });
@@ -165,9 +159,11 @@ export const uploadSportMedia = async (req, res, next) => {
       201,
     );
   } catch (err) {
-    // Rollback Cloudinary asset on any error after upload
     if (cloudinaryPublicId) {
-      await deleteMedia(cloudinaryPublicId, isVideo ? "video" : "image");
+      const rolledBack = await deleteMedia(cloudinaryPublicId, isVideo ? "video" : "image");
+      if (!rolledBack) {
+        logger.error({ message: "gallery:sport:rollback_failed", cloudinaryPublicId, originalError: err.message });
+      }
     }
     next(err);
   }
@@ -183,50 +179,32 @@ export const uploadEventMedia = async (req, res, next) => {
 
     isVideo = req.file.mimetype.startsWith("video/");
 
-    // Per-type size check
-    const limitMb = isVideo
-      ? parseInt(process.env.MAX_VIDEO_SIZE_MB ?? "100")
-      : parseInt(process.env.MAX_IMAGE_SIZE_MB ?? "10");
-    const limitBytes = limitMb * 1024 * 1024;
+    if (!enforceSizeLimit(res, req.file)) return;
 
-    if (req.file.size > limitBytes) {
-      return res.status(413).json({
-        success: false,
-        message: `File too large. ${isVideo ? "Videos" : "Images"} must be under ${limitMb} MB.`,
-        data: null,
-        error: "FILE_TOO_LARGE",
-      });
-    }
-
-    // Zod validation — event_at must be a future ISO datetime
     const parsed = eventUploadSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return fail(res, parsed.error.errors[0].message);
-    }
+    if (!parsed.success) return fail(res, parsed.error.errors[0].message);
     const { event_at } = parsed.data;
 
-    // Upload to Cloudinary
     const uploaded = await uploadMedia(req.file.buffer, {
       folder: "gallery/events",
       isVideo,
     });
     cloudinaryPublicId = uploaded.public_id;
 
-    // Duration check
     if (isVideo) {
       const maxSeconds = parseInt(process.env.MAX_VIDEO_DURATION_SECONDS ?? "60");
       if (uploaded.duration_seconds > maxSeconds) {
         await deleteMedia(cloudinaryPublicId, "video");
+        cloudinaryPublicId = null;
         return res.status(422).json({
           success: false,
           message: `Video exceeds the ${maxSeconds}-second limit (uploaded: ${uploaded.duration_seconds}s).`,
-          data: null,
-          error: "VIDEO_TOO_LONG",
+          data:    null,
+          error:   "VIDEO_TOO_LONG",
         });
       }
     }
 
-    // DB insert — store event_at as UTC (MySQL DATETIME)
     const id = await galleryService.insertEventMedia({
       media_type:           isVideo ? "video" : "image",
       cloudinary_public_id: uploaded.public_id,
@@ -248,7 +226,10 @@ export const uploadEventMedia = async (req, res, next) => {
     );
   } catch (err) {
     if (cloudinaryPublicId) {
-      await deleteMedia(cloudinaryPublicId, isVideo ? "video" : "image");
+      const rolledBack = await deleteMedia(cloudinaryPublicId, isVideo ? "video" : "image");
+      if (!rolledBack) {
+        logger.error({ message: "gallery:event:rollback_failed", cloudinaryPublicId, originalError: err.message });
+      }
     }
     next(err);
   }
@@ -263,21 +244,18 @@ export const deleteSportMedia = async (req, res, next) => {
     const row = await galleryService.getSportMediaById(id);
     if (!row) return fail(res, "Media not found.", 404);
 
-    // Delete from Cloudinary first
-    await deleteMedia(row.cloudinary_public_id, row.media_type);
+    const deleted = await deleteMedia(row.cloudinary_public_id, row.media_type);
+    if (!deleted) {
+      logger.error({ message: "gallery:sport:cloudinary_delete_failed", id, publicId: row.cloudinary_public_id });
+      return fail(res, "Failed to delete media from storage. Try again.", 502);
+    }
 
-    // Then delete from DB
     await galleryService.deleteSportMedia(id);
 
-    // Invalidate all sport category caches (we don't know the category from the ID alone
-    // without an extra query, so invalidate all three — cheap operation)
-    await Promise.all([
-      redisClient.del(sportCacheKey("basketball")),
-      redisClient.del(sportCacheKey("pickleball")),
-      redisClient.del(sportCacheKey("taekwondo")),
-    ]);
+    // row.category is available from the DB fetch — only bust the affected cache
+    await redisClient.del(sportCacheKey(row.category));
 
-    logger.info({ message: "gallery:sport:deleted", id });
+    logger.info({ message: "gallery:sport:deleted", id, category: row.category });
     return ok(res, { id });
   } catch (err) {
     next(err);
@@ -293,7 +271,12 @@ export const deleteEventMedia = async (req, res, next) => {
     const row = await galleryService.getEventMediaById(id);
     if (!row) return fail(res, "Media not found.", 404);
 
-    await deleteMedia(row.cloudinary_public_id, row.media_type);
+    const deleted = await deleteMedia(row.cloudinary_public_id, row.media_type);
+    if (!deleted) {
+      logger.error({ message: "gallery:event:cloudinary_delete_failed", id, publicId: row.cloudinary_public_id });
+      return fail(res, "Failed to delete media from storage. Try again.", 502);
+    }
+
     await galleryService.deleteEventMedia(id);
     await redisClient.del(eventsCacheKey());
 

@@ -56,13 +56,13 @@ export const uploadMedia = (buffer, { folder, isVideo }) => {
           duration_seconds: Math.round(result.duration ?? 0),
         });
       } else {
-        resolve({
-          public_id:        result.public_id,
-          media_url:        result.eager[0].secure_url,   // WebP
-          thumbnail_url:    null,
-          duration_seconds: null,
-        });
-      }
+  resolve({
+    public_id:        result.public_id,
+    media_url:        result.secure_url,   // ← raw upload URL, max 1920px from transformation
+    thumbnail_url:    null,
+    duration_seconds: null,
+  });
+}
     });
 
     stream.end(buffer);
@@ -77,10 +77,12 @@ export const uploadMedia = (buffer, { folder, isVideo }) => {
  * @param {string} publicId
  * @param {'image'|'video'} resourceType
  */
+// cloudinaryService.js
 export const deleteMedia = async (publicId, resourceType) => {
   try {
     await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
     logger.info({ message: "cloudinary:deleted", publicId, resourceType });
+    return true;                          // ← add
   } catch (err) {
     logger.error({
       message: "cloudinary:delete_failed",
@@ -88,5 +90,6 @@ export const deleteMedia = async (publicId, resourceType) => {
       resourceType,
       error: err.message,
     });
+    return false;                         // ← add
   }
 };

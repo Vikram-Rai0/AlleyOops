@@ -22,21 +22,19 @@ export const startGalleryCleanupJob = () => {
 
       const successfulIds = [];
 
-      for (const row of expired) {
-        try {
-          await deleteMedia(row.cloudinary_public_id, row.media_type);
-          successfulIds.push(row.id);
-        } catch (err) {
-          // deleteMedia already logs internally; continue the loop so one
-          // failed Cloudinary delete doesn't block the rest.
-          logger.error({
-            message: "gallery-cleanup:cloudinary_delete_failed",
-            id: row.id,
-            publicId: row.cloudinary_public_id,
-            error: err.message,
-          });
-        }
-      }
+      // galleryCleanupJob.js
+for (const row of expired) {
+  const ok = await deleteMedia(row.cloudinary_public_id, row.media_type); // ← check return
+  if (ok) {
+    successfulIds.push(row.id);
+  } else {
+    logger.error({
+      message: "gallery-cleanup:cloudinary_delete_failed",
+      id: row.id,
+      publicId: row.cloudinary_public_id,
+    });
+  }
+}
 
       // Only remove DB rows whose Cloudinary assets were successfully deleted
       if (successfulIds.length) {

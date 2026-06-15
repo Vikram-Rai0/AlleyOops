@@ -251,6 +251,7 @@ const start = async () => {
     });
     process.exit(1);
   });
+startGalleryCleanupJob();
 };
 
 start().catch((err) => {
