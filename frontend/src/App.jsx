@@ -26,13 +26,15 @@ const BookPage = lazyWithRetry(() => import("./pages/BookPage"));
 const Taekwondo = lazyWithRetry(() => import("./pages/Taekwondo"));
 const BasketballPage = lazyWithRetry(() => import("./pages/BasketballPage"));
 const PickleballPage = lazyWithRetry(() => import("./pages/PickleballPage"));
+const Gallery        = lazyWithRetry(() => import("./pages/Gallery"));
 
 // ── Admin pages ───────────────────────────────────────────────
 const AdminLogin = lazyWithRetry(() => import("./pages/admin/AdminLogin"));
 const Dashboard = lazyWithRetry(() => import("./pages/admin/Dashboard"));
 const Bookings = lazyWithRetry(() => import("./pages/admin/Bookings"));
 const Courts = lazyWithRetry(() => import("./pages/admin/Courts"));
-const TimeSlots = lazyWithRetry(() => import("./pages/admin/TimeSlots"));
+const TimeSlots     = lazyWithRetry(() => import("./pages/admin/TimeSlots"));
+const AdminGallery  = lazyWithRetry(() => import("./pages/admin/AdminGallery"));
 
 // ── AdminGuard ────────────────────────────────────────────────
 function AdminGuard({ children }) {
@@ -61,7 +63,8 @@ function AppRoutes() {
           <Route path="/book" element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
           <Route path="/taekwondo" element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
           <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
-          <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
+           <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
+          <Route path="/gallery"    element={<ErrorBoundary><Gallery /></ErrorBoundary>} />
 
           {/* Admin login */}
           <Route
@@ -88,7 +91,8 @@ function AppRoutes() {
             <Route path="dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
             <Route path="bookings" element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
             <Route path="courts" element={<ErrorBoundary><Courts /></ErrorBoundary>} />
-            <Route path="slots" element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
+           <Route path="slots"    element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
+            <Route path="gallery"  element={<ErrorBoundary><AdminGallery /></ErrorBoundary>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
