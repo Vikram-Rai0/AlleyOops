@@ -10,7 +10,7 @@ import { createServer } from "http";
 
 import { sessionMiddleware, redisClient } from "./src/middleware/session.js";
 import { runAutoComplete } from "./src/jobs/autoComplete.js";
-import "./src/jobs/galleryCleanupJob.js";
+import { startGalleryCleanupJob } from "./src/jobs/galleryCleanupJob.js";
 import { attachCsrf, validateCsrf } from "./src/middleware/csrf.js";
 import publicRoutes from "./src/routes/publicRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
