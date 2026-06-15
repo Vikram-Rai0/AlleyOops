@@ -23,9 +23,9 @@ export const courtApi = {
 export const slotApi = {
   getAll: (params) => api.get("/admin/slots", { params }),
   remove: (id) => api.delete(`/admin/slots/${id}`),
-  listTemplates: () => api.get("/admin/slots/templates"),   // plural
-  createTemplate: (d) => api.post("/admin/slots/template", d), // singular
-  deleteTemplate: (id) => api.delete(`/admin/slots/template/${id}`), // singular
+  listTemplates: () => api.get("/admin/slots/templates"),
+  createTemplate: (d) => api.post("/admin/slots/template", d),
+  deleteTemplate: (id) => api.delete(`/admin/slots/template/${id}`),
   toggleInstance: (data) => api.patch("/admin/slots/toggle", data),
 };
 
@@ -38,16 +38,33 @@ export const publicApi = {
 export const notificationApi = {
   getAll: (params) => api.get("/admin/notifications", { params }),
 
-  // Mark a single notification read
-  markRead: (id) => api.patch(`/admin/notifications/${id}/read`),
+  // Returns { data: { data: { unreadCount: N } } }
+  // Route must be registered BEFORE /:id/read to avoid collision
+  getUnreadCount: () => api.get("/admin/notifications/unread-count"),
 
-  // Mark every unread notification read
+  markRead: (id) => api.patch(`/admin/notifications/${id}/read`),
   markAllRead: () => api.patch("/admin/notifications/read-all"),
 };
-
 
 export const pushApi = {
   getVapidKey: () => api.get("/admin/vapid-key"),
   subscribe: (sub) => api.post("/admin/push-subscribe", sub),
   unsubscribe: (endpoint) => api.delete("/admin/push-subscribe", { data: { endpoint } }),
+};
+
+export const galleryApi = {
+  getSportMedia:  (category) => api.get("/gallery/sports", { params: { category } }),
+  getEventMedia:  ()         => api.get("/gallery/events"),
+
+  getAdminSportMedia:  (category) => api.get("/admin/gallery/sports", { params: { category } }),
+  getAdminEventMedia:  ()         => api.get("/admin/gallery/events"),
+
+  uploadSportMedia: (formData, onUploadProgress) =>
+    api.post("/admin/gallery/sports", formData, { onUploadProgress }),
+
+  uploadEventMedia: (formData, onUploadProgress) =>
+    api.post("/admin/gallery/events", formData, { onUploadProgress }),
+
+  deleteSportMedia: (id) => api.delete(`/admin/gallery/sports/${id}`),
+  deleteEventMedia: (id) => api.delete(`/admin/gallery/events/${id}`),
 };
