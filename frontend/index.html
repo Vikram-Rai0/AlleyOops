@@ -2,13 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <!-- Theme -->
     <meta name="theme-color" content="#C8341A" />
 
     <!-- PWA / iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <meta name="apple-mobile-web-app-title" content="AlleyOops" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="apple-touch-icon" href="/icons/logo.jpg" />
@@ -25,22 +31,66 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sportzone.np/" />
     <meta property="og:title" content="AlleyOops – Book a Court in Kathmandu" />
-    <meta property="og:description" content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly." />
+    <meta
+      property="og:description"
+      content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly."
+    />
     <meta property="og:locale" content="en_NP" />
 
     <!-- Canonical -->
     <link rel="canonical" href="https://sportzone.np/" />
 
+    <!-- ============================================================
+         FONT LOADING — preconnect first, then async stylesheet
+         font-display:swap is in the URL so text renders immediately
+         in the fallback font; Bebas Neue / DM Sans swap in silently.
+         The media="print" trick makes this non-render-blocking.
+    ============================================================ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap"
+      />
+    </noscript>
+
+    <!-- ============================================================
+         LCP IMAGE PRELOAD — hero5.webp is the above-fold hero (slide 1).
+         fetchpriority=high tells the browser to download this before
+         anything else, eliminating the JS-parse delay that was causing
+         the 15.2s LCP. Update filename if you rename the WebP.
+    ============================================================ -->
+    <link
+      rel="preload"
+      as="image"
+      href="/hero5.webp"
+      fetchpriority="high"
+      type="image/webp"
+    />
+
     <!-- Instant dark background — eliminates white flash on PWA launch -->
     <style>
-      html, body {
+      html,
+      body {
         margin: 0;
         padding: 0;
         background: #111111;
         height: 100%;
       }
-      #root { height: 100%; }
+      #root {
+        height: 100%;
+      }
 
+      /* App loader — shown until React mounts and removes it.
+         Kept minimal: logo + spinner only. No name text (font may not
+         have loaded yet so it flashes the fallback, looks broken). */
       #app-loader {
         position: fixed;
         inset: 0;
@@ -51,49 +101,35 @@
         background: #111111;
         gap: 20px;
         z-index: 9999;
+        /* Fade out when React removes the element */
+        transition: opacity 0.2s ease;
       }
       #app-loader img {
-        width: 72px;
-        height: 72px;
-        border-radius: 18px;
-      }
-      #app-loader-name {
-        /* Bebas Neue loads async — fallback shows instantly, swaps in cleanly */
-        font-family: "Bebas Neue", "Arial Narrow", sans-serif;
-        font-size: 32px;
-        letter-spacing: 2px;
-        color: #ffffff;
-        margin: 0;
-      }
-      #app-loader-msg {
-        font-family: system-ui, sans-serif;
-        font-size: 13px;
-        font-weight: 400;
-        color: rgba(255, 255, 255, 0.4);
-        margin: 0;
-        letter-spacing: 0.5px;
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
       }
       #app-loader-spinner {
-        width: 28px;
-        height: 28px;
-        border: 2.5px solid rgba(255, 255, 255, 0.12);
+        width: 24px;
+        height: 24px;
+        border: 2px solid rgba(255, 255, 255, 0.12);
         border-top-color: #c8341a;
         border-radius: 50%;
         animation: sz-spin 0.75s linear infinite;
         will-change: transform;
       }
       @keyframes sz-spin {
-        to { transform: rotate(360deg); }
+        to {
+          transform: rotate(360deg);
+        }
       }
     </style>
   </head>
   <body>
     <div id="root">
       <div id="app-loader" aria-label="Loading AlleyOops" role="status">
-        <img src="/icons/logo.jpg" alt="AlleyOops" />
-        <p id="app-loader-name">AlleyOops</p>
+        <img src="/icons/logo.jpg" alt="AlleyOops" width="64" height="64" />
         <div id="app-loader-spinner"></div>
-        <p id="app-loader-msg">Loading courts&hellip;</p>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
