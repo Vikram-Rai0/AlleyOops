@@ -28,8 +28,8 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "Book", href: "/book" },
   { label: "Availability", href: "/#availability" },
-  { label: "Sports", href: "/#sports" },
-  { label: "Location", href: "/#location" },
+  { label: "Gallery", href: "/gallery" },
+  { label: "About", href: "/about" },
 ];
 
 /* ─── NavLink — desktop pill with sliding underline ─────────── */
@@ -126,7 +126,7 @@ function TrainingDropdown({ isActive }) {
         />
       </button>
 
-      {/* Dropdown panel — FIX: use right-0 to prevent right-edge overflow */}
+      {/* Dropdown panel */}
       <div
         role="menu"
         aria-label="Training programs"
@@ -195,7 +195,7 @@ export default function Navbar() {
 
   const isTrainingActive = trainingLinks.some((t) => loc.pathname === t.href);
 
-  /* Scroll detection for elevated border */
+  /* Scroll detection */
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -232,11 +232,22 @@ export default function Navbar() {
         aria-label="Main navigation"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
         className={[
-          "fixed inset-x-0 top-0 z-50",
-          "transition-all duration-300",
+          "fixed inset-x-0 top-0 z-50 transition-all duration-300",
           scrolled
-            ? "border-b border-white/[0.07] bg-[#13131f]/90 backdrop-blur-xl shadow-[0_1px_0_rgba(255,255,255,0.04)]"
-            : "border-b border-white/[0.05] bg-[#13131f]/90 backdrop-blur-lg",
+            /* Elevated: deeper blur, denser bg, three-layer shadow for depth */
+            ? [
+              "border-b border-white/[0.09]",
+              "bg-[#0d0d1c]/97 backdrop-blur-2xl",
+              /* Layer 1: bright 1px highlight just below border */
+              /* Layer 2: tight ambient glow */
+              /* Layer 3: wide soft depth shadow */
+              "shadow-[0_1px_0_rgba(255,255,255,0.06),0_4px_20px_rgba(0,0,0,0.5),0_12px_40px_rgba(0,0,0,0.25)]",
+            ].join(" ")
+            /* At top: lighter, more page-integrated */
+            : [
+              "border-b border-white/[0.05]",
+              "bg-[#0d0d1c]/80 backdrop-blur-xl",
+            ].join(" "),
         ].join(" ")}
       >
         <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
@@ -249,7 +260,7 @@ export default function Navbar() {
             <AlleyOopsLogo width={30} height={30} />
           </Link>
 
-          {/* Desktop nav — FIX: gap-0 with tighter px on links to fit md screens without crowding */}
+          {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-0 text-sm">
             {navLinks.map((l) => (
               <NavLink
@@ -279,7 +290,7 @@ export default function Navbar() {
                 "transition-all duration-150",
                 "hover:-translate-y-px hover:bg-crimson-dark hover:shadow-[0_4px_16px_rgba(220,20,60,0.45)]",
                 "active:translate-y-0 active:shadow-sm",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#13131f]",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0d1c]",
               ].join(" ")}
             >
               Book a Court
@@ -321,7 +332,7 @@ export default function Navbar() {
         ].join(" ")}
       />
 
-      {/* Mobile drawer — FIX: top offset matches actual nav height (70px) */}
+      {/* Mobile drawer */}
       <div
         id="mobile-menu"
         ref={drawerRef}
@@ -332,7 +343,9 @@ export default function Navbar() {
         style={{ top: "calc(70px + env(safe-area-inset-top))" }}
         className={[
           "fixed inset-x-0 z-50 md:hidden",
-          "border-b border-white/[0.07] bg-[#13131f]/98 backdrop-blur-xl",
+          "border-b border-white/[0.07]",
+          "bg-[#0d0d1c]/98 backdrop-blur-2xl",
+          "shadow-[0_8px_32px_rgba(0,0,0,0.5),0_2px_8px_rgba(0,0,0,0.3)]",
           "transition-all duration-250 ease-out focus-visible:outline-none",
           open
             ? "pointer-events-auto translate-y-0 opacity-100"
