@@ -3,9 +3,13 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  // Root-level: applies to transforms AND esbuild minifier
+  esbuild: {
+    drop: ["console", "debugger"],
+  },
+
   plugins: [
     react({ fastRefresh: true }),
-
     VitePWA({
       registerType: "autoUpdate",
       strategies: "injectManifest",
@@ -13,9 +17,7 @@ export default defineConfig({
       filename: "sw.js",
       manifest: false,
       injectRegister: null,
-      devOptions: {
-        enabled: false,
-      },
+      devOptions: { enabled: false },
     }),
   ],
 
@@ -24,45 +26,74 @@ export default defineConfig({
     sourcemap: false,
     cssCodeSplit: true,
     chunkSizeWarningLimit: 800,
-
-    // Switch from terser → esbuild for 3–5× faster builds.
-    // Terser's extra compression (~2–5% smaller) is not worth the
-    // build time penalty for a project this size. Drop console/debugger
-    // statements are handled via esbuild's drop option below.
     minify: "esbuild",
-    esbuild: {
-      drop: ["console", "debugger"],
-    },
 
-    // Vite 8: rollupOptions is now rolldownOptions.
-    // The object form of manualChunks is no longer supported —
-    // function form required so Rolldown can tree-shake properly.
-   // vite.config.js — replace rolldownOptions with rollupOptions
-rollupOptions: {
-  output: {
-    chunkFileNames:  "assets/js/[name]-[hash].js",
-    entryFileNames:  "assets/js/[name]-[hash].js",
-    assetFileNames: (assetInfo) => {
-      const ext = assetInfo.name?.split(".").pop() ?? "";
-      if (/png|jpe?g|webp|avif|gif|svg/.test(ext)) return "assets/img/[name]-[hash].[ext]";
-      if (/woff2?|ttf|eot/.test(ext))              return "assets/fonts/[name]-[hash].[ext]";
-      if (ext === "css")                            return "assets/css/[name]-[hash].[ext]";
-      return "assets/[ext]/[name]-[hash].[ext]";
-    },
-    manualChunks(id) {
-      if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) return "vendor-react";
-      if (id.includes("node_modules/react-router-dom/") || id.includes("node_modules/react-router/")) return "vendor-router";
-      if (id.includes("node_modules/@tanstack/") || id.includes("node_modules/axios/")) return "vendor-query";
-      if (id.includes("node_modules/framer-motion/")) return "vendor-motion";
-      if (id.includes("node_modules/react-hook-form/") || id.includes("node_modules/@hookform/") || id.includes("node_modules/zod/")) return "vendor-forms";
-      if (id.includes("node_modules/recharts/")) return "vendor-charts";
-      if (id.includes("node_modules/socket.io-client/") || id.includes("node_modules/engine.io-client/")) return "vendor-socket";
-      if (id.includes("node_modules/date-fns/")) return "vendor-dates";
-      if (id.includes("node_modules/lucide-react/")) return "vendor-icons";
-      if (id.includes("node_modules/")) return "vendor-misc";
-    },
-  },
+    rollupOptions: {
+      output: {
+        chunkFileNames: "assets/js/[name]-[hash].js",
+        entryFileNames: "assets/js/[name]-[hash].js",
+        assetFileNames: (assetInfo) => {
+          const ext = assetInfo.name?.split(".").pop() ?? "";
+          if (/png|jpe?g|webp|avif|gif|svg/.test(ext)) return "assets/img/[name]-[hash].[ext]";
+          if (/woff2?|ttf|eot/.test(ext))              return "assets/fonts/[name]-[hash].[ext]";
+          if (ext === "css")                            return "assets/css/[name]-[hash].[ext]";
+          return "assets/[ext]/[name]-[hash].[ext]";
+        },
+       manualChunks(id) {
+  if (
+    id.includes("node_modules/react/") ||
+    id.includes("node_modules/react-dom/") ||
+    id.includes("node_modules/scheduler/") ||
+    id.includes("node_modules/react-is/")
+  ) return "vendor-react";
+
+  if (
+    id.includes("node_modules/react-router-dom/") ||
+    id.includes("node_modules/react-router/") ||
+    id.includes("node_modules/@remix-run/")
+  ) return "vendor-router";
+
+  if (
+    id.includes("node_modules/@tanstack/") ||
+    id.includes("node_modules/axios/")
+  ) return "vendor-query";
+
+  if (id.includes("node_modules/framer-motion/")) return "vendor-motion";
+
+  if (
+    id.includes("node_modules/react-hook-form/") ||
+    id.includes("node_modules/@hookform/") ||
+    id.includes("node_modules/zod/")
+  ) return "vendor-forms";
+
+  if (id.includes("node_modules/recharts/"))      return "vendor-charts";
+
+  if (
+    id.includes("node_modules/socket.io-client/") ||
+    id.includes("node_modules/engine.io-client/")
+  ) return "vendor-socket";
+
+  if (id.includes("node_modules/date-fns/"))      return "vendor-dates";
+
+  // Icons — lucide + react-icons together; both are pure icon trees
+  if (
+    id.includes("node_modules/lucide-react/") ||
+    id.includes("node_modules/react-icons/")
+  ) return "vendor-icons";
+
+  // Toast — tiny but changes independently
+  if (id.includes("node_modules/react-hot-toast/")) return "vendor-toast";
+
+  // Sanitization + validation utilities
+  if (
+    id.includes("node_modules/dompurify/") ||
+    id.includes("node_modules/validator/")
+  ) return "vendor-utils";
+
+  if (id.includes("node_modules/")) return "vendor-misc";
 },
+      },
+    },
   },
 
   server: {
