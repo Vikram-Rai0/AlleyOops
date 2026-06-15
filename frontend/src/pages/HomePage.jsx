@@ -27,18 +27,18 @@ const HERO_SLIDES = [
   { img: "/hero1.webp" }, // 37 KB
   { img: "/hero2.webp" }, // 174 KB
   { img: "/hero3.webp" }, // 105 KB
-  { img: "/hero4.jpg"  }, // 281 KB — WebP was larger, keep original jpg
+  { img: "/hero4.jpg" }, // 281 KB — WebP was larger, keep original jpg
 ];
- 
+
 function Hero() {
   const [current, setCurrent] = useState(0);
   const total = HERO_SLIDES.length;
- 
+
   const goTo = useCallback(
     (idx) => setCurrent(((idx % total) + total) % total),
     [total]
   );
- 
+
   useEffect(() => {
     const id = setInterval(() => setCurrent((c) => (c + 1) % total), 3000);
     return () => clearInterval(id);
@@ -70,7 +70,7 @@ function Hero() {
           .hero-kb-odd { animation: none; }
         }
       `}</style>
- 
+
       {/* Slide stack */}
       <div className="hero-wrap relative">
         {HERO_SLIDES.map((slide, i) => (
@@ -89,19 +89,18 @@ function Hero() {
               decoding={i === 0 ? "sync" : "async"}
               width="1920"
               height="1080"
-              className={`absolute inset-0 w-full h-full object-cover object-center ${
-                i % 2 === 0 ? "hero-kb-even" : "hero-kb-odd"
-              }`}
+              className={`absolute inset-0 w-full h-full object-cover object-center ${i % 2 === 0 ? "hero-kb-even" : "hero-kb-odd"
+                }`}
             />
           </div>
         ))}
- 
+
         {/* Gradient overlay */}
         <div className="pointer-events-none absolute inset-0 z-10">
           <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
         </div>
- 
+
         {/* Static text content */}
         <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
           <div className="container-page w-full">
@@ -144,7 +143,7 @@ function Hero() {
             </div>
           </div>
         </div>
- 
+
         {/* Prev arrow */}
         <button
           onClick={() => goTo(current - 1)}
@@ -160,7 +159,7 @@ function Hero() {
               strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
- 
+
         {/* Next arrow */}
         <button
           onClick={() => goTo(current + 1)}
@@ -176,7 +175,7 @@ function Hero() {
               strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
- 
+
         {/* Dot / pill indicators — p/m trick gives 44px tap area, 5px visual */}
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-[7px]">
           {HERO_SLIDES.map((_, i) => (
@@ -188,16 +187,15 @@ function Hero() {
               className="p-[19px] -m-[19px] rounded-full flex items-center justify-center"
             >
               <span
-                className={`block rounded-full transition-all duration-300 ${
-                  i === current
-                    ? "w-7 h-[5px] bg-white"
-                    : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
-                }`}
+                className={`block rounded-full transition-all duration-300 ${i === current
+                  ? "w-7 h-[5px] bg-white"
+                  : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
+                  }`}
               />
             </button>
           ))}
         </div>
- 
+
         {/* Slide counter (desktop only) */}
         <div className="absolute top-7 right-8 z-30 hidden sm:flex items-center gap-2.5
                         text-[10px] font-bold tracking-[0.22em] text-white/60">
@@ -206,7 +204,7 @@ function Hero() {
           <span>{String(total).padStart(2, "0")}</span>
         </div>
       </div>
- 
+
       {/* Stats bar */}
       <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
         <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
