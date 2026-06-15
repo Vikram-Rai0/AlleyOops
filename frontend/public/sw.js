@@ -12,6 +12,11 @@ import { ExpirationPlugin } from "workbox-expiration";
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
 
+// ── Claim tabs immediately on activation ──────────────────────
+// Must be called at module scope — clientsClaim() returns undefined,
+// chaining .then() on it was causing the TypeError in production.
+clientsClaim();
+
 // ── Only take over when the React app says it's safe ──────────
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") {
@@ -19,16 +24,15 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// ── After activation: claim tabs + tell React to refetch ──────
+// ── After activation: tell React to refetch ───────────────────
+// clientsClaim() above already handles claiming open tabs.
+// This listener just broadcasts SW_ACTIVATED so React can refetch stale data.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    clientsClaim().then(() => {
-      // Tell every open tab: "new SW is live, refetch your data"
-      return self.clients.matchAll({ type: "window" }).then((clientList) => {
-        clientList.forEach((client) =>
-          client.postMessage({ type: "SW_ACTIVATED" })
-        );
-      });
+    self.clients.matchAll({ type: "window" }).then((clientList) => {
+      clientList.forEach((client) =>
+        client.postMessage({ type: "SW_ACTIVATED" })
+      );
     })
   );
 });
@@ -80,18 +84,19 @@ self.addEventListener("push", (event) => {
 });
 
 // ── Notification click ────────────────────────────────────────
+// ── Notification click ────────────────────────────────────────
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetUrl = event.notification.data?.url ?? "/admin/bookings";
 
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if (client.url.includes("/admin") && "focus" in client) {
           return client.focus().then(() => client.navigate(targetUrl));
         }
       }
-      return clients.openWindow(targetUrl);
+      return self.clients.openWindow(targetUrl);
     })
   );
 });
