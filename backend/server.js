@@ -10,6 +10,7 @@ import { createServer } from "http";
 
 import { sessionMiddleware, redisClient } from "./src/middleware/session.js";
 import { runAutoComplete } from "./src/jobs/autoComplete.js";
+import "./src/jobs/galleryCleanupJob.js";
 import { attachCsrf, validateCsrf } from "./src/middleware/csrf.js";
 import publicRoutes from "./src/routes/publicRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
@@ -31,6 +32,9 @@ const REQUIRED_ENV = [
   "SESSION_SECRET_CURRENT",
   "REDIS_URL",
   "FRONTEND_URL",
+  "CLOUDINARY_CLOUD_NAME",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET",
 ];
 
 const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
@@ -70,7 +74,9 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "https:"],
+         imgSrc: ["'self'", "data:", "https:"],
+        mediaSrc: ["'self'", "https://res.cloudinary.com"],
+        connectSrc: ["'self'", ...allowedOrigins, "ws:", "wss:"],
         connectSrc: ["'self'", ...allowedOrigins, "ws:", "wss:"],
         frameSrc: ["'none'"],
         objectSrc: ["'none'"],

@@ -2,6 +2,7 @@
 import express from "express";
 import { requireAuth }   from "../middleware/requireAuth.js";
 import { authLimiter }   from "../middleware/rateLimiter.js";
+import adminGalleryRoutes from "./adminGallery.js";
 import {
   validate,
   validateIntId,
@@ -99,4 +100,6 @@ router.patch("/notifications/:id/read",  validateIntId,            markNotificat
 router.get("/vapid-key",         getVapidKey);
 router.post("/push-subscribe",   subscribePush);
 router.delete("/push-subscribe", unsubscribePush);
+
+router.use("/gallery", adminGalleryRoutes);
 export default router;

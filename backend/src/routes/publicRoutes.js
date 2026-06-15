@@ -5,6 +5,7 @@ import { getActiveCourts } from "../controllers/courtController.js";
 import { getPublicSlots }  from "../controllers/slotController.js";
 import { validate, createBookingSchema } from "../validators/index.js";
 import { bookingLimiter }  from "../middleware/rateLimiter.js";
+import galleryRoutes        from "./gallery.js";
 
 const router = express.Router();
 
@@ -22,4 +23,6 @@ router.get("/slots", getPublicSlots);
 // POST /api/bookings  (unauthenticated — public court booking)
 router.post("/bookings", bookingLimiter, validate(createBookingSchema), createBooking);
 
+
+router.use("/gallery", galleryRoutes);
 export default router;
