@@ -74,7 +74,7 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-         imgSrc: ["'self'", "data:", "https:"],
+        imgSrc: ["'self'", "data:", "https:"],
         mediaSrc: ["'self'", "https://res.cloudinary.com"],
         connectSrc: ["'self'", ...allowedOrigins, "ws:", "wss:"],
         connectSrc: ["'self'", ...allowedOrigins, "ws:", "wss:"],
@@ -251,7 +251,7 @@ const start = async () => {
     });
     process.exit(1);
   });
-startGalleryCleanupJob();
+  startGalleryCleanupJob();
 };
 
 start().catch((err) => {
