@@ -27,7 +27,7 @@ const HERO_SLIDES = [
   { img: "/hero1.webp" }, // 37 KB
   { img: "/hero2.webp" }, // 174 KB
   { img: "/hero3.webp" }, // 105 KB
-  { img: "/hero4.jpg" }, // 281 KB — WebP was larger, keep original jpg
+  { img: "/hero4.webp" }, // 281 KB — WebP was larger, keep original jpg
 ];
 
 function Hero() {
