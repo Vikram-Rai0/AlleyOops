@@ -1,8 +1,8 @@
 // server/src/controllers/galleryController.js
-import { redisClient } from "../middleware/session.js";
 import { uploadMedia, deleteMedia } from "../services/cloudinaryService.js";
 import * as galleryService from "../services/galleryService.js";
 import { sportUploadSchema, eventUploadSchema } from "../validators/gallerySchema.js";
+import { getCache, setCache, invalidateCache } from "../utils/cache.js";
 import logger from "../utils/logger.js";
 
 // ── Cache keys ────────────────────────────────────────────────
@@ -70,26 +70,17 @@ export const getSportMedia = async (req, res, next) => {
     // #region agent log
     logGalleryStep("galleryController.js:getSportMedia", "redis_get_start", { category, cacheKey });
     // #endregion
-    const cached = await redisClient.get(cacheKey);
+    const cached = await getCache(cacheKey);
     // #region agent log
     logGalleryStep("galleryController.js:getSportMedia", "redis_get_done", { category, cacheHit: Boolean(cached) });
     // #endregion
-    if (cached) {
-      try {
-        return ok(res, JSON.parse(cached));
-      } catch (parseErr) {
-        // #region agent log
-        logGalleryStep("galleryController.js:getSportMedia", "cache_json_parse_failed", { category, error: parseErr.message }, "C");
-        // #endregion
-        throw parseErr;
-      }
-    }
+    if (cached) return ok(res, cached);
 
     const media = await galleryService.getSportMedia(category);
     // #region agent log
     logGalleryStep("galleryController.js:getSportMedia", "db_query_done", { category, rowCount: media.length }, "A");
     // #endregion
-    await redisClient.setEx(cacheKey, SPORT_TTL, JSON.stringify(media));
+    await setCache(cacheKey, media, SPORT_TTL);
     // #region agent log
     logGalleryStep("galleryController.js:getSportMedia", "redis_set_done", { category });
     // #endregion
@@ -110,23 +101,14 @@ export const getEventMedia = async (req, res, next) => {
     // #region agent log
     logGalleryStep("galleryController.js:getEventMedia", "redis_get_start", { cacheKey });
     // #endregion
-    const cached = await redisClient.get(cacheKey);
-    if (cached) {
-      try {
-        return ok(res, JSON.parse(cached));
-      } catch (parseErr) {
-        // #region agent log
-        logGalleryStep("galleryController.js:getEventMedia", "cache_json_parse_failed", { error: parseErr.message }, "C");
-        // #endregion
-        throw parseErr;
-      }
-    }
+    const cached = await getCache(cacheKey);
+    if (cached) return ok(res, cached);
 
     const media = await galleryService.getActiveEventMedia();
     // #region agent log
     logGalleryStep("galleryController.js:getEventMedia", "db_query_done", { rowCount: media.length }, "A");
     // #endregion
-    await redisClient.setEx(cacheKey, EVENTS_TTL, JSON.stringify(media));
+    await setCache(cacheKey, media, EVENTS_TTL);
 
     return ok(res, media);
   } catch (err) {
@@ -214,7 +196,7 @@ export const uploadSportMedia = async (req, res, next) => {
       admin_id:             req.user.id,
     });
 
-    await redisClient.del(sportCacheKey(category));
+    await invalidateCache(sportCacheKey(category));
 
     logger.info({ message: "gallery:sport:uploaded", id, category, media_type: isVideo ? "video" : "image" });
 
@@ -280,7 +262,7 @@ export const uploadEventMedia = async (req, res, next) => {
       admin_id:             req.user.id,
     });
 
-    await redisClient.del(eventsCacheKey());
+    await invalidateCache(eventsCacheKey());
 
     logger.info({ message: "gallery:event:uploaded", id, event_at, media_type: isVideo ? "video" : "image" });
 
@@ -318,7 +300,7 @@ export const deleteSportMedia = async (req, res, next) => {
     await galleryService.deleteSportMedia(id);
 
     // row.category is available from the DB fetch — only bust the affected cache
-    await redisClient.del(sportCacheKey(row.category));
+    await invalidateCache(sportCacheKey(row.category));
 
     logger.info({ message: "gallery:sport:deleted", id, category: row.category });
     return ok(res, { id });
@@ -343,7 +325,7 @@ export const deleteEventMedia = async (req, res, next) => {
     }
 
     await galleryService.deleteEventMedia(id);
-    await redisClient.del(eventsCacheKey());
+    await invalidateCache(eventsCacheKey());
 
     logger.info({ message: "gallery:event:deleted", id });
     return ok(res, { id });
