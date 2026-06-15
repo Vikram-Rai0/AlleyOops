@@ -14,10 +14,6 @@ import logger from "../utils/logger.js";
 
 // ── Helpers ───────────────────────────────────────────────────
 
-/**
- * Parse slot_ids from a booking row into a clean integer array.
- * Filters out NaN/0/negatives from malformed CSV values like "12,," or "".
- */
 const parseSlotIds = (slotIds) =>
   String(slotIds ?? "")
     .split(",")
@@ -26,17 +22,35 @@ const parseSlotIds = (slotIds) =>
 
 const formatDate = (d) => (d ? String(d).slice(0, 10) : "");
 
+const formatTime12h = (hhmm) => {
+  const [h, m] = String(hhmm).split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  const hour = h % 12 || 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${period}`;
+};
+
+const addHours = (hhmm, hours) => {
+  const [h, m] = String(hhmm).split(":").map(Number);
+  const totalMin = h * 60 + m + hours * 60;
+  const endH = Math.floor(totalMin / 60) % 24;
+  const endM = totalMin % 60;
+  return `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
+};
+
 const buildBookingNotification = (booking, result) => {
   const sportLabel =
     booking?.sport_type === "basketball" ? "🏀 Basketball" : "🏓 Pickleball";
-  const timeLabel = booking?.requested_time
-    ? String(booking.requested_time).slice(0, 5)
-    : "—";
   const dateLabel = formatDate(booking?.requested_date);
+  const duration = booking?.duration ?? 1;
+  const rawStart = String(booking?.requested_time ?? "00:00").slice(0, 5);
+  const rawEnd = addHours(rawStart, duration);
+  const startLabel = formatTime12h(rawStart);
+  const endLabel = formatTime12h(rawEnd);
+
   return {
     type: "booking_new",
     title: `New booking from ${booking?.name ?? "a customer"}`,
-    message: `${sportLabel} · ${dateLabel} at ${timeLabel} · ${booking?.duration ?? 1}h`,
+    message: `${sportLabel} · ${dateLabel} · ${startLabel} – ${endLabel}`,
     metadata: {
       bookingId: result.bookingId,
       displayId: result.displayId,
@@ -44,8 +58,8 @@ const buildBookingNotification = (booking, result) => {
       phone: booking?.phone,
       sport_type: booking?.sport_type,
       requested_date: dateLabel,
-      requested_time: timeLabel,
-      duration: booking?.duration,
+      requested_time: rawStart,
+      duration,
     },
   };
 };
@@ -57,21 +71,16 @@ export const createBooking = async (req, res, next) => {
   try {
     const result = await bookingService.createBooking(req.body);
 
-    // Invalidate cache BEFORE emitting socket events so any client
-    // refetch triggered by the socket hits fresh data.
     await invalidateBookingCaches();
 
-    // Broadcast newly-locked slots to all visitors
     if (result.slotIds?.length) {
       const slots = await bookingService.getSlotsByIds(result.slotIds);
       emitSlotsUpdated(slots);
     }
 
-    // Push new booking card to admin feed
     const booking = await bookingService.getBookingById(result.bookingId);
     if (booking) emitBookingNew(booking);
 
-    // Persist + real-time push notification to admins
     try {
       const notifPayload = buildBookingNotification(booking ?? req.body, result);
       const saved = await createNotification(notifPayload);
