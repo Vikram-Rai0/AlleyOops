@@ -35,63 +35,63 @@ export default defineConfig({
         assetFileNames: (assetInfo) => {
           const ext = assetInfo.name?.split(".").pop() ?? "";
           if (/png|jpe?g|webp|avif|gif|svg/.test(ext)) return "assets/img/[name]-[hash].[ext]";
-          if (/woff2?|ttf|eot/.test(ext))              return "assets/fonts/[name]-[hash].[ext]";
-          if (ext === "css")                            return "assets/css/[name]-[hash].[ext]";
+          if (/woff2?|ttf|eot/.test(ext)) return "assets/fonts/[name]-[hash].[ext]";
+          if (ext === "css") return "assets/css/[name]-[hash].[ext]";
           return "assets/[ext]/[name]-[hash].[ext]";
         },
-       manualChunks(id) {
-  if (
-    id.includes("node_modules/react/") ||
-    id.includes("node_modules/react-dom/") ||
-    id.includes("node_modules/scheduler/") ||
-    id.includes("node_modules/react-is/")
-  ) return "vendor-react";
+        manualChunks(id) {
+          if (
+            id.includes("node_modules/react/") ||
+            id.includes("node_modules/react-dom/") ||
+            id.includes("node_modules/scheduler/") ||
+            id.includes("node_modules/react-is/")
+          ) return "vendor-react";
 
-  if (
-    id.includes("node_modules/react-router-dom/") ||
-    id.includes("node_modules/react-router/") ||
-    id.includes("node_modules/@remix-run/")
-  ) return "vendor-router";
+          if (
+            id.includes("node_modules/react-router-dom/") ||
+            id.includes("node_modules/react-router/") ||
+            id.includes("node_modules/@remix-run/")
+          ) return "vendor-router";
 
-  if (
-    id.includes("node_modules/@tanstack/") ||
-    id.includes("node_modules/axios/")
-  ) return "vendor-query";
+          if (
+            id.includes("node_modules/@tanstack/") ||
+            id.includes("node_modules/axios/")
+          ) return "vendor-query";
 
-  if (id.includes("node_modules/framer-motion/")) return "vendor-motion";
+          if (id.includes("node_modules/framer-motion/")) return "vendor-motion";
 
-  if (
-    id.includes("node_modules/react-hook-form/") ||
-    id.includes("node_modules/@hookform/") ||
-    id.includes("node_modules/zod/")
-  ) return "vendor-forms";
+          if (
+            id.includes("node_modules/react-hook-form/") ||
+            id.includes("node_modules/@hookform/") ||
+            id.includes("node_modules/zod/")
+          ) return "vendor-forms";
 
-  if (id.includes("node_modules/recharts/"))      return "vendor-charts";
+          if (id.includes("node_modules/recharts/")) return "vendor-charts";
 
-  if (
-    id.includes("node_modules/socket.io-client/") ||
-    id.includes("node_modules/engine.io-client/")
-  ) return "vendor-socket";
+          if (
+            id.includes("node_modules/socket.io-client/") ||
+            id.includes("node_modules/engine.io-client/")
+          ) return "vendor-socket";
 
-  if (id.includes("node_modules/date-fns/"))      return "vendor-dates";
+          if (id.includes("node_modules/date-fns/")) return "vendor-dates";
 
-  // Icons — lucide + react-icons together; both are pure icon trees
-  if (
-    id.includes("node_modules/lucide-react/") ||
-    id.includes("node_modules/react-icons/")
-  ) return "vendor-icons";
+          // Icons — lucide + react-icons together; both are pure icon trees
+          if (
+            id.includes("node_modules/lucide-react/") ||
+            id.includes("node_modules/react-icons/")
+          ) return "vendor-icons";
 
-  // Toast — tiny but changes independently
-  if (id.includes("node_modules/react-hot-toast/")) return "vendor-toast";
+          // Toast — tiny but changes independently
+          if (id.includes("node_modules/react-hot-toast/")) return "vendor-toast";
 
-  // Sanitization + validation utilities
-  if (
-    id.includes("node_modules/dompurify/") ||
-    id.includes("node_modules/validator/")
-  ) return "vendor-utils";
+          // Sanitization + validation utilities
+          if (
+            id.includes("node_modules/dompurify/") ||
+            id.includes("node_modules/validator/")
+          ) return "vendor-utils";
 
-  if (id.includes("node_modules/")) return "vendor-misc";
-},
+          if (id.includes("node_modules/")) return "vendor-misc";
+        },
       },
     },
   },
