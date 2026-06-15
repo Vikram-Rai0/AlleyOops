@@ -37,69 +37,32 @@ export default defineConfig({
     // Vite 8: rollupOptions is now rolldownOptions.
     // The object form of manualChunks is no longer supported —
     // function form required so Rolldown can tree-shake properly.
-    rolldownOptions: {
-      output: {
-        chunkFileNames: "assets/js/[name]-[hash].js",
-        entryFileNames: "assets/js/[name]-[hash].js",
-        assetFileNames: (assetInfo) => {
-          // Route images, fonts, css into their own subdirectories
-          // so vercel.json cache rules can target them by path pattern.
-          const ext = assetInfo.name?.split(".").pop() ?? "";
-          if (/png|jpe?g|webp|avif|gif|svg/.test(ext)) return "assets/img/[name]-[hash].[ext]";
-          if (/woff2?|ttf|eot/.test(ext)) return "assets/fonts/[name]-[hash].[ext]";
-          if (ext === "css") return "assets/css/[name]-[hash].[ext]";
-          return "assets/[ext]/[name]-[hash].[ext]";
-        },
-        manualChunks(id) {
-          // Core React runtime — always cached, almost never changes
-          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) {
-            return "vendor-react";
-          }
-          // Router
-          if (id.includes("node_modules/react-router-dom/") || id.includes("node_modules/react-router/")) {
-            return "vendor-router";
-          }
-          // TanStack Query + axios — fetching layer
-          if (id.includes("node_modules/@tanstack/") || id.includes("node_modules/axios/")) {
-            return "vendor-query";
-          }
-          // Framer Motion — largest animation dep, lazy-loadable in future
-          if (id.includes("node_modules/framer-motion/")) {
-            return "vendor-motion";
-          }
-          // Forms + validation
-          if (
-            id.includes("node_modules/react-hook-form/") ||
-            id.includes("node_modules/@hookform/") ||
-            id.includes("node_modules/zod/")
-          ) {
-            return "vendor-forms";
-          }
-          // Charts (only used in admin)
-          if (id.includes("node_modules/recharts/")) {
-            return "vendor-charts";
-          }
-          // Socket.io client
-          if (id.includes("node_modules/socket.io-client/") || id.includes("node_modules/engine.io-client/")) {
-            return "vendor-socket";
-          }
-          // Date utilities
-          if (id.includes("node_modules/date-fns/")) {
-            return "vendor-dates";
-          }
-          // Lucide icons — split from app code so icon additions don't bust the app chunk
-          if (id.includes("node_modules/lucide-react/")) {
-            return "vendor-icons";
-          }
-          // Everything else in node_modules → vendor-misc
-          // (catches radix, clsx, etc. — keeps app chunk clean)
-          if (id.includes("node_modules/")) {
-            return "vendor-misc";
-          }
-          // No return = Rolldown decides (app code splits naturally)
-        },
-      },
+   // vite.config.js — replace rolldownOptions with rollupOptions
+rollupOptions: {
+  output: {
+    chunkFileNames:  "assets/js/[name]-[hash].js",
+    entryFileNames:  "assets/js/[name]-[hash].js",
+    assetFileNames: (assetInfo) => {
+      const ext = assetInfo.name?.split(".").pop() ?? "";
+      if (/png|jpe?g|webp|avif|gif|svg/.test(ext)) return "assets/img/[name]-[hash].[ext]";
+      if (/woff2?|ttf|eot/.test(ext))              return "assets/fonts/[name]-[hash].[ext]";
+      if (ext === "css")                            return "assets/css/[name]-[hash].[ext]";
+      return "assets/[ext]/[name]-[hash].[ext]";
     },
+    manualChunks(id) {
+      if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) return "vendor-react";
+      if (id.includes("node_modules/react-router-dom/") || id.includes("node_modules/react-router/")) return "vendor-router";
+      if (id.includes("node_modules/@tanstack/") || id.includes("node_modules/axios/")) return "vendor-query";
+      if (id.includes("node_modules/framer-motion/")) return "vendor-motion";
+      if (id.includes("node_modules/react-hook-form/") || id.includes("node_modules/@hookform/") || id.includes("node_modules/zod/")) return "vendor-forms";
+      if (id.includes("node_modules/recharts/")) return "vendor-charts";
+      if (id.includes("node_modules/socket.io-client/") || id.includes("node_modules/engine.io-client/")) return "vendor-socket";
+      if (id.includes("node_modules/date-fns/")) return "vendor-dates";
+      if (id.includes("node_modules/lucide-react/")) return "vendor-icons";
+      if (id.includes("node_modules/")) return "vendor-misc";
+    },
+  },
+},
   },
 
   server: {
