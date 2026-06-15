@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import PublicLayout from "../layouts/PublicLayout";
-import TaekwondoImg from "../assets/taekwondo.jpg";
+import TaekwondoImg from "../assets/taekwondo.webp";
 import { PiMedalMilitaryLight } from "react-icons/pi";
 import { LiaUserNinjaSolid } from "react-icons/lia";
 

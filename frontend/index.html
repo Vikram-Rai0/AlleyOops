@@ -2,50 +2,105 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <!-- Theme -->
     <meta name="theme-color" content="#C8341A" />
     <!-- PWA / iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <meta name="apple-mobile-web-app-title" content="AlleyOops" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="apple-touch-icon" href="/icons/logo.jpg" />
+    <link rel="apple-touch-icon" href="/icons/logo.webp" />
     <link rel="manifest" href="/manifest.json" />
     <!-- Primary SEO -->
     <title>AlleyOops – Book a Basketball & Pickleball Court in Kathmandu</title>
-    <meta name="description" content="Book basketball and pickleball courts at AlleyOops Kathmandu. Open daily 7AM–10PM. Instant booking, confirmed within 24 hours." />
+    <meta
+      name="description"
+      content="Book basketball and pickleball courts at AlleyOops Kathmandu. Open daily 7AM–10PM. Instant booking, confirmed within 24 hours."
+    />
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sportzone.np/" />
     <meta property="og:title" content="AlleyOops – Book a Court in Kathmandu" />
-    <meta property="og:description" content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly." />
+    <meta
+      property="og:description"
+      content="Professional basketball and pickleball courts. Open daily 7AM–10PM. Book instantly."
+    />
     <meta property="og:locale" content="en_NP" />
     <!-- Canonical -->
     <link rel="canonical" href="https://sportzone.np/" />
     <!-- LCP preload -->
-    <link rel="preload" as="image" href="/hero5.webp" fetchpriority="high" type="image/webp" />
+    <link
+      rel="preload"
+      as="image"
+      href="/hero5.webp"
+      fetchpriority="high"
+      type="image/webp"
+    />
     <style>
-      html, body { margin: 0; padding: 0; background: #111111; height: 100%; }
-      #root { height: 100%; }
-      #app-loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #111111; gap: 20px; z-index: 9999; transition: opacity 0.2s ease; }
-      #app-loader img { width: 64px; height: 64px; border-radius: 16px; }
-      #app-loader-spinner { width: 24px; height: 24px; border: 2px solid rgba(255,255,255,0.12); border-top-color: #c8341a; border-radius: 50%; animation: sz-spin 0.75s linear infinite; will-change: transform; }
-      @keyframes sz-spin { to { transform: rotate(360deg); } }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #111111;
+        height: 100%;
+      }
+      #root {
+        height: 100%;
+      }
+      #app-loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #111111;
+        gap: 20px;
+        z-index: 9999;
+        transition: opacity 0.2s ease;
+      }
+      #app-loader img {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+      }
+      #app-loader-spinner {
+        width: 24px;
+        height: 24px;
+        border: 2px solid rgba(255, 255, 255, 0.12);
+        border-top-color: #c8341a;
+        border-radius: 50%;
+        animation: sz-spin 0.75s linear infinite;
+        will-change: transform;
+      }
+      @keyframes sz-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
     </style>
   </head>
   <body>
     <div id="root">
       <div id="app-loader" aria-label="Loading AlleyOops" role="status">
-        <img src="/icons/logo.jpg" alt="AlleyOops" width="64" height="64" />
+        <img src="/icons/logo.webp" alt="AlleyOops" width="64" height="64" />
         <div id="app-loader-spinner"></div>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
-      if ('serviceWorker' in navigator) {
+      if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
-          regs.forEach(function (reg) { reg.unregister(); });
+          regs.forEach(function (reg) {
+            reg.unregister();
+          });
         });
       }
     </script>
