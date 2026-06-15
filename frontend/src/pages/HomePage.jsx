@@ -6,68 +6,39 @@ import { useSocket } from "../hooks/useSocket";
 import { format, addDays } from "date-fns";
 import { publicApi } from "../api/index";
 import { ArrowRight } from "lucide-react";
-import Navbar from "../components/public/Navbar";
-import Footer from "../components/public/Footer";
+import PublicLayout from "../layouts/PublicLayout";
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
 import FadeUp from "../components/animations/FadeUp";
+import MagneticButton from "../components/animations/MagneticButton";
 import StaggerContainer from "../components/animations/StaggerContainer";
 import StaggerItem from "../components/animations/StaggerItem";
-import MagneticButton from "../components/animations/MagneticButton";
 import ZoomImage from "../components/animations/ZoomImage";
 import ScaleReveal from "../components/animations/ScaleReveal";
 import BlurReveal from "../components/animations/BlurReveal";
 import SlideRight from "../components/animations/SlideRight";
 import { BasketballIcon, PickleballIcon, TaekwondoIcon } from "../components/ui/SportIcons";
-import slide2 from "../assets/hero1.jpg";
-import slide3 from "../assets/hero2.jpg";
-import slide4 from "../assets/hero3.jpg";
-import slide5 from "../assets/hero4.jpg";
-import slide6 from "../assets/hero5.png";
 
-
+// All hero images are served from /public/ as plain string paths.
+// This lets the <link rel="preload"> in index.html and loading="lazy"
+// on slides 2-5 work correctly. JS imports would bypass both.
 const HERO_SLIDES = [
-  {
-    img: slide6,
-    eyebrow: "SPORTZONE KATHMANDU · EST. 2018",
-    headline: "BOOK YOUR\nCOURT TODAY",
-    sub: "Open every day 6AM–8PM. Instant booking, confirmed within 24 hours.",
-  },
-  {
-    img: slide2,
-    eyebrow: "PREMIUM BASKETBALL",
-    headline: "3×3 HALF\nCOURT RENTAL",
-    sub: "Professional hoop setup, LED lighting, and a tournament-ready surface in Lazimpat.",
-  },
-  {
-    img: slide3,
-    eyebrow: "COMPETE · TRAIN · IMPROVE",
-    headline: "PLAY YOUR\nBEST GAME",
-    sub: "The only premium indoor court in central Kathmandu, built for players who are serious.",
-  },
-  {
-    img: slide4,
-    eyebrow: "PICKLEBALL · NOW IN KATHMANDU",
-    headline: "PICKLEBALL\nIS HERE",
-    sub: "Nepal's fastest-growing racquet sport. Same court, same rate. Paddles available on request.",
-  },
-  {
-    img: slide5,
-    eyebrow: "ONE COURT · TWO SPORTS",
-    headline: "BASKETBALL\n& PICKLEBALL",
-    sub: "One booking. One premium court. Choose your sport on the day.",
-  },
+  { img: "/hero5.webp" }, // 75 KB  — LCP image, matched by preload in index.html
+  { img: "/hero1.webp" }, // 37 KB
+  { img: "/hero2.webp" }, // 174 KB
+  { img: "/hero3.webp" }, // 105 KB
+  { img: "/hero4.jpg"  }, // 281 KB — WebP was larger, keep original jpg
 ];
-/* ─── Hero ──────────────────────────────────────────────────── */
+ 
 function Hero() {
   const [current, setCurrent] = useState(0);
   const total = HERO_SLIDES.length;
-
+ 
   const goTo = useCallback(
     (idx) => setCurrent(((idx % total) + total) % total),
     [total]
   );
-
+ 
   useEffect(() => {
     const id = setInterval(() => setCurrent((c) => (c + 1) % total), 3000);
     return () => clearInterval(id);
@@ -75,7 +46,6 @@ function Hero() {
 
   return (
     <section className="relative isolate overflow-hidden text-white">
-      {/* ── Keyframes ────────────────────────────────────────── */}
       <style>{`
         @keyframes hKBIn {
           from { transform: scale(1.00) translate(0px,   0px); }
@@ -87,23 +57,22 @@ function Hero() {
         }
         .hero-kb-even { animation: hKBIn  8s ease-in-out infinite alternate; }
         .hero-kb-odd  { animation: hKBOut 8s ease-in-out infinite alternate; }
-
+ 
         .hero-wrap {
           height: 100vh;
           height: 100svh;
           min-height: 580px;
           max-height: 920px;
         }
-
+ 
         @media (prefers-reduced-motion: reduce) {
           .hero-kb-even,
           .hero-kb-odd { animation: none; }
         }
       `}</style>
-
-      {/* ── Slide stack ──────────────────────────────────────── */}
+ 
+      {/* Slide stack */}
       <div className="hero-wrap relative">
-
         {HERO_SLIDES.map((slide, i) => (
           <div
             key={i}
@@ -113,28 +82,32 @@ function Hero() {
           >
             <img
               src={slide.img}
-              alt={slide.eyebrow}
+              alt=""
+              aria-hidden="true"
               loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : "low"}
-              decoding="async"
-              className={`absolute inset-0 w-full h-full object-cover object-center ${i % 2 === 0 ? "hero-kb-even" : "hero-kb-odd"
-                }`}
+              decoding={i === 0 ? "sync" : "async"}
+              width="1920"
+              height="1080"
+              className={`absolute inset-0 w-full h-full object-cover object-center ${
+                i % 2 === 0 ? "hero-kb-even" : "hero-kb-odd"
+              }`}
             />
           </div>
         ))}
-
-        {/* ── Gradient overlay ─────────────────────────────── */}
+ 
+        {/* Gradient overlay */}
         <div className="pointer-events-none absolute inset-0 z-10">
           <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
         </div>
-
-        {/* ── Static text content ──────────────────────────── */}
-        <div className="absolute inset-0 z-20 flex items-end pb-20 sm:pb-24 md:pb-28">
+ 
+        {/* Static text content */}
+        <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
           <div className="container-page w-full">
             <div className="max-w-2xl">
               <span className="block font-sans text-[10px] sm:text-[11px] font-bold
-                               tracking-[0.26em] uppercase text-white/50 mb-3">
+                               tracking-[0.26em] uppercase text-white/70 mb-3">
                 SPORTZONE KATHMANDU · EST. 2018
               </span>
               <h1
@@ -171,8 +144,8 @@ function Hero() {
             </div>
           </div>
         </div>
-
-        {/* ── Prev arrow ───────────────────────────────────── */}
+ 
+        {/* Prev arrow */}
         <button
           onClick={() => goTo(current - 1)}
           aria-label="Previous slide"
@@ -187,8 +160,8 @@ function Hero() {
               strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-
-        {/* ── Next arrow ───────────────────────────────────── */}
+ 
+        {/* Next arrow */}
         <button
           onClick={() => goTo(current + 1)}
           aria-label="Next slide"
@@ -203,8 +176,8 @@ function Hero() {
               strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-
-        {/* ── Dot / pill indicators ────────────────────────── */}
+ 
+        {/* Dot / pill indicators — p/m trick gives 44px tap area, 5px visual */}
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-[7px]">
           {HERO_SLIDES.map((_, i) => (
             <button
@@ -212,24 +185,29 @@ function Hero() {
               onClick={() => goTo(i)}
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === current ? "true" : undefined}
-              className={`rounded-full transition-all duration-300 ${i === current
-                  ? "w-7 h-[5px] bg-white"
-                  : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
+              className="p-[19px] -m-[19px] rounded-full flex items-center justify-center"
+            >
+              <span
+                className={`block rounded-full transition-all duration-300 ${
+                  i === current
+                    ? "w-7 h-[5px] bg-white"
+                    : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
                 }`}
-            />
+              />
+            </button>
           ))}
         </div>
-
-        {/* ── Slide counter (desktop only) ─────────────────── */}
+ 
+        {/* Slide counter (desktop only) */}
         <div className="absolute top-7 right-8 z-30 hidden sm:flex items-center gap-2.5
-                        text-[10px] font-bold tracking-[0.22em] text-white/40">
+                        text-[10px] font-bold tracking-[0.22em] text-white/60">
           <span className="text-white/90">{String(current + 1).padStart(2, "0")}</span>
           <span className="w-7 h-px bg-white/25" />
           <span>{String(total).padStart(2, "0")}</span>
         </div>
       </div>
-
-      {/* ── Stats bar ────────────────────────────────────────── */}
+ 
+      {/* Stats bar */}
       <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
         <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
           {[
@@ -241,7 +219,7 @@ function Hero() {
               <div className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
                   <div className="font-display text-3xl font-semibold md:text-4xl">{val}</div>
-                  <div className="text-xs uppercase tracking-widest text-white/60">{label}</div>
+                  <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
                 </div>
               </div>
             </StaggerItem>
@@ -251,8 +229,6 @@ function Hero() {
     </section>
   );
 }
-
-/* ─── Sports ─────────────────────────────────────────────────── */
 function Sports() {
   const navigate = useNavigate();
   const sports = [
@@ -321,7 +297,6 @@ function Sports() {
                   style={{ background: s.color }}
                 />
                 <div className="flex items-start justify-between mb-5">
-                  {/* <span className="mb-5 block">{s.icon}</span> */}
                   <span
                     className="text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
                     style={{ background: s.color + "15", color: s.color }}
@@ -355,7 +330,7 @@ function Sports() {
   );
 }
 
-/* ─── How It Works ───────────────────────────────────────────── */
+/* --- How It Works --- */
 function HowItWorks() {
   const steps = [
     {
@@ -423,7 +398,7 @@ function HowItWorks() {
   );
 }
 
-/* ─── Availability ───────────────────────────────────────────── */
+/* --- Availability --- */
 function Availability() {
   const navigate = useNavigate();
   const pageVisible = usePageVisible();
@@ -524,7 +499,7 @@ function Availability() {
           </p>
         </FadeUp>
 
-        {/* Day picker + counts — interactive, no mount animation */}
+        {/* Day picker + counts */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
           <div className="flex gap-3">
             {dayOptions.map((d) => (
@@ -663,7 +638,7 @@ function Availability() {
   );
 }
 
-/* ─── Location ───────────────────────────────────────────────── */
+/* --- Location --- */
 function Location() {
   return (
     <section
@@ -673,7 +648,6 @@ function Location() {
       <div className="max-w-[77rem] mx-auto">
         <div className="grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-start">
 
-          {/* Info panel slides in from the left */}
           <SlideRight>
             <div>
               <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
@@ -737,7 +711,6 @@ function Location() {
             </div>
           </SlideRight>
 
-          {/* Map zooms in from scale */}
           <ZoomImage className="rounded-lg overflow-hidden shadow-xl w-full h-[280px] sm:h-[380px] md:h-[600px] lg:h-[560px]">
             <iframe
               title="Map"
@@ -753,7 +726,7 @@ function Location() {
   );
 }
 
-/* ─── Training ───────────────────────────────────────────────── */
+/* --- Training --- */
 function Training() {
   const offerings = [
     {
@@ -805,7 +778,6 @@ function Training() {
                 className="group rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur
                            hover:bg-white/10 hover:-translate-y-1.5 transition-all duration-300 block"
               >
-                {/* <span className="text-4xl mb-5 block">{o.icon}</span> */}
                 <h3 className="font-display text-2xl uppercase tracking-wide mb-2">
                   {o.name}
                 </h3>
@@ -827,7 +799,7 @@ function Training() {
   );
 }
 
-/* ─── CTA ────────────────────────────────────────────────────── */
+/* --- CTA --- */
 function CTA() {
   return (
     <section className="bg-[#C8341A] py-20 sm:py-24 px-5 sm:px-8 lg:px-10 relative overflow-hidden">
@@ -839,7 +811,6 @@ function CTA() {
         }}
       />
       <div className="relative z-10 text-center max-w-4xl mx-auto">
-        {/* Heading blurs in */}
         <BlurReveal>
           <h2
             className="font-display font-black uppercase text-white leading-[0.88] mb-4 sm:mb-5"
@@ -851,7 +822,6 @@ function CTA() {
           </h2>
         </BlurReveal>
 
-        {/* Sub-copy + button fade up */}
         <FadeUp delay={0.2}>
           <p className="text-white/65 text-sm sm:text-[15px] mb-8 sm:mb-10 font-light">
             No deposit required. Pay cash on arrival.
@@ -870,21 +840,17 @@ function CTA() {
   );
 }
 
-/* ─── Page ───────────────────────────────────────────────────── */
+/* --- Page --- */
 export default function HomePage() {
   return (
-    <>
-      <Navbar />
-      <main>
-        <Hero />
-        <Sports />
-        <HowItWorks />
-        <Availability />
-        <Location />
-        <Training />
-        <CTA />
-      </main>
-      <Footer />
-    </>
+    <PublicLayout>
+      <Hero />
+      <Sports />
+      <HowItWorks />
+      <Availability />
+      <Location />
+      <Training />
+      <CTA />
+    </PublicLayout>
   );
 }
