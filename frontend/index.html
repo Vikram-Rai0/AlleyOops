@@ -1,5 +1,13 @@
 <!doctype html>
 <html lang="en">
+      <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (reg) { reg.unregister(); });
+        });
+      }
+    </script>
+
   <head>
     <meta charset="UTF-8" />
     <meta
