@@ -141,7 +141,7 @@ function TrainingDropdown({ isActive }) {
         <div
           className={[
             "rounded-xl border border-white/[0.08]",
-            "bg-[#1a1a2e]/95 backdrop-blur-2xl",
+            "bg-[#1a1a2e] backdrop-blur-2xl",
             "shadow-[0_16px_48px_rgba(0,0,0,0.6),0_2px_8px_rgba(0,0,0,0.3)]",
             "overflow-hidden",
           ].join(" ")}
@@ -233,21 +233,10 @@ export default function Navbar() {
         style={{ paddingTop: "env(safe-area-inset-top)" }}
         className={[
           "fixed inset-x-0 top-0 z-50 transition-all duration-300",
+          "bg-[#0d0d1c] border-b border-white/[0.08]",
           scrolled
-            /* Elevated: deeper blur, denser bg, three-layer shadow for depth */
-            ? [
-              "border-b border-white/[0.09]",
-              "bg-[#0d0d1c]/97 backdrop-blur-2xl",
-              /* Layer 1: bright 1px highlight just below border */
-              /* Layer 2: tight ambient glow */
-              /* Layer 3: wide soft depth shadow */
-              "shadow-[0_1px_0_rgba(255,255,255,0.06),0_4px_20px_rgba(0,0,0,0.5),0_12px_40px_rgba(0,0,0,0.25)]",
-            ].join(" ")
-            /* At top: lighter, more page-integrated */
-            : [
-              "border-b border-white/[0.05]",
-              "bg-[#0d0d1c]/80 backdrop-blur-xl",
-            ].join(" "),
+            ? "shadow-[0_4px_20px_rgba(0,0,0,0.5),0_12px_40px_rgba(0,0,0,0.25)]"
+            : "",
         ].join(" ")}
       >
         <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
@@ -460,7 +449,7 @@ export default function Navbar() {
               onClick={() => setOpen(false)}
               className={[
                 "flex min-h-[50px] w-full items-center justify-center gap-2",
-                "rounded-xl bg-crimson px-4 py-3",
+                "rounded-2x md:rounded-2xl  bg-crimson px-4 py-3",
                 "text-[13.5px] font-semibold text-white",
                 "shadow-[0_2px_12px_rgba(220,20,60,0.3)]",
                 "transition-all duration-150 hover:bg-crimson-dark active:scale-[0.99]",
