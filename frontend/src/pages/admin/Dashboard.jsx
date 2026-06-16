@@ -21,8 +21,7 @@ import {
   TrendingUp,
   ArrowUpRight,
   Activity,
-  Filter,
-  ChevronDown,
+  ChevronDown,   // ← add this back
 } from "lucide-react";
 import { adminApi } from "../../api/index";
 import { useQuery } from "@tanstack/react-query";
@@ -30,8 +29,8 @@ import { useAuth } from "../../context/AuthContext";
 import { Skeleton } from "../../components/ui/Skeleton";
 import Badge from "../../components/ui/Badge";
 import { CRIMSON, GREEN } from "../../constants/brand";
+import { SportFilter } from "../../components/ui/SportFilter";
 
-const SPORT_FILTER = ["All", "Basketball", "Pickleball"];
 const TREND_RANGES = [
   { label: "Week", value: "week" },
   { label: "Month", value: "month" },
@@ -177,7 +176,9 @@ function BookingCard({ b }) {
 
 // ── Main ──────────────────────────────────────────────────────
 export default function Dashboard() {
-  const [sportFilter, setSportFilter] = useState(null);
+
+  const [sportFilter, setSportFilter] = useState("all");
+
   const [trendRange, setTrendRange] = useState("week");
   const { admin } = useAuth();
   const qc = useQueryClient();
@@ -201,9 +202,10 @@ export default function Dashboard() {
     queryKey: ["dashboard", sportFilter, trendRange],
     queryFn: () =>
       adminApi.dashboard({
-        ...(sportFilter ? { sport: sportFilter } : {}),
+        ...(sportFilter !== "all" ? { sport: sportFilter } : {}),
         range: trendRange,
       }),
+
     select: (r) => r.data.data,
     enabled: !!admin,
     retry: false,
@@ -242,21 +244,14 @@ export default function Dashboard() {
     };
   }, [trend, kpis]);
 
-  // ── Derived labels ────────────────────────────────────────
-  const trendLabel =
-    TREND_RANGES.find((r) => r.value === trendRange)?.label ?? "Week";
+
   const trendSubLabel = {
     week: "Last 7 days",
     month: "Last 30 days",
     year: "Last 12 months",
   }[trendRange];
 
-  // ── Sport filter helpers ──────────────────────────────────
-  const sportSelectValue = sportFilter ?? "all";
-  const handleSportSelect = (e) => {
-    const v = e.target.value;
-    setSportFilter(v === "all" ? null : v);
-  };
+
 
   return (
     <div className="space-y-5 sm:space-y-6 lg:space-y-8">
@@ -273,90 +268,20 @@ export default function Dashboard() {
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 md:ml-auto md:w-auto">
-          {/* ── Sport filter — mobile dropdown ── */}
-          <div className="relative flex-1 sm:hidden">
-            <Filter
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5
-                         -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <select
-              value={sportSelectValue}
-              onChange={handleSportSelect}
-              className="w-full appearance-none rounded-lg border border-border bg-card
-                         py-2 pl-8 pr-8 text-xs font-semibold text-foreground shadow-card
-                         focus:outline-none focus:ring-1  focus:ring-ring"
-              aria-label="Filter by sport"
-            >
-              <option value="all">All sports</option>
-              <option value="basketball">🏀 Basketball</option>
-              <option value="pickleball">🏓 Pickleball</option>
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 
-                         -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </div>
-
-          {/* ── Sport filter — desktop pills ── */}
-          <div
-            className="hidden sm:inline-flex min-w-0 items-center gap-1 overflow-x-auto
-                       rounded-lg border border-border bg-card p-1 shadow-card"
-          >
-            <Filter
-              className="ml-1.5 h-3.5 w-3.5 flex-shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-            {SPORT_FILTER.map((f) => {
-              const val = f === "All" ? null : f.toLowerCase();
-              const active = sportFilter === val;
-              const bg =
-                active && f === "Basketball"
-                  ? CRIMSON
-                  : active && f === "Pickleball"
-                    ? GREEN
-                    : active
-                      ? "#1a1a1a"
-                      : "transparent";
-
-              return (
-                <button
-                  key={f}
-                  onClick={() => setSportFilter(val)}
-                  className="min-h-[32px] whitespace-nowrap rounded-lg px-2.5 py-1.5
-                             text-xs font-semibold transition-all duration-150
-                             focus-visible:outline-none focus-visible:ring-2
-                             focus-visible:ring-ring sm:px-3"
-                  style={
-                    active
-                      ? { background: bg, color: "#fff" }
-                      : { color: "hsl(var(--muted-foreground))" }
-                  }
-                  aria-pressed={active}
-                >
-                  {f === "Basketball" && <span aria-hidden="true">🏀 </span>}
-                  {f === "Pickleball" && <span aria-hidden="true">🏓 </span>}
-                  {f}
-                </button>
-              );
-            })}
-          </div>
+          {/* ── Sport filter — single dropdown for all breakpoints ── */}
+          <SportFilter value={sportFilter} onChange={setSportFilter} />
 
           <Link
             to="/admin/bookings"
             className="inline-flex min-h-[36px] flex-shrink-0 items-center gap-1.5
-                       whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold
-                       text-white shadow-cta transition hover:opacity-90
-                       focus-visible:outline-none focus-visible:ring-2
-                       focus-visible:ring-ring sm:px-4 sm:py-2.5 sm:text-sm"
+               whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold
+               text-white shadow-cta transition hover:opacity-90
+               focus-visible:outline-none focus-visible:ring-2
+               focus-visible:ring-ring sm:px-4 sm:py-2.5 sm:text-sm"
             style={{ background: CRIMSON }}
           >
             Manage bookings
-            <ArrowUpRight
-              className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-              aria-hidden="true"
-            />
+            <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
