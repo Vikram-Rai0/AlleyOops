@@ -1,7 +1,6 @@
 // src/components/public/Footer.jsx
 import { Link } from "react-router-dom";
-// import { SZLogo } from "./Navbar"; // Reuse the logo component from Navbar.jsx
-import { FaFacebookF, FaInstagram, FaWhatsapp, } from "react-icons/fa";
+import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import { MdOutlineMail } from "react-icons/md";
 
 const footerNav = [
@@ -12,10 +11,9 @@ const footerNav = [
   { label: "Location", href: "/#location" },
 ];
 
-/* ── Reusable column header ──────────────────────────────────── */
 function ColHead({ children }) {
   return (
-    <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-crimson mb-4 leading-none">
+    <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-crimson mb-4 leading-none">
       {children}
     </p>
   );
@@ -23,35 +21,39 @@ function ColHead({ children }) {
 
 export default function Footer() {
   return (
-    <footer className="bg-[#0f1117] text-white/45">
+    <footer className="bg-[#0d0f14] text-white/50">
+      {/* ── Court-line accent ──────────────────────────────────── */}
+      <div className="h-px bg-gradient-to-r from-transparent via-crimson/50 to-transparent" />
+
       {/* ── Main grid ──────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-14 sm:pt-16 pb-8">
-        <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-10 mb-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-14 pb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 mb-12">
+
           {/* Brand */}
-          <div className="xs:col-span-2 md:col-span-1">
-            <div className="mb-5">
-              {/* <SZLogo className="h-10 w-10 rounded-full mb-2" /> */}
-            </div>
-            <p className="text-sm leading-relaxed text-gray-400 max-w-[240px]">
-              Kathmandu's premium sports facility. Professional court,
+          <div className="sm:col-span-2 lg:col-span-1">
+            <span className="block font-['Bebas_Neue'] text-[2rem] tracking-widest text-white leading-none mb-3">
+              SportZone
+            </span>
+            <p className="text-sm leading-relaxed text-white/40 max-w-[220px]">
+              Kathmandu's premium sports facility — professional courts,
               world-class surfaces, instant booking.
             </p>
-
-            <div className="flex gap-4 text-xl mt-4">
+            <div className="flex gap-2.5 mt-5">
               <a
                 href="https://www.facebook.com/AlleyOopsNepal"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-blue-500 transition duration-300"
+                aria-label="Facebook"
+                className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-xs text-white/40 hover:text-white hover:border-white/30 transition-all duration-200"
               >
                 <FaFacebookF />
               </a>
-
               <a
-                href="https://www.instagram.com/alleyoopsnepal?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=="
+                href="https://www.instagram.com/alleyoopsnepal"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-pink-700 transition duration-300"
+                aria-label="Instagram"
+                className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-xs text-white/40 hover:text-white hover:border-white/30 transition-all duration-200"
               >
                 <FaInstagram />
               </a>
@@ -60,13 +62,13 @@ export default function Footer() {
 
           {/* Navigation */}
           <div>
-            <ColHead>Navigation</ColHead>
+            <ColHead>Explore</ColHead>
             <ul className="space-y-2.5">
               {footerNav.map(({ label, href }) => (
                 <li key={label}>
                   <Link
                     to={href}
-                    className="text-sm text-gray-400 hover:text-white transition-colors duration-150"
+                    className="text-sm text-white/40 hover:text-white transition-colors duration-150"
                   >
                     {label}
                   </Link>
@@ -78,14 +80,14 @@ export default function Footer() {
           {/* Visit */}
           <div>
             <ColHead>Visit</ColHead>
-            <address className="not-italic text-sm leading-relaxed text-gray-400">
+            <address className="not-italic text-sm leading-relaxed text-white/40">
               Lazimpat Marg
               <br />
               Kathmandu 44600
               <br />
               Nepal
             </address>
-            <p className="text-sm text-gray-400 mt-4 leading-relaxed">
+            <p className="text-sm text-white/40 mt-4 leading-relaxed">
               Open daily
               <br />
               7:00 AM – 10:00 PM
@@ -95,41 +97,39 @@ export default function Footer() {
           {/* Contact + Payment */}
           <div>
             <ColHead>Contact</ColHead>
-            <div className="space-y-2.5 mb-6">
+            <div className="space-y-2.5 mb-7">
               <a
                 href="tel:9769361113"
-                className="block text-sm text-gray-400 hover:text-white transition-colors duration-150"
+                className="flex items-center gap-2 text-sm text-white/40 hover:text-white transition-colors duration-150"
               >
-                <FaWhatsapp className="inline mr-2 text-xl hover:text-green-500" /> 9769361113
+                <FaWhatsapp className="text-base shrink-0" />
+                9769361113
               </a>
               <a
                 href="mailto:allyoops369@gmail.com"
-                className="block text-sm text-gray-400 hover:text-white transition-colors duration-150 break-all"
+                className="flex items-center gap-2 text-sm text-white/40 hover:text-white transition-colors duration-150"
               >
-                <MdOutlineMail className="inline mr-2 text-xl hover:text-blue-500" /> allyoops369@gmail.com
+                <MdOutlineMail className="text-base shrink-0" />
+                allyoops369@gmail.com
               </a>
             </div>
 
             <ColHead>Payment</ColHead>
-            <div className="inline-flex items-center gap-2 bg-white/[0.05] border border-white/[0.08] rounded-lg px-3 py-2">
-              <span className="text-base leading-none" aria-hidden="true">
-                🧾
-              </span>
-              <span className="text-xs font-semibold text-gray-400 leading-none">
-                Cash on arrival
-              </span>
+            <div className="inline-flex items-center gap-2 border border-white/[0.07] rounded-md px-3 py-1.5">
+              <span className="text-sm leading-none" aria-hidden="true">🧾</span>
+              <span className="text-xs text-white/35 leading-none">Cash on arrival</span>
             </div>
           </div>
         </div>
 
         {/* ── Bottom bar ───────────────────────────────────────── */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-col xs:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-gray-500 text-center xs:text-left">
+        <div className="border-t border-white/[0.05] pt-6 flex flex-col xs:flex-row items-center justify-between gap-2">
+          <p className="text-[11px] text-white/25 tracking-wide">
             © {new Date().getFullYear()} SportZone Nepal. All rights reserved.
           </p>
           <Link
             to="/admin/login"
-            className="text-xs text-white/20 hover:text-white/50 transition-colors duration-150"
+            className="text-[11px] text-white/15 hover:text-white/40 transition-colors duration-150"
           >
             Admin →
           </Link>
