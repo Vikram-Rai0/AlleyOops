@@ -8,8 +8,9 @@ import { galleryApi } from "../../api/index";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { CRIMSON } from "../../constants/brand";
 
-// ── Helpers ───────────────────────────────────────────────────
-const SPORT_CATEGORIES = ["basketball", "pickleball", "taekwondo"];
+import { CategoryFilter } from "../../components/ui/CategoryFilter";
+
+
 
 const ACCEPT = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm";
 
@@ -170,20 +171,10 @@ function SportUploadPanel() {
       {/* Upload card */}
       <div className="rounded-lg border border-border bg-card p-5 shadow-card space-y-4">
         {/* Category select */}
-        <div>
-          <label className="label-eyebrow mb-1.5 block">Category</label>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring sm:w-48"
-          >
-            {SPORT_CATEGORIES.map((c) => (
-              <option key={c} value={c} className="capitalize">
-                {c.charAt(0).toUpperCase() + c.slice(1)}
-              </option>
-            ))}
-          </select>
-        </div>
+       <div>
+  <label className="label-eyebrow mb-1.5 block">Category</label>
+  <CategoryFilter value={category} onChange={setCategory} />
+</div>
 
         {/* File input */}
         <div>
