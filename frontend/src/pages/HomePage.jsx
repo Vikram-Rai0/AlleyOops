@@ -17,7 +17,11 @@ import ZoomImage from "../components/animations/ZoomImage";
 import ScaleReveal from "../components/animations/ScaleReveal";
 import BlurReveal from "../components/animations/BlurReveal";
 import SlideRight from "../components/animations/SlideRight";
-import { BasketballIcon, PickleballIcon, TaekwondoIcon } from "../components/ui/SportIcons";
+import {
+  BasketballIcon,
+  PickleballIcon,
+  TaekwondoIcon,
+} from "../components/ui/SportIcons";
 
 // All hero images are served from /public/ as plain string paths.
 // This lets the <link rel="preload"> in index.html and loading="lazy"
@@ -36,7 +40,7 @@ function Hero() {
 
   const goTo = useCallback(
     (idx) => setCurrent(((idx % total) + total) % total),
-    [total]
+    [total],
   );
 
   useEffect(() => {
@@ -45,7 +49,7 @@ function Hero() {
   }, [total]);
 
   return (
-    <section className="relative isolate overflow-hidden text-white">
+    <section className="relative isolate overflow-hidden text-white max-w-full">
       <style>{`
         @keyframes hKBIn {
           from { transform: scale(1.00) translate(0px,   0px); }
@@ -102,40 +106,44 @@ function Hero() {
         </div>
 
         {/* Static text content */}
-        <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
+        <div className="absolute inset-0 z-20 flex items-center mt-10">
           <div className="container-page w-full">
-            <div className="max-w-2xl">
-              <span className="block font-sans text-[10px] sm:text-[11px] font-bold
-                               tracking-[0.26em] uppercase text-white/70 mb-3">
+            <div className="max-w-2xl mx-auto sm:mx-0">
+              <span
+                className="block font-sans text-[10px] sm:text-[11px] font-bold
+                 tracking-[0.26em] uppercase text-white/70 mb-3 text-center sm:text-left"
+              >
                 SPORTZONE KATHMANDU · EST. 2018
               </span>
               <h1
                 className="font-display uppercase font-semibold leading-[0.88]
-                           tracking-wide text-white mb-5 whitespace-pre-line"
+             tracking-wide text-white mb-5 whitespace-pre-line text-center sm:text-left"
                 style={{ fontSize: "clamp(3.2rem, 6vw, 5.5rem)" }}
               >
                 {"BOOK YOUR\nCOURT TODAY"}
               </h1>
-              <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8 leading-relaxed">
-                Open every day 6AM–8PM. Instant booking, confirmed within 24 hours.
+              <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8 leading-relaxed text-center sm:text-left mx-auto sm:mx-0">
+                Open every day 6AM–8PM. Instant booking, confirmed within 24
+                hours.
               </p>
-              <div className="flex flex-wrap gap-3">
+
+              <div className="flex flex-col xs:flex-row flex-wrap gap-3 justify-center sm:justify-start">
                 <MagneticButton>
                   <Link
                     to="/book"
-                    className="inline-flex items-center gap-2 rounded-md bg-[#C8341A]
-                               px-7 py-[14px] text-sm font-semibold shadow-cta
-                               transition hover:bg-[#b02e17] hover:scale-[1.02]"
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-md bg-[#C8341A]
+       w-full xs:w-auto px-18 md:px-10 md:rounded-2xl py-[14px] text-sm font-semibold shadow-cta
+       transition hover:bg-[#b02e17] hover:scale-[1.02]"
                   >
                     Book a Court →
                   </Link>
                 </MagneticButton>
                 <a
                   href="#availability"
-                  className="inline-flex items-center gap-2 rounded-md border
-                             border-white/30 bg-white/5 px-7 py-[14px] text-sm
-                             font-semibold text-white backdrop-blur transition
-                             hover:bg-white/10"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-md border
+     border-white/30 bg-white/5 w-full xs:w-auto px-18 md:px-10 sm:px-7 md:rounded-2xl py-[14px] text-sm
+     font-semibold text-white backdrop-blur transition
+     hover:bg-white/10"
                 >
                   View live availability
                 </a>
@@ -154,9 +162,20 @@ function Hero() {
                      backdrop-blur-sm flex items-center justify-center text-white
                      transition-all duration-200 hover:scale-110 active:scale-95"
         >
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="M11 14L6 9l5-5" stroke="currentColor" strokeWidth="1.75"
-              strokeLinecap="round" strokeLinejoin="round" />
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M11 14L6 9l5-5"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </button>
 
@@ -170,9 +189,20 @@ function Hero() {
                      backdrop-blur-sm flex items-center justify-center text-white
                      transition-all duration-200 hover:scale-110 active:scale-95"
         >
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="M7 4l5 5-5 5" stroke="currentColor" strokeWidth="1.75"
-              strokeLinecap="round" strokeLinejoin="round" />
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M7 4l5 5-5 5"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </button>
 
@@ -197,9 +227,13 @@ function Hero() {
         </div>
 
         {/* Slide counter (desktop only) */}
-        <div className="absolute top-7 right-8 z-30 hidden sm:flex items-center gap-2.5
-                        text-[10px] font-bold tracking-[0.22em] text-white/60">
-          <span className="text-white/90">{String(current + 1).padStart(2, "0")}</span>
+        <div
+          className="absolute top-7 right-8 z-30 hidden sm:flex items-center gap-2.5
+                        text-[10px] font-bold tracking-[0.22em] text-white/60"
+        >
+          <span className="text-white/90">
+            {String(current + 1).padStart(2, "0")}
+          </span>
           <span className="w-7 h-px bg-white/25" />
           <span>{String(total).padStart(2, "0")}</span>
         </div>
@@ -216,8 +250,12 @@ function Hero() {
             <StaggerItem key={label}>
               <div className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
-                  <div className="font-display text-3xl font-semibold md:text-4xl">{val}</div>
-                  <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
+                  <div className="font-display text-3xl font-semibold md:text-4xl">
+                    {val}
+                  </div>
+                  <div className="text-xs uppercase tracking-widest text-white/75">
+                    {label}
+                  </div>
                 </div>
               </div>
             </StaggerItem>
@@ -232,15 +270,15 @@ function Sports() {
   const sports = [
     {
       name: "Basketball",
-      icon: <BasketballIcon color="#C8341A" size={44} />,
+      img: "/hero5.webp",
       tag: "Half_court_3x3",
       desc: "Modern 3x3 Half basketball court, professional hoop setup, LED lighting, and a tournament-ready playing surface.",
       rate: "Rs. 1,000/hr",
-      color: "#C8341A",
+      color: "#1D7245",
     },
     {
       name: "Pickleball",
-      icon: <PickleballIcon color="#1D7245" size={44} />,
+      img: "/hero3.webp",
       tag: "TRENDING",
       desc: "Same premium surface, lined for pickleball with regulation nets and paddles on request.",
       rate: "Rs. 1,000/hr",
@@ -253,7 +291,7 @@ function Sports() {
       id="sports"
       className="py-20 sm:py-27 bg-[#FCFCFA] px-5 sm:px-8 lg:px-10"
     >
-      <div className="max-w-[77rem] mx-auto">
+      <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
         <FadeUp>
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12">
@@ -288,36 +326,49 @@ function Sports() {
             <StaggerItem key={s.name}>
               <div
                 onClick={() => navigate("/book")}
-                className="group bg-white border border-gray-200 shadow-sm rounded-lg p-7 sm:p-8 cursor-pointer hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 relative overflow-hidden"
+                className="group bg-white border border-gray-200 shadow-sm rounded-xl cursor-pointer hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden"
               >
-                <div
-                  className="absolute top-0 left-0 right-0 h-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                  style={{ background: s.color }}
-                />
-                <div className="flex items-start justify-between mb-5">
-                  <span
-                    className="text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
-                    style={{ background: s.color + "15", color: s.color }}
-                  >
+                {/* Image header */}
+                <div className="h-40 sm:h-48 relative overflow-hidden">
+                  <img
+                    src={s.img}
+                    alt={s.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div
+                    className="absolute inset-0 opacity-5"
+                    style={{ background: s.color }}
+                  />
+                  <span className="absolute top-3 left-3.5 text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full bg-black/30 text-white backdrop-blur-sm">
                     {s.tag}
                   </span>
                 </div>
-                <h3 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide mb-3 text-gray-900">
-                  {s.name}
-                </h3>
-                <p className="text-gray-600 text-sm leading-relaxed mb-8">
-                  {s.desc}
-                </p>
-                <div className="flex items-center justify-between border-t border-gray-200 pt-5">
-                  <span
-                    className="font-display font-semibold text-lg sm:text-xl"
-                    style={{ color: s.color }}
-                  >
-                    {s.rate}
-                  </span>
-                  <span className="text-sm font-bold" style={{ color: s.color }}>
-                    Book now →
-                  </span>
+
+                {/* Content + button */}
+                <div className="p-5 sm:p-6">
+                  <h3 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide mb-2 text-gray-900">
+                    {s.name}
+                  </h3>
+                  <p className="text-gray-600 text-sm leading-relaxed mb-5">
+                    {s.desc}
+                  </p>
+                  <div className="flex items-center justify-between border-t border-gray-100 pt-4">
+                    <span
+                      className="font-display font-semibold text-lg sm:text-xl"
+                      style={{ color: s.color }}
+                    >
+                      {s.rate}
+                    </span>
+                    <span
+                      className="text-sm font-bold border px-3 py-1.5 rounded-md transition-colors group-hover:text-white"
+                      style={{
+                        color: s.color,
+                        borderColor: s.color,
+                      }}
+                    >
+                      Book now →
+                    </span>
+                  </div>
                 </div>
               </div>
             </StaggerItem>
@@ -355,7 +406,7 @@ function HowItWorks() {
 
   return (
     <section className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10">
-      <div className="max-w-[77rem] mx-auto">
+      <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
         <FadeUp>
           <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
@@ -474,7 +525,7 @@ function Availability() {
       id="availability"
       className="py-20 sm:py-28 bg-white px-5 sm:px-8 lg:px-10"
     >
-      <div className="max-w-[77rem] mx-auto">
+      <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
         <FadeUp>
           <div className="flex items-center gap-2.5 mb-3">
@@ -641,11 +692,11 @@ function Location() {
   return (
     <section
       id="location"
-      className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10"
+      className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10 overflow-hidden"
     >
-      <div className="max-w-[77rem] mx-auto">
-        <div className="grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-start">
 
+      <div className="max-w-[77rem] mx-auto min-w-0">
+        <div className="grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-start">
           <SlideRight>
             <div>
               <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
@@ -731,6 +782,7 @@ function Training() {
       name: "Basketball",
       icon: "fa-solid fa-basketball",
       color: "#C8341A",
+      img: "/basketballTrng.webp",
       desc: "NBA-spec court, pro coaching, and structured programs for all ages.",
       href: "/basketball",
     },
@@ -738,6 +790,7 @@ function Training() {
       name: "Pickleball",
       icon: "fa-solid fa-table-tennis",
       color: "#16a34a",
+      img: "/pickleballTrng.webp",
       desc: "Fastest-growing racquet sport. Beginner to competitive — all welcome.",
       href: "/pickleball",
     },
@@ -745,11 +798,11 @@ function Training() {
       name: "Taekwondo",
       icon: "fa-solid fa-person-walking",
       color: "#C8341A",
+      img: "/taekwondoTrng.webp",
       desc: "Kukkiwon-certified masters. Belt progression for kids, teens & adults.",
       href: "/taekwondo",
     },
   ];
-
   return (
     <section className="relative isolate overflow-hidden bg-[#191825] text-white">
       <div className="container-page py-20 md:py-28">
@@ -759,7 +812,7 @@ function Training() {
             Three Sports One Destination
           </span>
           <h2 className="mt-2 font-display text-4xl md:text-5xl lg:text-6xl uppercase leading-[0.92] tracking-wide">
-            Traning by <span className="text-[#C8341A]">AlleyOops</span>
+            Training by <span className="text-[#C8341A]">AlleyOops</span>
           </h2>
           <p className="mt-4 max-w-xl text-white/70 text-sm leading-relaxed">
             Whether you're on the court, at the net, or on the mat — we have a
@@ -773,21 +826,39 @@ function Training() {
             <StaggerItem key={o.name}>
               <Link
                 to={o.href}
-                className="group rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur
-                           hover:bg-white/10 hover:-translate-y-1.5 transition-all duration-300 block"
+                className="group rounded-xl border border-white/10 overflow-hidden
+                           hover:-translate-y-1.5 transition-all duration-300 block"
               >
-                <h3 className="font-display text-2xl uppercase tracking-wide mb-2">
-                  {o.name}
-                </h3>
-                <p className="text-white/60 text-sm leading-relaxed mb-6">
-                  {o.desc}
-                </p>
-                <span
-                  className="text-sm font-bold flex items-center gap-1.5 group-hover:gap-3 transition-all"
-                  style={{ color: o.color }}
-                >
-                  Learn more →
-                </span>
+
+                {/* Image header */}
+                <div className="h-36 sm:h-40 relative overflow-hidden">
+                  <img
+                    src={o.img}
+                    alt={o.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div
+                    className="absolute inset-0 opacity-10"
+                    style={{ background: `linear-gradient(to top, ${o.color}66, transparent)` }}
+                  />
+                </div>
+                {/* Content + button */}
+                <div className="p-6 bg-white/5 group-hover:bg-white/10 transition-colors duration-300">
+                  <h3 className="font-display text-xl uppercase tracking-wide mb-2 text-white">
+                    {o.name}
+                  </h3>
+                  <p className="text-white/60 text-sm leading-relaxed mb-5">
+                    {o.desc}
+                  </p>
+                  <div className="border-t border-white/10 pt-4">
+                    <span
+                      className="text-sm font-bold flex items-center gap-1.5 group-hover:gap-3 transition-all"
+                      style={{ color: o.color }}
+                    >
+                      Learn more →
+                    </span>
+                  </div>
+                </div>
               </Link>
             </StaggerItem>
           ))}
