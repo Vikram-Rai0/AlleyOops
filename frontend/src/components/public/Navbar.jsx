@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, ChevronDown } from "lucide-react";
 import AlleyOopsLogo from "../AlleyOopsLogo";
 
@@ -27,20 +27,33 @@ const trainingLinks = [
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Book", href: "/book" },
-  { label: "Availability", href: "/#availability" },
+  { label: "Availability", href: "/", hash: "availability" },
   { label: "Gallery", href: "/gallery" },
   { label: "About", href: "/about" },
 ];
 
 /* ─── NavLink — desktop pill with sliding underline ─────────── */
-function NavLink({ label, href, isActive }) {
-  const isHash = href.startsWith("/#");
-  const Tag = isHash ? "a" : Link;
-  const props = isHash ? { href } : { to: href };
+function NavLink({ label, href, hash, isActive }) {
+  const navigate = useNavigate();
+  const loc = useLocation();
+
+  const handleClick = (e) => {
+    if (!hash) return;
+    e.preventDefault();
+    if (loc.pathname === "/") {
+      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      navigate("/");
+      setTimeout(() => {
+        document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
+      }, 300);
+    }
+  };
 
   return (
-    <Tag
-      {...props}
+    <Link
+      to={href}
+      onClick={handleClick}
       className={[
         "nav-link group relative inline-flex items-center px-3.5 py-2 text-[14.5px] font-medium",
         "rounded-md transition-colors duration-150",
@@ -49,7 +62,6 @@ function NavLink({ label, href, isActive }) {
       ].join(" ")}
     >
       {label}
-      {/* sliding underline */}
       <span
         aria-hidden="true"
         className={[
@@ -58,7 +70,7 @@ function NavLink({ label, href, isActive }) {
           isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
         ].join(" ")}
       />
-    </Tag>
+    </Link>
   );
 }
 
@@ -95,7 +107,6 @@ function TrainingDropdown({ isActive }) {
       onMouseEnter={show}
       onMouseLeave={hide}
     >
-      {/* Trigger button */}
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -115,7 +126,6 @@ function TrainingDropdown({ isActive }) {
           aria-hidden="true"
           className={`flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
-        {/* sliding underline */}
         <span
           aria-hidden="true"
           className={[
@@ -126,7 +136,6 @@ function TrainingDropdown({ isActive }) {
         />
       </button>
 
-      {/* Dropdown panel */}
       <div
         role="menu"
         aria-label="Training programs"
@@ -146,7 +155,6 @@ function TrainingDropdown({ isActive }) {
             "overflow-hidden",
           ].join(" ")}
         >
-          {/* Header */}
           <div className="px-3.5 pb-1.5 pt-3">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/30">
               Training Programs
@@ -191,11 +199,11 @@ export default function Navbar() {
   const [mobileTrainingOpen, setMobileTrainingOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
+  const navigate = useNavigate();
   const drawerRef = useRef(null);
 
   const isTrainingActive = trainingLinks.some((t) => loc.pathname === t.href);
 
-  /* Scroll detection */
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -226,6 +234,20 @@ export default function Navbar() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  const handleHashClick = (e, l) => {
+    if (!l.hash) return;
+    e.preventDefault();
+    setOpen(false);
+    if (loc.pathname === "/") {
+      document.getElementById(l.hash)?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      navigate("/");
+      setTimeout(() => {
+        document.getElementById(l.hash)?.scrollIntoView({ behavior: "smooth" });
+      }, 300);
+    }
+  };
+
   return (
     <>
       <nav
@@ -233,7 +255,8 @@ export default function Navbar() {
         style={{ paddingTop: "env(safe-area-inset-top)" }}
         className={[
           "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-          "bg-[#0d0d1c] border-b border-white/[0.08]",
+      "bg-[#0D0F14] border-b border-white/[0.08]",
+
           scrolled
             ? "shadow-[0_4px_20px_rgba(0,0,0,0.5),0_12px_40px_rgba(0,0,0,0.25)]"
             : "",
@@ -256,9 +279,10 @@ export default function Navbar() {
                 key={l.label}
                 label={l.label}
                 href={l.href}
+                hash={l.hash}
                 isActive={
                   l.href === "/"
-                    ? loc.pathname === "/"
+                    ? loc.pathname === "/" && !l.hash
                     : loc.pathname === l.href
                 }
               />
@@ -268,12 +292,11 @@ export default function Navbar() {
 
           {/* Right side — CTA + hamburger */}
           <div className="flex items-center gap-2">
-            {/* CTA — visible md+ */}
             <Link
               to="/book"
               className={[
                 "hidden md:inline-flex items-center gap-2",
-                "whitespace-nowrap rounded-lg bg-crimson",
+                "whitespace-nowrap rounded-3xl bg-crimson",
                 "px-4 py-[9px] text-[13px] font-semibold text-white",
                 "shadow-[0_2px_12px_rgba(220,20,60,0.35)]",
                 "transition-all duration-150",
@@ -285,14 +308,13 @@ export default function Navbar() {
               Book a Court
             </Link>
 
-            {/* Hamburger — mobile only */}
             <button
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
               className={[
-                "flex h-10 w-10 items-center justify-center rounded-lg",
+                "flex h-10 w-10 items-center justify-center rounded-3xl",
                 "text-white/60 transition-colors duration-150",
                 "hover:bg-white/[0.07] hover:text-white",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 md:hidden",
@@ -342,20 +364,18 @@ export default function Navbar() {
         ].join(" ")}
       >
         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-          {/* Main links */}
           <div className="space-y-0.5">
             {navLinks.map((l) => {
-              const isHash = l.href.startsWith("/#");
-              const Tag = isHash ? "a" : Link;
-              const props = isHash ? { href: l.href } : { to: l.href };
               const isActive =
-                l.href === "/" ? loc.pathname === "/" : loc.pathname === l.href;
+                l.href === "/"
+                  ? loc.pathname === "/" && !l.hash
+                  : loc.pathname === l.href;
 
               return (
-                <Tag
+                <Link
                   key={l.label}
-                  {...props}
-                  onClick={() => setOpen(false)}
+                  to={l.href}
+                  onClick={(e) => handleHashClick(e, l) || setOpen(false)}
                   className={[
                     "flex min-h-[46px] items-center justify-between rounded-xl px-4 py-2.5",
                     "text-[13.5px] font-medium transition-colors duration-150",
@@ -369,7 +389,7 @@ export default function Navbar() {
                   {isActive && (
                     <span className="h-1.5 w-1.5 rounded-full bg-crimson" />
                   )}
-                </Tag>
+                </Link>
               );
             })}
 
@@ -401,7 +421,6 @@ export default function Navbar() {
                 </div>
               </button>
 
-              {/* Training sub-links */}
               <div
                 className={[
                   "overflow-hidden transition-all duration-300 ease-out",
@@ -439,17 +458,15 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Divider */}
           <div className="my-3 border-t border-white/[0.06]" />
 
-          {/* CTA — mobile */}
           <div className="pb-safe pb-3">
             <Link
               to="/book"
               onClick={() => setOpen(false)}
               className={[
                 "flex min-h-[50px] w-full items-center justify-center gap-2",
-                "rounded-2x md:rounded-2xl  bg-crimson px-4 py-3",
+                "rounded-3xl bg-crimson px-4 py-3",
                 "text-[13.5px] font-semibold text-white",
                 "shadow-[0_2px_12px_rgba(220,20,60,0.3)]",
                 "transition-all duration-150 hover:bg-crimson-dark active:scale-[0.99]",
