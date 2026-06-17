@@ -1,11 +1,10 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-import { Suspense, lazy } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Suspense, useEffect, lazy } from "react";
 import { LazyMotion, domAnimation } from "framer-motion";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useAuth } from "./context/AuthContext.js";
 import { AuthProvider } from "./context/AuthProvider.jsx";
 import { PageLoader } from "./components/ui/Spinner";
-import ScrollToTop from "./components/ScrollToTop.jsx";
 
 // ── Chunk-retry wrapper ───────────────────────────────────────
 const lazyWithRetry = (fn) =>
@@ -52,10 +51,16 @@ function LoginGuard({ children }) {
   return children;
 }
 
+// ── AppRoutes ─────────────────────────────────────────────────
 function AppRoutes() {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   return (
     <LazyMotion features={domAnimation}>
-      <ScrollToTop />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public */}
@@ -63,8 +68,8 @@ function AppRoutes() {
           <Route path="/book" element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
           <Route path="/taekwondo" element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
           <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
-           <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
-          <Route path="/gallery"    element={<ErrorBoundary><Gallery /></ErrorBoundary>} />
+          <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
+          <Route path="/gallery" element={<ErrorBoundary><Gallery /></ErrorBoundary>} />
 
           {/* Admin login */}
           <Route
@@ -91,8 +96,8 @@ function AppRoutes() {
             <Route path="dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
             <Route path="bookings" element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
             <Route path="courts" element={<ErrorBoundary><Courts /></ErrorBoundary>} />
-           <Route path="slots"    element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
-            <Route path="gallery"  element={<ErrorBoundary><AdminGallery /></ErrorBoundary>} />
+            <Route path="slots" element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
+            <Route path="gallery" element={<ErrorBoundary><AdminGallery /></ErrorBoundary>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
