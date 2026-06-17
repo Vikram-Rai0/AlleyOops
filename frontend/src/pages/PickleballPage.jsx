@@ -1,4 +1,5 @@
 // src/pages/PickleballPage.jsx
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -27,6 +28,14 @@ import SlideRight from "../components/animations/SlideRight";
 const ACCENT = "#1D7245";
 const ACCENT_DARK = "#15803d";
 const ACCENT_LIGHT = "#16a34a18";
+
+/* ─── Hero slides ────────────────────────────────────────────── */
+// Add your actual pickleball webp slide images in /public/
+const PB_SLIDES = [
+  { img: "/p1.webp" },
+  { img: "/p2.webp" },
+  { img: "/p3.webp" },
+];
 
 /* ─── Data ───────────────────────────────────────────────────── */
 const pillars = [
@@ -153,450 +162,579 @@ const ratings = [
   },
 ];
 
+/* -------------------------------------------------------------------------- */
+/*                         HERO SLIDER (mirrors TaekwondoPage)                */
+/* -------------------------------------------------------------------------- */
+
+function PickleballHero() {
+  const [current, setCurrent] = useState(0);
+  const total = PB_SLIDES.length;
+
+  const goTo = useCallback(
+    (idx) => setCurrent(((idx % total) + total) % total),
+    [total],
+  );
+
+  // Auto-advance every 3 s
+  useEffect(() => {
+    const id = setInterval(() => setCurrent((c) => (c + 1) % total), 3000);
+    return () => clearInterval(id);
+  }, [total]);
+
+  return (
+    <section
+      aria-labelledby="pickleball-heading"
+      className="relative isolate overflow-hidden text-white"
+    >
+      {/* Ken-Burns keyframes */}
+      <style>{`
+        @keyframes pbKBIn {
+          from { transform: scale(1.00) translate(0px,   0px); }
+          to   { transform: scale(1.10) translate(-10px, -5px); }
+        }
+        @keyframes pbKBOut {
+          from { transform: scale(1.10) translate(-10px, -5px); }
+          to   { transform: scale(1.00) translate(0px,   0px); }
+        }
+        .pb-kb-even { animation: pbKBIn  8s ease-in-out infinite alternate; }
+        .pb-kb-odd  { animation: pbKBOut 8s ease-in-out infinite alternate; }
+
+        .pb-hero-wrap {
+          height: 100vh;
+          height: 100svh;
+          min-height: 580px;
+          max-height: 920px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .pb-kb-even,
+          .pb-kb-odd { animation: none; }
+        }
+      `}</style>
+
+      {/* Slide stack */}
+      <div className="pb-hero-wrap relative">
+        {PB_SLIDES.map((slide, i) => (
+          <div
+            key={i}
+            aria-hidden={i !== current}
+            className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
+            style={{ opacity: i === current ? 1 : 0 }}
+          >
+            <img
+              src={slide.img}
+              alt=""
+              aria-hidden="true"
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "low"}
+              decoding={i === 0 ? "sync" : "async"}
+              width="1920"
+              height="1080"
+              className={`absolute inset-0 w-full h-full object-cover object-center ${
+                i % 2 === 0 ? "pb-kb-even" : "pb-kb-odd"
+              }`}
+            />
+          </div>
+        ))}
+
+        {/* Gradient overlay — same dual-gradient as HomePage */}
+        <div className="pointer-events-none absolute inset-0 z-10">
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+        </div>
+
+        {/* Text content */}
+        <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
+          <div className="container-page w-full">
+            <div className="max-w-2xl mx-auto sm:mx-0 text-center sm:text-left">
+
+              <BlurReveal delay={0}>
+                <span
+                  className="block font-sans text-[10px] sm:text-[11px] font-bold
+                             tracking-[0.26em] uppercase text-white/70 mb-3"
+                >
+                  <Sparkles
+                    className="inline h-3 w-3 mr-1.5"
+                    style={{ color: ACCENT }}
+                    aria-hidden="true"
+                  />
+                  Fastest-growing racquet sport · All ages welcome
+                </span>
+              </BlurReveal>
+
+              <BlurReveal delay={0.1}>
+                <h1
+                  id="pickleball-heading"
+                  className="font-display uppercase font-semibold leading-[0.88]
+                             tracking-wide text-white mb-5 whitespace-pre-line"
+                  style={{ fontSize: "clamp(3.2rem, 6vw, 5.5rem)" }}
+                >
+                  {"PICKLEBALL.\nGET ADDICTED."}
+                </h1>
+              </BlurReveal>
+
+              <BlurReveal delay={0.2}>
+                <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8
+                              leading-relaxed mx-auto sm:mx-0">
+                  Kathmandu&apos;s dedicated pickleball program — structured
+                  coaching, open mixers, and competitive play for every rating level.
+                </p>
+              </BlurReveal>
+
+              <BlurReveal delay={0.3}>
+                <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
+                  <MagneticButton>
+                    <a
+                      href="#programs"
+                      className="group inline-flex items-center justify-center gap-2
+                                 rounded-3xl sm:rounded-3xl
+                                 w-64 sm:w-auto px-7 py-[14px] text-sm font-semibold
+                                 shadow-cta transition hover:scale-[1.02]
+                                 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black"
+                      style={{ background: ACCENT }}
+                    >
+                      Explore programs
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </MagneticButton>
+
+                  <a
+                    href="#contact"
+                    className="inline-flex items-center justify-center gap-2
+                               rounded-3xl sm:rounded-3xl border border-white/30
+                               bg-white/5 w-64 sm:w-auto px-7 py-[14px] text-sm
+                               font-semibold text-white backdrop-blur transition
+                               hover:bg-white/10
+                               focus:outline-none focus:ring-2 focus:ring-white
+                               focus:ring-offset-2 focus:ring-offset-black"
+                  >
+                    Join a mixer
+                  </a>
+                </div>
+              </BlurReveal>
+            </div>
+          </div>
+        </div>
+
+        {/* Prev arrow */}
+        <button
+          onClick={() => goTo(current - 1)}
+          aria-label="Previous slide"
+          className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
+                     w-10 h-10 sm:w-11 sm:h-11 rounded-full
+                     bg-white/10 hover:bg-white/25 border border-white/20
+                     backdrop-blur-sm flex items-center justify-center text-white
+                     transition-all duration-200 hover:scale-110 active:scale-95"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M11 14L6 9l5-5" stroke="currentColor" strokeWidth="1.75"
+              strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        {/* Next arrow */}
+        <button
+          onClick={() => goTo(current + 1)}
+          aria-label="Next slide"
+          className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
+                     w-10 h-10 sm:w-11 sm:h-11 rounded-full
+                     bg-white/10 hover:bg-white/25 border border-white/20
+                     backdrop-blur-sm flex items-center justify-center text-white
+                     transition-all duration-200 hover:scale-110 active:scale-95"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M7 4l5 5-5 5" stroke="currentColor" strokeWidth="1.75"
+              strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        {/* Dot / pill indicators — 44 px tap area trick */}
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-[7px]">
+          {PB_SLIDES.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => goTo(i)}
+              aria-label={`Go to slide ${i + 1}`}
+              aria-current={i === current ? "true" : undefined}
+              className="p-[19px] -m-[19px] rounded-full flex items-center justify-center"
+            >
+              <span
+                className={`block rounded-full transition-all duration-300 ${
+                  i === current
+                    ? "w-7 h-[5px] bg-white"
+                    : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+
+        {/* Slide counter — desktop only */}
+        <div
+          className="absolute top-7 right-8 z-30 hidden sm:flex items-center gap-2.5
+                     text-[10px] font-bold tracking-[0.22em] text-white/60"
+        >
+          <span className="text-white/90">{String(current + 1).padStart(2, "0")}</span>
+          <span className="w-7 h-px bg-white/25" />
+          <span>{String(total).padStart(2, "0")}</span>
+        </div>
+      </div>
+
+      {/* Stats bar — mirrors TaekwondoPage's dark stats bar */}
+      <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
+        <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
+          {[
+            ["5+",      "Skill Levels"],
+            ["All Ages","Welcome"],
+            ["Open",    "Mixers Weekly"],
+          ].map(([val, label]) => (
+            <StaggerItem key={label}>
+              <div className="flex items-center gap-4 px-4 py-6 md:px-8">
+                <div>
+                  <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
+                  <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
+                </div>
+              </div>
+            </StaggerItem>
+          ))}
+        </StaggerContainer>
+      </div>
+    </section>
+  );
+}
+
 /* ─── Component ─────────────────────────────────────────────── */
 export default function PickleballPage() {
   return (
-     <PublicLayout darkHero>
-    <div className="min-h-screen bg-white text-[#191825]">
+    <PublicLayout darkHero>
+      <div className="min-h-screen bg-white text-[#191825]">
 
-      {/* ────────────────────────────────────────────────────── */}
-      {/* HERO                                                   */}
-      {/* ────────────────────────────────────────────────────── */}
-      <section
-        aria-labelledby="pickleball-heading"
-        className="relative isolate overflow-hidden bg-[#191825] text-white"
-      >
-        {/* Deep green-tinted radial background */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 80% 60% at 55% 35%, #052e16 0%, #191825 55%, #0d0d16 100%)",
-          }}
-          aria-hidden="true"
-        />
-        {/* Grid overlay */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.035]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 1px,transparent 50px)," +
-              "repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 1px,transparent 50px)",
-          }}
-          aria-hidden="true"
-        />
-        {/* Soft green glow */}
-        <div
-          className="pointer-events-none absolute -left-24 top-10 h-[460px] w-[460px]
-                     rounded-full opacity-[0.08] blur-3xl"
-          style={{ background: ACCENT }}
-          aria-hidden="true"
-        />
+        {/* HERO — full slider matching TaekwondoPage */}
+        <PickleballHero />
 
-        <div className="container-page relative py-28 sm:py-32 md:py-44">
-          {/* Eyebrow */}
-          <BlurReveal delay={0}>
-            <span className="label-eyebrow inline-flex items-center gap-2 text-white/70">
-              <Sparkles
-                className="h-3.5 w-3.5"
-                style={{ color: ACCENT }}
-                aria-hidden="true"
-              />
-              Fastest-growing racquet sport · All ages welcome
-            </span>
-          </BlurReveal>
-
-          {/* Heading */}
-          <BlurReveal delay={0.1}>
-            <h1
-              id="pickleball-heading"
-              className="mt-4 max-w-4xl font-display text-5xl uppercase leading-[0.92]
-                         tracking-wide sm:text-6xl md:text-7xl lg:text-8xl"
-            >
-              Pickleball.
-              <br />
-              <span style={{ color: ACCENT }}>Get addicted.</span>
-            </h1>
-          </BlurReveal>
-
-          {/* Subtext */}
-          <BlurReveal delay={0.2}>
-            <p className="mt-6 max-w-xl text-base text-white/80 sm:text-lg">
-              Kathmandu&apos;s dedicated pickleball program — structured
-              coaching, open mixers, and competitive play for every rating level.
-            </p>
-          </BlurReveal>
-
-          {/* CTA */}
-          <BlurReveal delay={0.3}>
-            <div className="mt-10 flex flex-wrap gap-4">
-              <MagneticButton>
-                <a
-                  href="#programs"
-                  className="group inline-flex items-center gap-2 rounded-md px-7 py-4
-                             font-semibold text-white transition-transform duration-200
-                             hover:motion-safe:scale-[1.02]
-                             focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black"
-                  style={{ background: ACCENT }}
-                >
-                  Explore programs
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </a>
-              </MagneticButton>
-            </div>
-          </BlurReveal>
-        </div>
-
-        {/* Stat strip — items stagger in as a row */}
-        <div className="relative border-t border-white/10 bg-[#191825]/60 backdrop-blur">
-          <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
-            {[
-              ["5+", "Skill Levels"],
-              ["All Ages", "Welcome"],
-              ["Open", "Mixers Weekly"],
-            ].map(([val, label]) => (
-              <StaggerItem key={label}>
-                <div className="flex items-center gap-4 px-4 py-6 md:px-8">
-                  <div>
-                    <div className="font-display text-2xl font-semibold md:text-3xl">
-                      {val}
-                    </div>
-                    <div className="text-xs uppercase tracking-widest text-white/60">
-                      {label}
-                    </div>
-                  </div>
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────────── */}
-      {/* WHY PICKLEBALL                                         */}
-      {/* ────────────────────────────────────────────────────── */}
-      <section className="container-page py-20 md:py-24">
-        <BlurReveal>
-          <span className="label-eyebrow">Why pickleball</span>
-          <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-            Small court. Big fun.
-          </h2>
-        </BlurReveal>
-
-        <StaggerContainer className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {pillars.map((p) => {
-            const Icon = p.icon;
-            return (
-              <StaggerItem key={p.title}>
-                <article
-                  className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
-                             transition-transform duration-200 hover:-translate-y-1"
-                >
-                  <div
-                    className="grid h-12 w-12 place-items-center rounded-lg"
-                    style={{ background: ACCENT_LIGHT, color: ACCENT }}
-                  >
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
-                  <p
-                    className="mt-2 text-sm leading-relaxed text-gray-600"
-                    dangerouslySetInnerHTML={{ __html: p.description }}
-                  />
-                </article>
-              </StaggerItem>
-            );
-          })}
-        </StaggerContainer>
-      </section>
-
-      {/* ────────────────────────────────────────────────────── */}
-      {/* PROGRAMS                                               */}
-      {/* ────────────────────────────────────────────────────── */}
-      <section id="programs" className="bg-[#F9F8F5] py-20 md:py-24">
-        <div className="container-page">
+        {/* ────────────────────────────────────────────────────── */}
+        {/* WHY PICKLEBALL                                         */}
+        {/* ────────────────────────────────────────────────────── */}
+        <section className="container-page py-20 md:py-24">
           <BlurReveal>
-            <span className="label-eyebrow">Programs</span>
+            <span className="label-eyebrow">Why pickleball</span>
             <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-              Your level, your pace.
+              Small court. Big fun.
             </h2>
           </BlurReveal>
 
-          <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {programs.map((program) => (
-              <StaggerItem key={program.id}>
-                <article
-                  className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
-                             transition-transform duration-200 hover:-translate-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-4xl" aria-hidden="true">
-                      {program.icon}
-                    </span>
-                    <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
-                      {program.tag}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-6 font-display text-3xl">
-                    {program.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                    {program.description}
-                  </p>
-
-                  <div className="mt-6 space-y-3 text-sm text-gray-700">
-                    <div className="flex items-center gap-2">
-                      <Calendar
-                        className="h-4 w-4"
-                        style={{ color: ACCENT }}
-                        aria-hidden="true"
-                      />
-                      <span>{program.schedule}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock
-                        className="h-4 w-4"
-                        style={{ color: ACCENT }}
-                        aria-hidden="true"
-                      />
-                      <span>{program.duration}</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
-                    <span
-                      className="font-display text-2xl"
-                      style={{ color: ACCENT }}
-                    >
-                      {program.price}
-                    </span>
-                    <MagneticButton>
-                      <a
-                        href="#contact"
-                        className="text-sm font-semibold transition-colors duration-200 hover:opacity-70"
-                        style={{ color: ACCENT }}
-                      >
-                        Enroll →
-                      </a>
-                    </MagneticButton>
-                  </div>
-                </article>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────────── */}
-      {/* SKILL PATH + EQUIPMENT                                 */}
-      {/* ────────────────────────────────────────────────────── */}
-      <section className="container-page py-20 md:py-24">
-        <div className="grid gap-12 lg:grid-cols-2">
-
-          {/* Skill rating ladder slides in from right */}
-          <SlideRight>
-            <div>
-              <span className="label-eyebrow">The path</span>
-              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-                Know your rating.
-              </h2>
-              <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
-                Pickleball uses a numeric rating system. Our coaches assess you
-                on day one and place you in the right group — no ego, just fast
-                progress.
-              </p>
-
-              {/* Rows stagger in under the sliding column */}
-              <StaggerContainer className="mt-8 space-y-3">
-                {ratings.map((r, i) => (
-                  <StaggerItem key={r.level}>
+          <StaggerContainer className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {pillars.map((p) => {
+              const Icon = p.icon;
+              return (
+                <StaggerItem key={p.title}>
+                  <article
+                    className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
+                               transition-transform duration-200 hover:-translate-y-1"
+                  >
                     <div
-                      className="flex items-center gap-4 rounded-lg border border-gray-200
-                                 bg-white px-4 py-3.5 transition-transform duration-150 hover:-translate-y-0.5"
+                      className="grid h-12 w-12 place-items-center rounded-lg"
+                      style={{ background: ACCENT_LIGHT, color: ACCENT }}
                     >
-                      <span
-                        className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full
-                                   font-display text-sm font-bold"
-                        style={{ background: ACCENT_LIGHT, color: ACCENT }}
-                      >
-                        {r.level}
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
+                    <p
+                      className="mt-2 text-sm leading-relaxed text-gray-600"
+                      dangerouslySetInnerHTML={{ __html: p.description }}
+                    />
+                  </article>
+                </StaggerItem>
+              );
+            })}
+          </StaggerContainer>
+        </section>
+
+        {/* ────────────────────────────────────────────────────── */}
+        {/* PROGRAMS                                               */}
+        {/* ────────────────────────────────────────────────────── */}
+        <section id="programs" className="bg-[#F9F8F5] py-20 md:py-24">
+          <div className="container-page">
+            <BlurReveal>
+              <span className="label-eyebrow">Programs</span>
+              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                Your level, your pace.
+              </h2>
+            </BlurReveal>
+
+            <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {programs.map((program) => (
+                <StaggerItem key={program.id}>
+                  <article
+                    className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
+                               transition-transform duration-200 hover:-translate-y-1"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-4xl" aria-hidden="true">
+                        {program.icon}
                       </span>
-                      <div className="min-w-0">
-                        <p className="font-semibold text-sm">{r.label}</p>
-                        <p className="text-xs text-gray-600 truncate">{r.desc}</p>
+                      <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
+                        {program.tag}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-6 font-display text-3xl">
+                      {program.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                      {program.description}
+                    </p>
+
+                    <div className="mt-6 space-y-3 text-sm text-gray-700">
+                      <div className="flex items-center gap-2">
+                        <Calendar
+                          className="h-4 w-4"
+                          style={{ color: ACCENT }}
+                          aria-hidden="true"
+                        />
+                        <span>{program.schedule}</span>
                       </div>
-                      {i === 0 && (
+                      <div className="flex items-center gap-2">
+                        <Clock
+                          className="h-4 w-4"
+                          style={{ color: ACCENT }}
+                          aria-hidden="true"
+                        />
+                        <span>{program.duration}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
+                      <span
+                        className="font-display text-2xl"
+                        style={{ color: ACCENT }}
+                      >
+                        {program.price}
+                      </span>
+                      <MagneticButton>
+                        <a
+                          href="#contact"
+                          className="text-sm font-semibold transition-colors duration-200 hover:opacity-70"
+                          style={{ color: ACCENT }}
+                        >
+                          Enroll →
+                        </a>
+                      </MagneticButton>
+                    </div>
+                  </article>
+                </StaggerItem>
+              ))}
+            </StaggerContainer>
+          </div>
+        </section>
+
+        {/* ────────────────────────────────────────────────────── */}
+        {/* SKILL PATH + EQUIPMENT                                 */}
+        {/* ────────────────────────────────────────────────────── */}
+        <section className="container-page py-20 md:py-24">
+          <div className="grid gap-12 lg:grid-cols-2">
+
+            {/* Skill rating ladder */}
+            <SlideRight>
+              <div>
+                <span className="label-eyebrow">The path</span>
+                <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                  Know your rating.
+                </h2>
+                <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
+                  Pickleball uses a numeric rating system. Our coaches assess you
+                  on day one and place you in the right group — no ego, just fast
+                  progress.
+                </p>
+
+                <StaggerContainer className="mt-8 space-y-3">
+                  {ratings.map((r, i) => (
+                    <StaggerItem key={r.level}>
+                      <div
+                        className="flex items-center gap-4 rounded-lg border border-gray-200
+                                   bg-white px-4 py-3.5 transition-transform duration-150 hover:-translate-y-0.5"
+                      >
                         <span
-                          className="ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold
-                                     uppercase tracking-wide"
+                          className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full
+                                     font-display text-sm font-bold"
                           style={{ background: ACCENT_LIGHT, color: ACCENT }}
                         >
-                          Start here
+                          {r.level}
                         </span>
-                      )}
-                    </div>
-                  </StaggerItem>
-                ))}
-              </StaggerContainer>
-            </div>
-          </SlideRight>
-
-          {/* Equipment card scales up */}
-          <ScaleReveal>
-            <div className="rounded-lg border border-gray-200 bg-[#F9F8F5] p-8">
-              <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
-                <Activity
-                  className="h-4 w-4"
-                  style={{ color: ACCENT }}
-                  aria-hidden="true"
-                />
-                Equipment provided
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm">{r.label}</p>
+                          <p className="text-xs text-gray-600 truncate">{r.desc}</p>
+                        </div>
+                        {i === 0 && (
+                          <span
+                            className="ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold
+                                       uppercase tracking-wide"
+                            style={{ background: ACCENT_LIGHT, color: ACCENT }}
+                          >
+                            Start here
+                          </span>
+                        )}
+                      </div>
+                    </StaggerItem>
+                  ))}
+                </StaggerContainer>
               </div>
+            </SlideRight>
 
-              <h3 className="font-display text-3xl mb-2">
-                Everything you need — included.
-              </h3>
-              <p className="text-sm text-gray-600 mb-8 leading-relaxed">
-                Show up in athletic wear. We handle the rest.
-              </p>
+            {/* Equipment card */}
+            <ScaleReveal>
+              <div className="rounded-lg border border-gray-200 bg-[#F9F8F5] p-8">
+                <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
+                  <Activity
+                    className="h-4 w-4"
+                    style={{ color: ACCENT }}
+                    aria-hidden="true"
+                  />
+                  Equipment provided
+                </div>
 
-              <ul className="space-y-4">
-                {equipment.map((e) => (
-                  <li key={e} className="flex items-start gap-3 text-sm text-gray-700">
-                    <CheckCircle2
-                      className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600"
-                      aria-hidden="true"
-                    />
-                    <span>{e}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </ScaleReveal>
-        </div>
-      </section>
+                <h3 className="font-display text-3xl mb-2">
+                  Everything you need — included.
+                </h3>
+                <p className="text-sm text-gray-600 mb-8 leading-relaxed">
+                  Show up in athletic wear. We handle the rest.
+                </p>
 
-      {/* ────────────────────────────────────────────────────── */}
-      {/* COACHES                                                */}
-      {/* ────────────────────────────────────────────────────── */}
-      <section className="bg-[#191825] py-20 text-white md:py-24">
-        <div className="container-page">
-          <BlurReveal>
-            <span className="label-eyebrow text-white/60">Coaching staff</span>
-            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
-              Certified. Passionate. Here for you.
-            </h2>
-          </BlurReveal>
-
-          <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {coaches.map((c) => (
-              <StaggerItem key={c.id}>
-                <article
-                  className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
-                             transition-transform duration-200 hover:-translate-y-1"
-                >
-                  <div
-                    className="grid h-14 w-14 place-items-center rounded-full"
-                    style={{ background: ACCENT + "25", color: ACCENT }}
-                  >
-                    <Star className="h-7 w-7" aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-5 font-display text-2xl">{c.name}</h3>
-                  <p className="text-sm text-white/60">{c.role}</p>
-                  <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/50">
-                    <span>{c.credential}</span>
-                    <span>·</span>
-                    <span>{c.years}</span>
-                  </div>
-                </article>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────────── */}
-      {/* OPEN MIXER CTA STRIP                                   */}
-      {/* ────────────────────────────────────────────────────── */}
-      <section className="border-y border-gray-100 bg-white py-10">
-        <ScaleReveal>
-          <div className="container-page flex flex-col items-center justify-between gap-6 sm:flex-row">
-            <div>
-              <p className="label-eyebrow">Open mixer</p>
-              <h3 className="mt-1 font-display text-2xl uppercase sm:text-3xl">
-                Every Sunday 10AM – 12PM
-              </h3>
-              <p className="mt-1 text-sm text-gray-600">
-                Drop-in doubles for all ratings. Rs. 600 per person — paddles
-                included.
-              </p>
-            </div>
-            <MagneticButton>
-              <a
-                href="tel:+97714001234"
-                className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4
-                           font-semibold border border-gray-200 transition-colors duration-200
-                           hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2"
-                style={{ color: ACCENT }}
-              >
-                Call +977 1 4001234
-              </a>
-            </MagneticButton>
+                <ul className="space-y-4">
+                  {equipment.map((e) => (
+                    <li key={e} className="flex items-start gap-3 text-sm text-gray-700">
+                      <CheckCircle2
+                        className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600"
+                        aria-hidden="true"
+                      />
+                      <span>{e}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </ScaleReveal>
           </div>
-        </ScaleReveal>
-      </section>
+        </section>
 
-      {/* ────────────────────────────────────────────────────── */}
-      {/* CTA                                                    */}
-      {/* ────────────────────────────────────────────────────── */}
-      <section id="contact" style={{ background: ACCENT }} className="text-white">
-        <div className="container-page py-20 text-center">
+        {/* ────────────────────────────────────────────────────── */}
+        {/* COACHES                                                */}
+        {/* ────────────────────────────────────────────────────── */}
+        <section className="bg-[#191825] py-20 text-white md:py-24">
+          <div className="container-page">
+            <BlurReveal>
+              <span className="label-eyebrow text-white/60">Coaching staff</span>
+              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                Certified. Passionate. Here for you.
+              </h2>
+            </BlurReveal>
+
+            <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {coaches.map((c) => (
+                <StaggerItem key={c.id}>
+                  <article
+                    className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+                               transition-transform duration-200 hover:-translate-y-1"
+                  >
+                    <div
+                      className="grid h-14 w-14 place-items-center rounded-full"
+                      style={{ background: ACCENT + "25", color: ACCENT }}
+                    >
+                      <Star className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-5 font-display text-2xl">{c.name}</h3>
+                    <p className="text-sm text-white/60">{c.role}</p>
+                    <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/50">
+                      <span>{c.credential}</span>
+                      <span>·</span>
+                      <span>{c.years}</span>
+                    </div>
+                  </article>
+                </StaggerItem>
+              ))}
+            </StaggerContainer>
+          </div>
+        </section>
+
+        {/* ────────────────────────────────────────────────────── */}
+        {/* OPEN MIXER CTA STRIP                                   */}
+        {/* ────────────────────────────────────────────────────── */}
+        <section className="border-y border-gray-100 bg-white py-10">
           <ScaleReveal>
-            <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
-              Your first rally is on us.
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-white/85">
-              Walk in for a free beginner session — no racquet, no experience
-              needed.
-            </p>
-          </ScaleReveal>
-
-          <BlurReveal delay={0.15}>
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <div className="container-page flex flex-col items-center justify-between gap-6 sm:flex-row">
+              <div>
+                <p className="label-eyebrow">Open mixer</p>
+                <h3 className="mt-1 font-display text-2xl uppercase sm:text-3xl">
+                  Every Sunday 10AM – 12PM
+                </h3>
+                <p className="mt-1 text-sm text-gray-600">
+                  Drop-in doubles for all ratings. Rs. 600 per person — paddles
+                  included.
+                </p>
+              </div>
               <MagneticButton>
                 <a
                   href="tel:+97714001234"
                   className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4
-                             font-semibold transition-colors duration-200 hover:bg-green-50
-                             focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2"
+                             font-semibold border border-gray-200 transition-colors duration-200
+                             hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2"
                   style={{ color: ACCENT }}
                 >
                   Call +977 1 4001234
                 </a>
               </MagneticButton>
-
-              <MagneticButton>
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-2 rounded-md border border-white/40
-                             bg-white/5 px-8 py-4 font-semibold transition-colors duration-200
-                             hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white
-                             focus:ring-offset-2"
-                >
-                  Back to home
-                </Link>
-              </MagneticButton>
             </div>
-          </BlurReveal>
-        </div>
-      </section>
+          </ScaleReveal>
+        </section>
 
-    </div>
-      </PublicLayout>
+        {/* ────────────────────────────────────────────────────── */}
+        {/* CTA                                                    */}
+        {/* ────────────────────────────────────────────────────── */}
+        <section id="contact" style={{ background: ACCENT }} className="text-white">
+          <div className="container-page py-20 text-center">
+            <ScaleReveal>
+              <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
+                Your first rally is on us.
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-white/85">
+                Walk in for a free beginner session — no racquet, no experience
+                needed.
+              </p>
+            </ScaleReveal>
 
+            <BlurReveal delay={0.15}>
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                <MagneticButton>
+                  <a
+                    href="tel:+97714001234"
+                    className="inline-flex items-center gap-2 rounded-3xl bg-white px-8 py-4
+                               font-semibold transition-colors duration-200 hover:bg-green-50
+                               focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2"
+                    style={{ color: ACCENT }}
+                  >
+                    Call +977 1 4001234
+                  </a>
+                </MagneticButton>
+
+                <MagneticButton>
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-2 rounded-3xl border border-white/40
+                               bg-white/5 px-8 py-4 font-semibold transition-colors duration-200
+                               hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white
+                               focus:ring-offset-2"
+                  >
+                    Back to home
+                  </Link>
+                </MagneticButton>
+              </div>
+            </BlurReveal>
+          </div>
+        </section>
+
+      </div>
+    </PublicLayout>
   );
 }
