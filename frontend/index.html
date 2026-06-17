@@ -54,16 +54,14 @@
       type="image/webp"
     />
     <style>
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        background: #111111;
-        height: 100%;
-      }
-      #root {
-        height: 100%;
-      }
+      /*
+        Critical CSS — loader only.
+        All layout (overflow, safe-area, sizing) lives in index.css.
+        This block intentionally minimal to avoid fighting index.css on first paint.
+      */
+      html { background: #111111; }
+      body { margin: 0; background: #111111; }
+
       #app-loader {
         position: fixed;
         inset: 0;
@@ -91,9 +89,7 @@
         will-change: transform;
       }
       @keyframes sz-spin {
-        to {
-          transform: rotate(360deg);
-        }
+        to { transform: rotate(360deg); }
       }
     </style>
   </head>
