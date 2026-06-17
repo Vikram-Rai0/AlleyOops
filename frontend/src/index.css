@@ -3,13 +3,16 @@
 @tailwind utilities;
 
 html,
-body,
-#root {
+body {
   width: 100%;
   overflow-x: hidden;
-  height: 100%; /* enables height inheritance down to #root */
 }
 
+#root {
+  overflow: visible;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
 /* =========================================================
    DESIGN TOKENS
 ========================================================= */
@@ -136,9 +139,13 @@ body,
   }
 
   html {
+    overflow-x: hidden; /* ← ADD */
+    max-width: 100%;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%; /* silences linter, no-op in Firefox */
     text-size-adjust: 100%;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -148,16 +155,13 @@ body,
   body {
     @apply bg-background text-foreground;
     font-family: "DM Sans", system-ui, sans-serif;
-    overscroll-behavior-y: none;
-    touch-action: manipulation;
-    overflow-wrap: break-word; /* prevents long text causing horizontal scroll */
-    min-height: 100vh; /* fallback */
-    min-height: -webkit-fill-available; /* iOS Safari (must precede dvh) */
-    min-height: 100dvh; /* dynamic — shrinks as mobile chrome shows/hides */
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-top: env(safe-area-inset-top);
+
+
+    overflow-wrap: break-word;
+    overflow-x: hidden; /* was: overflow-x: hidden — clip avoids scroll repaint */
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    min-height: 100dvh;
   }
 
   h1,
