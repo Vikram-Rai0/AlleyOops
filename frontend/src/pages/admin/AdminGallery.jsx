@@ -3,7 +3,7 @@ import { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
-import { Upload, Trash2, ImageIcon, Video } from "lucide-react";
+import { Upload, Trash2, ImageIcon, Video, ChevronDown } from "lucide-react";
 import { galleryApi } from "../../api/index";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { CRIMSON } from "../../constants/brand";
@@ -13,6 +13,7 @@ import { CategoryFilter } from "../../components/ui/CategoryFilter";
 
 
 const ACCEPT = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm";
+const PAGE_SIZE = 6;
 
 function formatEventDate(str) {
   if (!str) return "";
@@ -45,52 +46,128 @@ function UploadProgress({ progress }) {
   );
 }
 
-// ── AdminMediaCard ────────────────────────────────────────────
-function AdminMediaCard({ item, onDelete, showEventDate = false }) {
+// ── AdminMediaListItem ────────────────────────────────────────
+// Compact row: small thumbnail + type/date info + delete action.
+function AdminMediaListItem({ item, onDelete, showEventDate = false }) {
   const isVideo = item.media_type === "video";
   const imgSrc  = isVideo ? item.thumbnail_url : item.media_url;
 
   return (
-    <div className="group relative aspect-square w-full overflow-hidden rounded-lg bg-muted">
-      {imgSrc ? (
-        <img
-          src={imgSrc}
-          alt=""
-          loading="lazy"
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-          {isVideo ? <Video className="h-8 w-8" /> : <ImageIcon className="h-8 w-8" />}
+    <div className="group flex items-center gap-2 rounded-md border border-border bg-card p-1.5 transition hover:bg-muted/40">
+      {/* Thumbnail */}
+      <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded bg-muted sm:h-9 sm:w-9">
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+            {isVideo ? <Video className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
+          </div>
+        )}
+      </div>
+
+      {/* Info */}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span
+            className={[
+              "rounded px-1 py-0.5 text-[9px] font-bold uppercase leading-none",
+              isVideo ? "bg-blue-600/10 text-blue-700" : "bg-muted text-foreground",
+            ].join(" ")}
+          >
+            {isVideo ? "VID" : "IMG"}
+          </span>
+          {showEventDate && item.event_at && (
+            <span className="truncate text-[11px] leading-none text-muted-foreground">
+              {formatEventDate(item.event_at)}
+            </span>
+          )}
+          {!showEventDate && (
+            <span className="truncate text-[11px] leading-none text-muted-foreground">
+              #{item.id}
+            </span>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* Type badge */}
-      <span
-        className={[
-          "absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase",
-          isVideo ? "bg-blue-600/80 text-white" : "bg-black/40 text-white",
-        ].join(" ")}
-      >
-        {isVideo ? "VID" : "IMG"}
-      </span>
-
-      {/* Event date badge */}
-      {showEventDate && item.event_at && (
-        <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[11px] text-white">
-          {formatEventDate(item.event_at)}
-        </span>
-      )}
-
-      {/* Delete button — appears on hover */}
+      {/* Delete button */}
       <button
         type="button"
         onClick={onDelete}
         aria-label="Delete media"
-        className="absolute right-1.5 bottom-1.5 grid h-8 w-8 place-items-center rounded-full bg-red-600 text-white opacity-0 shadow transition group-hover:opacity-100 hover:bg-red-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+        className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
       >
-        <Trash2 className="h-3.5 w-3.5" />
+        <Trash2 className="h-3 w-3" />
       </button>
+    </div>
+  );
+}
+
+// ── MediaList ─────────────────────────────────────────────────
+// Shared list renderer with loading skeleton, empty state, and a
+// client-side "Show more" reveal (no pagination params, no API change).
+function MediaList({ items, isLoading, onDelete, showEventDate = false, emptyLabel }) {
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-1">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-2 rounded-md border border-border bg-card p-1.5">
+            <div className="h-8 w-8 flex-shrink-0 animate-pulse rounded bg-muted sm:h-9 sm:w-9" />
+            <div className="flex-1 space-y-1">
+              <div className="h-2 w-10 animate-pulse rounded bg-muted" />
+              <div className="h-2 w-20 animate-pulse rounded bg-muted" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">{emptyLabel}</p>;
+  }
+
+  const visibleItems = items.slice(0, visibleCount);
+  const remaining = items.length - visibleItems.length;
+
+  return (
+    <div className="space-y-1">
+      <AnimatePresence initial={false}>
+        {visibleItems.map((item) => (
+          <motion.div
+            key={item.id}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ duration: 0.15 }}
+          >
+            <AdminMediaListItem
+              item={item}
+              onDelete={() => onDelete(item)}
+              showEventDate={showEventDate}
+            />
+          </motion.div>
+        ))}
+      </AnimatePresence>
+
+      {remaining > 0 && (
+        <div className="flex justify-center pt-1.5">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+          >
+            Show {Math.min(remaining, PAGE_SIZE)} more
+            <ChevronDown className="h-3 w-3" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -161,20 +238,15 @@ function SportUploadPanel() {
   return (
     <section className="space-y-5">
       {ConfirmUI}
-      <div>
-        <h2 className="font-display text-2xl tracking-wide">Sports Gallery</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Upload photos and videos for each sport.
-        </p>
-      </div>
+   
 
       {/* Upload card */}
       <div className="rounded-lg border border-border bg-card p-5 shadow-card space-y-4">
         {/* Category select */}
-       <div>
-  <label className="label-eyebrow mb-1.5 block">Category</label>
-  <CategoryFilter value={category} onChange={setCategory} />
-</div>
+        <div>
+          <label className="label-eyebrow mb-1.5 block">Category</label>
+          <CategoryFilter value={category} onChange={setCategory} />
+        </div>
 
         {/* File input */}
         <div>
@@ -207,39 +279,18 @@ function SportUploadPanel() {
         </button>
       </div>
 
-      {/* Existing media grid */}
+      {/* Existing media list */}
       <div>
         <p className="label-eyebrow mb-3">
           {category.charAt(0).toUpperCase() + category.slice(1)} — {mediaItems.length} item{mediaItems.length !== 1 ? "s" : ""}
         </p>
-        {isLoading ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="aspect-square animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        ) : mediaItems.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No media yet.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            <AnimatePresence initial={false}>
-              {mediaItems.map((item) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  <AdminMediaCard
-                    item={item}
-                    onDelete={() => handleDelete(item)}
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        )}
+        <MediaList
+          key={category}
+          items={mediaItems}
+          isLoading={isLoading}
+          onDelete={handleDelete}
+          emptyLabel="No media yet."
+        />
       </div>
     </section>
   );
@@ -315,10 +366,15 @@ function EventUploadPanel() {
     if (ok) deleteMut.mutate(item.id);
   }, [confirm, deleteMut]);
 
-  // Minimum datetime-local value = now (prevents selecting past events)
-  const nowLocal = new Date(Date.now() + 5.75 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 16);
+  // Minimum datetime-local value = now (prevents selecting past events).
+  // Date.now() is impure, so it's wrapped in useState's lazy initializer,
+  // which React guarantees runs exactly once at mount — not on every
+  // render, and without the extra render+setState cycle an effect would add.
+  const [nowLocal] = useState(() =>
+    new Date(Date.now() + 5.75 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 16)
+  );
 
   return (
     <section className="space-y-5">
@@ -378,40 +434,18 @@ function EventUploadPanel() {
         </button>
       </div>
 
-      {/* Existing media grid */}
+      {/* Existing media list */}
       <div>
         <p className="label-eyebrow mb-3">
           All Event Media — {mediaItems.length} item{mediaItems.length !== 1 ? "s" : ""}
         </p>
-        {isLoading ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="aspect-square animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        ) : mediaItems.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No event media yet.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            <AnimatePresence initial={false}>
-              {mediaItems.map((item) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  <AdminMediaCard
-                    item={item}
-                    onDelete={() => handleDelete(item)}
-                    showEventDate
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        )}
+        <MediaList
+          items={mediaItems}
+          isLoading={isLoading}
+          onDelete={handleDelete}
+          showEventDate
+          emptyLabel="No event media yet."
+        />
       </div>
     </section>
   );
