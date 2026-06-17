@@ -6,11 +6,11 @@ import { getCache, setCache, invalidateCache } from "../utils/cache.js";
 import logger from "../utils/logger.js";
 
 // ── Cache keys ────────────────────────────────────────────────
-const sportCacheKey  = (category) => `gallery:sports:${category}`;
+const sportCacheKey = (category) => `gallery:sports:${category}`;
 const eventsCacheKey = () => `gallery:events`;
 
-const SPORT_TTL  = 10 * 60; // 10 min
-const EVENTS_TTL =  5 * 60; //  5 min
+const SPORT_TTL = 10 * 60; // 10 min
+const EVENTS_TTL = 5 * 60; //  5 min
 
 // ── Helpers ───────────────────────────────────────────────────
 const ok = (res, data, status = 200) =>
@@ -24,16 +24,16 @@ const fail = (res, message, status = 400) =>
  * Returns true if within limits; writes a 413 and returns false if not.
  */
 function enforceSizeLimit(res, file) {
-  const isVideo    = file.mimetype.startsWith("video/");
-  const limitMb    = parseInt(process.env[isVideo ? "MAX_VIDEO_SIZE_MB" : "MAX_IMAGE_SIZE_MB"] ?? (isVideo ? "100" : "10"));
+  const isVideo = file.mimetype.startsWith("video/");
+  const limitMb = parseInt(process.env[isVideo ? "MAX_VIDEO_SIZE_MB" : "MAX_IMAGE_SIZE_MB"] ?? (isVideo ? "100" : "10"));
   const limitBytes = limitMb * 1024 * 1024;
 
   if (file.size > limitBytes) {
     res.status(413).json({
       success: false,
       message: `File too large. ${isVideo ? "Videos" : "Images"} must be under ${limitMb} MB.`,
-      data:    null,
-      error:   "FILE_TOO_LARGE",
+      data: null,
+      error: "FILE_TOO_LARGE",
     });
     return false;
   }
@@ -133,20 +133,20 @@ export const uploadSportMedia = async (req, res, next) => {
         return res.status(422).json({
           success: false,
           message: `Video exceeds the ${maxSeconds}-second limit (uploaded: ${uploaded.duration_seconds}s).`,
-          data:    null,
-          error:   "VIDEO_TOO_LONG",
+          data: null,
+          error: "VIDEO_TOO_LONG",
         });
       }
     }
 
     const id = await galleryService.insertSportMedia({
       category,
-      media_type:           isVideo ? "video" : "image",
+      media_type: isVideo ? "video" : "image",
       cloudinary_public_id: uploaded.public_id,
-      media_url:            uploaded.media_url,
-      thumbnail_url:        uploaded.thumbnail_url,
-      duration_seconds:     uploaded.duration_seconds,
-      admin_id:             req.user.id,
+      media_url: uploaded.media_url,
+      thumbnail_url: uploaded.thumbnail_url,
+      duration_seconds: uploaded.duration_seconds,
+      admin_id: req.user.id,
     });
 
     await invalidateCache(sportCacheKey(category));
@@ -199,20 +199,20 @@ export const uploadEventMedia = async (req, res, next) => {
         return res.status(422).json({
           success: false,
           message: `Video exceeds the ${maxSeconds}-second limit (uploaded: ${uploaded.duration_seconds}s).`,
-          data:    null,
-          error:   "VIDEO_TOO_LONG",
+          data: null,
+          error: "VIDEO_TOO_LONG",
         });
       }
     }
 
     const id = await galleryService.insertEventMedia({
-      media_type:           isVideo ? "video" : "image",
+      media_type: isVideo ? "video" : "image",
       cloudinary_public_id: uploaded.public_id,
-      media_url:            uploaded.media_url,
-      thumbnail_url:        uploaded.thumbnail_url,
-      duration_seconds:     uploaded.duration_seconds,
-      event_at:             new Date(event_at).toISOString().slice(0, 19).replace("T", " "),
-      admin_id:             req.user.id,
+      media_url: uploaded.media_url,
+      thumbnail_url: uploaded.thumbnail_url,
+      duration_seconds: uploaded.duration_seconds,
+      event_at: new Date(event_at).toISOString().slice(0, 19).replace("T", " "),
+      admin_id: req.user.id,
     });
 
     await invalidateCache(eventsCacheKey());
