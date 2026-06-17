@@ -14,11 +14,15 @@ import { pushApi } from "../api/index";
 // ── Breadcrumb map ─────────────────────────────────────────────
 const CRUMBS = {
   "/admin/dashboard": "Dashboard",
-  "/admin/bookings":  "Bookings",
-  "/admin/courts":    "Courts",
-  "/admin/slots":     "Time Slots",
-  "/admin/gallery":   "Gallery",
+  "/admin/bookings": "Bookings",
+  "/admin/courts": "Courts",
+  "/admin/slots": "Time Slots",
+  "/admin/gallery": "Gallery",
 };
+
+// Top bar height, kept as one constant so the fixed header and the
+// content offset below it can never drift out of sync.
+const TOPBAR_HEIGHT = "calc(3.5rem + env(safe-area-inset-top))";
 
 // ── VAPID key helper ───────────────────────────────────────────
 function urlBase64ToUint8Array(base64String) {
@@ -55,8 +59,8 @@ export default function AdminLayout() {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
-    onNeedRefresh() {},
-    onOfflineReady() {},
+    onNeedRefresh() { },
+    onOfflineReady() { },
   });
 
   useEffect(() => {
@@ -71,8 +75,8 @@ export default function AdminLayout() {
       className="flex min-h-screen bg-[hsl(var(--charcoal))]"
       style={{
         paddingBottom: "env(safe-area-inset-bottom)",
-        paddingLeft:   "env(safe-area-inset-left)",
-        paddingRight:  "env(safe-area-inset-right)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
       }}
     >
       <AdminSidebar />
@@ -81,18 +85,25 @@ export default function AdminLayout() {
         ✅ Removed duplicate `min-h-screen` — outer div owns it.
            Inner just needs flex-1 to fill remaining space.
            Double min-h-screen caused 200vh scroll height on mobile Safari.
-      */}
-      <div className="flex min-w-0 flex-1 flex-col md:ml-60">
 
-        {/* ── Top bar ──────────────────────────────────────── */}
+        paddingTop here reserves space for the now-fixed top bar below,
+        since a fixed element no longer pushes flow content down on its own.
+      */}
+      <div
+        className="flex min-w-0 flex-1 flex-col md:ml-60"
+        style={{ paddingTop: TOPBAR_HEIGHT }}
+      >
+
+        {/* ── Top bar — fixed, not sticky, so it stays pinned
+              regardless of any transformed/scrolling ancestor ── */}
         <header
           aria-label="Admin top bar"
-          className="sticky top-0 z-20 flex items-center justify-between gap-2
+          className="fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-2
                      border-b border-border bg-card/95 backdrop-blur-sm
-                     px-3 sm:px-5 lg:px-6"
+                     px-3 sm:px-5 lg:px-6 md:left-60"
           style={{
             paddingTop: "env(safe-area-inset-top)",
-            height: "calc(3.5rem + env(safe-area-inset-top))",
+            height: TOPBAR_HEIGHT,
           }}
         >
           {/* Breadcrumb */}
