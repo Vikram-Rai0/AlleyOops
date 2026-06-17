@@ -49,7 +49,7 @@ function Hero() {
   }, [total]);
 
   return (
-    <section className="relative isolate overflow-hidden text-white max-w-full">
+    <section className="relative isolate overflow-hidden text-white w-full">
       <style>{`
         @keyframes hKBIn {
           from { transform: scale(1.00) translate(0px,   0px); }
@@ -131,8 +131,8 @@ function Hero() {
                 <MagneticButton>
                   <Link
                     to="/book"
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-md bg-[#C8341A]
-       w-full xs:w-auto px-18 md:px-10 md:rounded-2xl py-[14px] text-sm font-semibold shadow-cta
+                    className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-md bg-[#C8341A]
+       w-full xs:w-auto px-18 md:px-10 md:rounded-3xl py-[14px] text-sm font-semibold shadow-cta
        transition hover:bg-[#b02e17] hover:scale-[1.02]"
                   >
                     Book a Court →
@@ -140,8 +140,8 @@ function Hero() {
                 </MagneticButton>
                 <a
                   href="#availability"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-md border
-     border-white/30 bg-white/5 w-full xs:w-auto px-18 md:px-10 sm:px-7 md:rounded-2xl py-[14px] text-sm
+                  className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-md border
+     border-white/30 bg-white/5 w-full xs:w-auto px-18 md:px-10 sm:px-7 md:rounded-3xl py-[14px] text-sm
      font-semibold text-white backdrop-blur transition
      hover:bg-white/10"
                 >
@@ -898,7 +898,7 @@ function CTA() {
           <MagneticButton>
             <Link
               to="/book"
-              className="inline-flex items-center gap-2.5 bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4 rounded-lg text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
+              className="inline-flex items-center gap-2.5 rounded-3xl md:rounded-3xl bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4  text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
             >
               Book a Court →
             </Link>
