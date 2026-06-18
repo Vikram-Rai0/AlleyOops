@@ -17,13 +17,20 @@ body {
 
 :root {
   --sat: 0px;
-  --navbar-h: 70px;
+  --navbar-h: 56px;
+}
+
+@media (min-width: 768px) {
+  :root { --navbar-h: 70px; }
 }
 
 @supports (padding-top: env(safe-area-inset-top)) {
   :root {
     --sat: env(safe-area-inset-top);
-    --navbar-h: calc(70px + env(safe-area-inset-top));
+    --navbar-h: calc(56px + env(safe-area-inset-top));
+  }
+  @media (min-width: 768px) {
+    :root { --navbar-h: calc(70px + env(safe-area-inset-top)); }
   }
 }
 /* =========================================================
