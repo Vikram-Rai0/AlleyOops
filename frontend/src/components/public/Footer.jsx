@@ -26,7 +26,14 @@ export default function Footer() {
       <div className="h-px bg-gradient-to-r from-transparent via-crimson/50 to-transparent" />
 
       {/* ── Main grid ──────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-14 pb-8">
+     <div
+  className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-14"
+  style={{
+    paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
+    paddingLeft: "max(1rem, env(safe-area-inset-left))",
+    paddingRight: "max(1rem, env(safe-area-inset-right))",
+  }}
+>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 mb-12">
 
           {/* Brand */}
