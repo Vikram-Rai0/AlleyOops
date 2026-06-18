@@ -27,11 +27,12 @@ import {
 // This lets the <link rel="preload"> in index.html and loading="lazy"
 // on slides 2-5 work correctly. JS imports would bypass both.
 const HERO_SLIDES = [
-  { img: "/hero5.webp" }, // 75 KB  — LCP image, matched by preload in index.html
   { img: "/hero1.webp" }, // 37 KB
   { img: "/hero2.webp" }, // 174 KB
   { img: "/hero3.webp" }, // 105 KB
-  { img: "/hero4.webp" }, // 281 KB — WebP was larger, keep original jpg
+  { img: "/hero4.webp" }, // 281 KB 
+  { img: "/hero5.webp" }, // 75 KB  — LCP image, matched by preload in index.html
+
 ];
 
 function Hero() {

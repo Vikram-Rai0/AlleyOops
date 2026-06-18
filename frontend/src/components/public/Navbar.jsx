@@ -396,7 +396,7 @@ export default function Navbar() {
               Book a Court
             </Link>
 
-          
+
 
             <button
               onClick={() => setOpen((v) => !v)}

@@ -1,0 +1,2645 @@
+﻿diff --git a/backend/src/controllers/galleryController.js b/backend/src/controllers/galleryController.js
+index 8f2c239..069cb10 100644
+--- a/backend/src/controllers/galleryController.js
++++ b/backend/src/controllers/galleryController.js
+@@ -6,11 +6,11 @@ import { getCache, setCache, invalidateCache } from "../utils/cache.js";
+ import logger from "../utils/logger.js";
+ 
+ // ΓöÇΓöÇ Cache keys ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+-const sportCacheKey  = (category) => `gallery:sports:${category}`;
++const sportCacheKey = (category) => `gallery:sports:${category}`;
+ const eventsCacheKey = () => `gallery:events`;
+ 
+-const SPORT_TTL  = 10 * 60; // 10 min
+-const EVENTS_TTL =  5 * 60; //  5 min
++const SPORT_TTL = 10 * 60; // 10 min
++const EVENTS_TTL = 5 * 60; //  5 min
+ 
+ // ΓöÇΓöÇ Helpers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+ const ok = (res, data, status = 200) =>
+@@ -24,16 +24,16 @@ const fail = (res, message, status = 400) =>
+  * Returns true if within limits; writes a 413 and returns false if not.
+  */
+ function enforceSizeLimit(res, file) {
+-  const isVideo    = file.mimetype.startsWith("video/");
+-  const limitMb    = parseInt(process.env[isVideo ? "MAX_VIDEO_SIZE_MB" : "MAX_IMAGE_SIZE_MB"] ?? (isVideo ? "100" : "10"));
++  const isVideo = file.mimetype.startsWith("video/");
++  const limitMb = parseInt(process.env[isVideo ? "MAX_VIDEO_SIZE_MB" : "MAX_IMAGE_SIZE_MB"] ?? (isVideo ? "100" : "10"));
+   const limitBytes = limitMb * 1024 * 1024;
+ 
+   if (file.size > limitBytes) {
+     res.status(413).json({
+       success: false,
+       message: `File too large. ${isVideo ? "Videos" : "Images"} must be under ${limitMb} MB.`,
+-      data:    null,
+-      error:   "FILE_TOO_LARGE",
++      data: null,
++      error: "FILE_TOO_LARGE",
+     });
+     return false;
+   }
+@@ -133,20 +133,20 @@ export const uploadSportMedia = async (req, res, next) => {
+         return res.status(422).json({
+           success: false,
+           message: `Video exceeds the ${maxSeconds}-second limit (uploaded: ${uploaded.duration_seconds}s).`,
+-          data:    null,
+-          error:   "VIDEO_TOO_LONG",
++          data: null,
++          error: "VIDEO_TOO_LONG",
+         });
+       }
+     }
+ 
+     const id = await galleryService.insertSportMedia({
+       category,
+-      media_type:           isVideo ? "video" : "image",
++      media_type: isVideo ? "video" : "image",
+       cloudinary_public_id: uploaded.public_id,
+-      media_url:            uploaded.media_url,
+-      thumbnail_url:        uploaded.thumbnail_url,
+-      duration_seconds:     uploaded.duration_seconds,
+-      admin_id:             req.user.id,
++      media_url: uploaded.media_url,
++      thumbnail_url: uploaded.thumbnail_url,
++      duration_seconds: uploaded.duration_seconds,
++      admin_id: req.user.id,
+     });
+ 
+     await invalidateCache(sportCacheKey(category));
+@@ -199,20 +199,20 @@ export const uploadEventMedia = async (req, res, next) => {
+         return res.status(422).json({
+           success: false,
+           message: `Video exceeds the ${maxSeconds}-second limit (uploaded: ${uploaded.duration_seconds}s).`,
+-          data:    null,
+-          error:   "VIDEO_TOO_LONG",
++          data: null,
++          error: "VIDEO_TOO_LONG",
+         });
+       }
+     }
+ 
+     const id = await galleryService.insertEventMedia({
+-      media_type:           isVideo ? "video" : "image",
++      media_type: isVideo ? "video" : "image",
+       cloudinary_public_id: uploaded.public_id,
+-      media_url:            uploaded.media_url,
+-      thumbnail_url:        uploaded.thumbnail_url,
+-      duration_seconds:     uploaded.duration_seconds,
+-      event_at:             new Date(event_at).toISOString().slice(0, 19).replace("T", " "),
+-      admin_id:             req.user.id,
++      media_url: uploaded.media_url,
++      thumbnail_url: uploaded.thumbnail_url,
++      duration_seconds: uploaded.duration_seconds,
++      event_at: new Date(event_at).toISOString().slice(0, 19).replace("T", " "),
++      admin_id: req.user.id,
+     });
+ 
+     await invalidateCache(eventsCacheKey());
+diff --git a/frontend/index.html b/frontend/index.html
+index c91aaf1..46920d3 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -54,16 +54,14 @@
+       type="image/webp"
+     />
+     <style>
+-      html,
+-      body {
+-        margin: 0;
+-        padding: 0;
+-        background: #111111;
+-        height: 100%;
+-      }
+-      #root {
+-        height: 100%;
+-      }
++      /*
++        Critical CSS ΓÇö loader only.
++        All layout (overflow, safe-area, sizing) lives in index.css.
++        This block intentionally minimal to avoid fighting index.css on first paint.
++      */
++      html { background: #111111; }
++      body { margin: 0; background: #111111; }
++
+       #app-loader {
+         position: fixed;
+         inset: 0;
+@@ -91,9 +89,7 @@
+         will-change: transform;
+       }
+       @keyframes sz-spin {
+-        to {
+-          transform: rotate(360deg);
+-        }
++        to { transform: rotate(360deg); }
+       }
+     </style>
+   </head>
+diff --git a/frontend/src/App.jsx b/frontend/src/App.jsx
+index e12276d..47074a9 100644
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -1,11 +1,10 @@
+-import { Routes, Route, Navigate } from "react-router-dom";
+-import { Suspense, lazy } from "react";
++import { Routes, Route, Navigate, useLocation } from "react-router-dom";
++import { Suspense, useEffect, lazy } from "react";
+ import { LazyMotion, domAnimation } from "framer-motion";
+ import { ErrorBoundary } from "./components/ErrorBoundary";
+ import { useAuth } from "./context/AuthContext.js";
+ import { AuthProvider } from "./context/AuthProvider.jsx";
+ import { PageLoader } from "./components/ui/Spinner";
+-import ScrollToTop from "./components/ScrollToTop.jsx";
+ 
+ // ΓöÇΓöÇ Chunk-retry wrapper ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+ const lazyWithRetry = (fn) =>
+@@ -52,10 +51,16 @@ function LoginGuard({ children }) {
+   return children;
+ }
+ 
++// ΓöÇΓöÇ AppRoutes ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+ function AppRoutes() {
++  const location = useLocation();
++
++  useEffect(() => {
++    window.scrollTo(0, 0);
++  }, [location.pathname]);
++
+   return (
+     <LazyMotion features={domAnimation}>
+-      <ScrollToTop />
+       <Suspense fallback={<PageLoader />}>
+         <Routes>
+           {/* Public */}
+@@ -63,8 +68,8 @@ function AppRoutes() {
+           <Route path="/book" element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
+           <Route path="/taekwondo" element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
+           <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
+-           <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
+-          <Route path="/gallery"    element={<ErrorBoundary><Gallery /></ErrorBoundary>} />
++          <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
++          <Route path="/gallery" element={<ErrorBoundary><Gallery /></ErrorBoundary>} />
+ 
+           {/* Admin login */}
+           <Route
+@@ -91,8 +96,8 @@ function AppRoutes() {
+             <Route path="dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+             <Route path="bookings" element={<ErrorBoundary><Bookings /></ErrorBoundary>} />
+             <Route path="courts" element={<ErrorBoundary><Courts /></ErrorBoundary>} />
+-           <Route path="slots"    element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
+-            <Route path="gallery"  element={<ErrorBoundary><AdminGallery /></ErrorBoundary>} />
++            <Route path="slots" element={<ErrorBoundary><TimeSlots /></ErrorBoundary>} />
++            <Route path="gallery" element={<ErrorBoundary><AdminGallery /></ErrorBoundary>} />
+           </Route>
+ 
+           <Route path="*" element={<Navigate to="/" replace />} />
+diff --git a/frontend/src/assets/taekwondo.jpg b/frontend/src/assets/taekwondo.jpg
+deleted file mode 100644
+index 3c368ab..0000000
+Binary files a/frontend/src/assets/taekwondo.jpg and /dev/null differ
+diff --git a/frontend/src/components/ScrollToTop.jsx b/frontend/src/components/ScrollToTop.jsx
+deleted file mode 100644
+index b21afc2..0000000
+--- a/frontend/src/components/ScrollToTop.jsx
++++ /dev/null
+@@ -1,10 +0,0 @@
+-import { useEffect } from "react";
+-import { useLocation } from "react-router-dom";
+-
+-export default function ScrollToTop() {
+-  const { pathname } = useLocation();
+-  useEffect(() => {
+-    window.scrollTo({ top: 0, behavior: "instant" });
+-  }, [pathname]);
+-  return null;
+-}
+\ No newline at end of file
+diff --git a/frontend/src/components/gallery/GalleryLightbox.jsx b/frontend/src/components/gallery/GalleryLightbox.jsx
+index a5f3fdb..a1f9b6d 100644
+--- a/frontend/src/components/gallery/GalleryLightbox.jsx
++++ b/frontend/src/components/gallery/GalleryLightbox.jsx
+@@ -1,30 +1,36 @@
++// src/components/gallery/GalleryLightbox.jsx
+ import { useEffect, useCallback, useRef, useState } from "react";
+ import { motion, AnimatePresence } from "framer-motion";
+ import { X, ChevronLeft, ChevronRight } from "lucide-react";
+ import VideoPlayer from "./VideoPlayer";
+-import { transformCldUrl } from "@/utils/cloudinary"; // ΓåÉ add
++import { transformCldUrl } from "@/utils/cloudinary";
+ 
+-// slideVariants and NavButton unchanged ΓÇª
++const slideVariants = {
++  enter: (dir) => ({ opacity: 0, x: dir > 0 ? 60 : -60 }),
++  center: { opacity: 1, x: 0 },
++  exit: (dir) => ({ opacity: 0, x: dir > 0 ? -60 : 60 }),
++};
+ 
+ export default function GalleryLightbox({ items, index, onClose, onPrev, onNext }) {
+   const item = items?.[index] ?? null;
+-
+-  const prevIndexRef = useRef(index);
++  const prevRef = useRef(index);
+   const [direction, setDirection] = useState(0);
++  const total = items?.length ?? 0;
+ 
+   useEffect(() => {
+-    if (prevIndexRef.current !== null && index !== null && index !== prevIndexRef.current) {
+-      const total = items?.length ?? 1;
+-      const isNext = index === prevIndexRef.current + 1 || (prevIndexRef.current === total - 1 && index === 0);
++    if (prevRef.current !== null && index !== null && index !== prevRef.current) {
++      const isNext =
++        index === prevRef.current + 1 ||
++        (prevRef.current === total - 1 && index === 0);
+       setDirection(isNext ? 1 : -1);
+     }
+-    prevIndexRef.current = index;
+-  }, [index, items?.length]);
++    prevRef.current = index;
++  }, [index, total]);
+ 
+   const handleKey = useCallback(
+     (e) => {
+-      if (e.key === "Escape")     onClose();
+-      if (e.key === "ArrowLeft")  onPrev();
++      if (e.key === "Escape") onClose();
++      if (e.key === "ArrowLeft") onPrev();
+       if (e.key === "ArrowRight") onNext();
+     },
+     [onClose, onPrev, onNext],
+@@ -40,54 +46,124 @@ export default function GalleryLightbox({ items, index, onClose, onPrev, onNext
+     };
+   }, [item, handleKey]);
+ 
+-  // ΓöÇΓöÇ Blurred cinematic background ΓÇö tiny is fine, CSS blurs it anyway ΓöÇΓöÇ
+-  const rawBg  = item ? (item.media_type === "video" ? item.thumbnail_url : item.media_url) : null;
+-  const bgSrc  = rawBg ? transformCldUrl(rawBg, { w: 400, q: 30, f: 'auto' }) : null;
++  const rawBg = item
++    ? item.media_type === "video"
++      ? item.thumbnail_url
++      : item.media_url
++    : null;
+ 
+-  // ΓöÇΓöÇ Full-size lightbox image ΓÇö wide enough for retina max-w-5xl ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
++  const bgSrc = rawBg ? transformCldUrl(rawBg, { w: 400, q: 20, f: "auto" }) : null;
+   const fullSrc = item?.media_url
+-    ? transformCldUrl(item.media_url, { w: 1400, fit: 'limit' })  // 'limit' = never upscale
++    ? transformCldUrl(item.media_url, { w: 1400, fit: "limit" })
+     : null;
+ 
+   return (
+     <AnimatePresence>
+       {item && (
+         <motion.div
+-          key="lightbox-backdrop"
+-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
++          key="lb-backdrop"
++          initial={{ opacity: 0 }}
++          animate={{ opacity: 1 }}
++          exit={{ opacity: 0 }}
+           transition={{ duration: 0.2 }}
+-          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+-          style={{ background: "rgba(0,0,0,0.92)" }}
++          className="fixed inset-0 z-[200] flex items-center justify-center"
++          style={{ background: "rgba(5,5,12,0.96)" }}
+           onClick={onClose}
+-          role="dialog" aria-modal="true" aria-label="Media viewer"
++          role="dialog"
++          aria-modal="true"
++          aria-label="Media viewer"
+         >
++          {/* Blurred bg */}
+           {bgSrc && (
+             <div
+               aria-hidden="true"
+-              className="absolute inset-0 scale-110 opacity-20"
+-              style={{ backgroundImage: `url(${bgSrc})`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(24px)" }}
++              className="absolute inset-0 scale-110 opacity-10"
++              style={{
++                backgroundImage: `url(${bgSrc})`,
++                backgroundSize: "cover",
++                backgroundPosition: "center",
++                filter: "blur(32px)",
++              }}
+             />
+           )}
+ 
+-          <div className="relative z-10 flex w-full max-w-5xl items-center justify-center" onClick={(e) => e.stopPropagation()}>
++          {/* Close */}
++          <button
++            type="button"
++            onClick={onClose}
++            aria-label="Close"
++            className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full
++                       bg-white/10 hover:bg-white/20 border border-white/10
++                       flex items-center justify-center text-white
++                       transition-colors duration-150
++                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
++          >
++            <X size={18} />
++          </button>
++
++          {/* Counter */}
++          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20
++                          text-[11px] font-bold tracking-widest text-white/40 uppercase">
++            {index + 1} / {total}
++          </div>
++
++          {/* Prev */}
++          <button
++            type="button"
++            onClick={(e) => { e.stopPropagation(); onPrev(); }}
++            aria-label="Previous"
++            className="absolute left-3 sm:left-5 z-20 w-10 h-10 rounded-full
++                       bg-white/10 hover:bg-white/20 border border-white/10
++                       flex items-center justify-center text-white
++                       transition-colors duration-150
++                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
++          >
++            <ChevronLeft size={20} />
++          </button>
++
++          {/* Next */}
++          <button
++            type="button"
++            onClick={(e) => { e.stopPropagation(); onNext(); }}
++            aria-label="Next"
++            className="absolute right-3 sm:right-5 z-20 w-10 h-10 rounded-full
++                       bg-white/10 hover:bg-white/20 border border-white/10
++                       flex items-center justify-center text-white
++                       transition-colors duration-150
++                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
++          >
++            <ChevronRight size={20} />
++          </button>
++
++          {/* Media */}
++          <div
++            className="relative z-10 w-full max-w-5xl px-16 flex items-center justify-center"
++            onClick={(e) => e.stopPropagation()}
++          >
+             <AnimatePresence mode="wait" custom={direction}>
+-              <motion.div key={index} custom={direction} variants={slideVariants} initial="enter" animate="center" exit="exit" className="flex items-center justify-center">
++              <motion.div
++                key={index}
++                custom={direction}
++                variants={slideVariants}
++                initial="enter"
++                animate="center"
++                exit="exit"
++                transition={{ duration: 0.25, ease: "easeOut" }}
++                className="flex items-center justify-center w-full"
++              >
+                 {item.media_type === "video" ? (
+                   <VideoPlayer src={item.media_url} autoPlay />
+                 ) : (
+                   <img
+-                    src={fullSrc}             // ΓåÉ transformed full-size
++                    src={fullSrc}
+                     alt=""
+-                    className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+                     draggable={false}
++                    className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+                   />
+                 )}
+               </motion.div>
+             </AnimatePresence>
+           </div>
+-
+-          {/* Close / Prev / Next / counter ΓÇö unchanged */}
+-          {/* ΓÇª */}
+         </motion.div>
+       )}
+     </AnimatePresence>
+diff --git a/frontend/src/components/gallery/MediaGrid.jsx b/frontend/src/components/gallery/MediaGrid.jsx
+index 6bebefc..8b14f3c 100644
+--- a/frontend/src/components/gallery/MediaGrid.jsx
++++ b/frontend/src/components/gallery/MediaGrid.jsx
+@@ -1,55 +1,156 @@
+ // src/components/gallery/MediaGrid.jsx
+ import { useState, useCallback } from "react";
+-import MediaCard from "./MediaCard";
++import { motion } from "framer-motion";
++import { Play } from "lucide-react";
+ import GalleryLightbox from "./GalleryLightbox";
+-import MediaSkeleton from "./MediaSkeleton";
+ 
++const SPORT_ACCENT = {
++  basketball: "#C8341A",
++  pickleball: "#1D7245",
++  taekwondo:  "#C8341A",
++};
++
++/* ΓöÇΓöÇΓöÇ Single media card ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++function MediaCard({ item, index, onClick, sport }) {
++  const isVideo = item.media_type === "video";
++  const src = isVideo ? item.thumbnail_url : item.media_url;
++  const accent = SPORT_ACCENT[sport] || "#C8341A";
++
++  // Every 7th card is wide (spans 2 cols) for visual rhythm
++  const isWide = index % 7 === 0;
++
++  return (
++    <motion.button
++      type="button"
++      onClick={onClick}
++      aria-label={isVideo ? "Play video" : "View photo"}
++      className={[
++        "group relative overflow-hidden rounded-xl bg-white/5",
++        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
++        isWide ? "col-span-2 aspect-[16/9]" : "col-span-1 aspect-[4/3]",
++      ].join(" ")}
++      initial={{ opacity: 0, y: 20 }}
++      animate={{ opacity: 1, y: 0 }}
++      transition={{ delay: index * 0.04, duration: 0.35 }}
++      whileHover={{ scale: 1.02 }}
++      whileTap={{ scale: 0.98 }}
++    >
++      <img
++        src={src}
++        alt=""
++        loading="lazy"
++        decoding="async"
++        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
++      />
++
++      {/* Base overlay */}
++      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors duration-300" />
++
++      {/* Bottom glow on hover */}
++      <div
++        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-400"
++        style={{ background: `linear-gradient(to top, ${accent}40, transparent 50%)` }}
++      />
++
++      {/* Video play button */}
++      {isVideo && (
++        <div className="absolute inset-0 flex items-center justify-center">
++          <div
++            className="w-12 h-12 rounded-full flex items-center justify-center
++                       bg-white/15 backdrop-blur-sm border border-white/25
++                       group-hover:bg-white/25 transition-colors duration-200"
++          >
++            <Play className="w-5 h-5 fill-white text-white ml-0.5" />
++          </div>
++        </div>
++      )}
++
++      {/* Type badge */}
++      <span
++        className={[
++          "absolute top-2.5 right-2.5 text-[9px] font-bold uppercase tracking-widest",
++          "px-2 py-0.5 rounded-md border border-white/10 backdrop-blur-sm",
++          isVideo ? "bg-crimson/70 text-white" : "bg-black/40 text-white/70",
++        ].join(" ")}
++      >
++        {isVideo ? "VIDEO" : "PHOTO"}
++      </span>
++    </motion.button>
++  );
++}
++
++/* ΓöÇΓöÇΓöÇ Skeleton ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++function Skeleton({ count = 12 }) {
++  return (
++    <>
++      <style>{`
++        @keyframes gshimmer {
++          0%   { transform: translateX(-100%); }
++          100% { transform: translateX(200%); }
++        }
++        .g-shimmer { animation: gshimmer 1.6s ease-in-out infinite; }
++      `}</style>
++      {Array.from({ length: count }).map((_, i) => (
++        <div
++          key={i}
++          className={[
++            "relative overflow-hidden rounded-xl bg-white/5",
++            i % 7 === 0 ? "col-span-2 aspect-[16/9]" : "col-span-1 aspect-[4/3]",
++          ].join(" ")}
++        >
++          <div
++            className="g-shimmer absolute inset-0"
++            style={{
++              background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent)",
++              animationDelay: `${i * 0.07}s`,
++            }}
++          />
++        </div>
++      ))}
++    </>
++  );
++}
++
++/* ΓöÇΓöÇΓöÇ Grid ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+ export default function MediaGrid({
+   items = [],
+   isLoading = false,
+-  showEventDate = false,
+-  skeletonCount = 8,
+-  sport = "basketball",        // ΓåÉ add
++  skeletonCount = 12,
++  sport = "basketball",
+ }) {
+   const [lightboxIndex, setLightboxIndex] = useState(null);
+-
+-  const openLightbox = useCallback((i) => setLightboxIndex(i), []);
+-  const closeLightbox = useCallback(() => setLightboxIndex(null), []);
+-
+-  const goPrev = useCallback(() => {
+-    setLightboxIndex((i) => (i <= 0 ? items.length - 1 : i - 1));
+-  }, [items.length]);
+-
+-  const goNext = useCallback(() => {
+-    setLightboxIndex((i) => (i >= items.length - 1 ? 0 : i + 1));
+-  }, [items.length]);
++  const open = useCallback((i) => setLightboxIndex(i), []);
++  const close = useCallback(() => setLightboxIndex(null), []);
++  const prev = useCallback(() => setLightboxIndex((i) => (i <= 0 ? items.length - 1 : i - 1)), [items.length]);
++  const next = useCallback(() => setLightboxIndex((i) => (i >= items.length - 1 ? 0 : i + 1)), [items.length]);
+ 
+   if (isLoading) {
+     return (
+-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+-        <MediaSkeleton count={skeletonCount} />
++      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
++        <Skeleton count={skeletonCount} />
+       </div>
+     );
+   }
+ 
+   if (!items.length) {
+     return (
+-      <p className="py-16 text-center text-sm text-muted-foreground">
+-        No media yet.
+-      </p>
++      <div className="py-24 text-center">
++        <p className="text-5xl mb-4">≡ƒô╖</p>
++        <p className="text-white/40 text-sm">No media uploaded yet for this sport.</p>
++      </div>
+     );
+   }
+ 
+   return (
+     <>
+-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
++      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+         {items.map((item, i) => (
+           <MediaCard
+             key={item.id}
+             item={item}
+-            onClick={() => openLightbox(i)}
+-            showEvent={showEventDate}  // ΓåÉ was showEventDate, MediaCard expects showEvent
+-            sport={sport}              // ΓåÉ add
++            index={i}
++            sport={sport}
++            onClick={() => open(i)}
+           />
+         ))}
+       </div>
+@@ -57,9 +158,9 @@ export default function MediaGrid({
+       <GalleryLightbox
+         items={items}
+         index={lightboxIndex}
+-        onClose={closeLightbox}
+-        onPrev={goPrev}
+-        onNext={goNext}
++        onClose={close}
++        onPrev={prev}
++        onNext={next}
+       />
+     </>
+   );
+diff --git a/frontend/src/components/public/Navbar.jsx b/frontend/src/components/public/Navbar.jsx
+index 69615d1..48bd53b 100644
+--- a/frontend/src/components/public/Navbar.jsx
++++ b/frontend/src/components/public/Navbar.jsx
+@@ -1,5 +1,5 @@
+ import { useState, useEffect, useRef } from "react";
+-import { Link, useLocation } from "react-router-dom";
++import { Link, useLocation, useNavigate } from "react-router-dom";
+ import { Menu, X, ChevronDown } from "lucide-react";
+ import AlleyOopsLogo from "../AlleyOopsLogo";
+ 
+@@ -27,20 +27,33 @@ const trainingLinks = [
+ const navLinks = [
+   { label: "Home", href: "/" },
+   { label: "Book", href: "/book" },
+-  { label: "Availability", href: "/#availability" },
++  { label: "Availability", href: "/", hash: "availability" },
+   { label: "Gallery", href: "/gallery" },
+   { label: "About", href: "/about" },
+ ];
+ 
+ /* ΓöÇΓöÇΓöÇ NavLink ΓÇö desktop pill with sliding underline ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+-function NavLink({ label, href, isActive }) {
+-  const isHash = href.startsWith("/#");
+-  const Tag = isHash ? "a" : Link;
+-  const props = isHash ? { href } : { to: href };
++function NavLink({ label, href, hash, isActive }) {
++  const navigate = useNavigate();
++  const loc = useLocation();
++
++  const handleClick = (e) => {
++    if (!hash) return;
++    e.preventDefault();
++    if (loc.pathname === "/") {
++      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
++    } else {
++      navigate("/");
++      setTimeout(() => {
++        document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
++      }, 300);
++    }
++  };
+ 
+   return (
+-    <Tag
+-      {...props}
++    <Link
++      to={href}
++      onClick={handleClick}
+       className={[
+         "nav-link group relative inline-flex items-center px-3.5 py-2 text-[14.5px] font-medium",
+         "rounded-md transition-colors duration-150",
+@@ -49,7 +62,6 @@ function NavLink({ label, href, isActive }) {
+       ].join(" ")}
+     >
+       {label}
+-      {/* sliding underline */}
+       <span
+         aria-hidden="true"
+         className={[
+@@ -58,7 +70,7 @@ function NavLink({ label, href, isActive }) {
+           isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
+         ].join(" ")}
+       />
+-    </Tag>
++    </Link>
+   );
+ }
+ 
+@@ -95,7 +107,6 @@ function TrainingDropdown({ isActive }) {
+       onMouseEnter={show}
+       onMouseLeave={hide}
+     >
+-      {/* Trigger button */}
+       <button
+         onClick={() => setOpen((v) => !v)}
+         aria-expanded={open}
+@@ -115,7 +126,6 @@ function TrainingDropdown({ isActive }) {
+           aria-hidden="true"
+           className={`flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+         />
+-        {/* sliding underline */}
+         <span
+           aria-hidden="true"
+           className={[
+@@ -126,7 +136,6 @@ function TrainingDropdown({ isActive }) {
+         />
+       </button>
+ 
+-      {/* Dropdown panel */}
+       <div
+         role="menu"
+         aria-label="Training programs"
+@@ -146,7 +155,6 @@ function TrainingDropdown({ isActive }) {
+             "overflow-hidden",
+           ].join(" ")}
+         >
+-          {/* Header */}
+           <div className="px-3.5 pb-1.5 pt-3">
+             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/30">
+               Training Programs
+@@ -191,11 +199,11 @@ export default function Navbar() {
+   const [mobileTrainingOpen, setMobileTrainingOpen] = useState(false);
+   const [scrolled, setScrolled] = useState(false);
+   const loc = useLocation();
++  const navigate = useNavigate();
+   const drawerRef = useRef(null);
+ 
+   const isTrainingActive = trainingLinks.some((t) => loc.pathname === t.href);
+ 
+-  /* Scroll detection */
+   useEffect(() => {
+     const onScroll = () => setScrolled(window.scrollY > 8);
+     window.addEventListener("scroll", onScroll, { passive: true });
+@@ -226,6 +234,20 @@ export default function Navbar() {
+     return () => document.removeEventListener("keydown", onKey);
+   }, []);
+ 
++  const handleHashClick = (e, l) => {
++    if (!l.hash) return;
++    e.preventDefault();
++    setOpen(false);
++    if (loc.pathname === "/") {
++      document.getElementById(l.hash)?.scrollIntoView({ behavior: "smooth" });
++    } else {
++      navigate("/");
++      setTimeout(() => {
++        document.getElementById(l.hash)?.scrollIntoView({ behavior: "smooth" });
++      }, 300);
++    }
++  };
++
+   return (
+     <>
+       <nav
+@@ -233,7 +255,8 @@ export default function Navbar() {
+         style={{ paddingTop: "env(safe-area-inset-top)" }}
+         className={[
+           "fixed inset-x-0 top-0 z-50 transition-all duration-300",
+-          "bg-[#0d0d1c] border-b border-white/[0.08]",
++      "bg-[#0D0F14] border-b border-white/[0.08]",
++
+           scrolled
+             ? "shadow-[0_4px_20px_rgba(0,0,0,0.5),0_12px_40px_rgba(0,0,0,0.25)]"
+             : "",
+@@ -256,9 +279,10 @@ export default function Navbar() {
+                 key={l.label}
+                 label={l.label}
+                 href={l.href}
++                hash={l.hash}
+                 isActive={
+                   l.href === "/"
+-                    ? loc.pathname === "/"
++                    ? loc.pathname === "/" && !l.hash
+                     : loc.pathname === l.href
+                 }
+               />
+@@ -268,12 +292,11 @@ export default function Navbar() {
+ 
+           {/* Right side ΓÇö CTA + hamburger */}
+           <div className="flex items-center gap-2">
+-            {/* CTA ΓÇö visible md+ */}
+             <Link
+               to="/book"
+               className={[
+                 "hidden md:inline-flex items-center gap-2",
+-                "whitespace-nowrap rounded-lg bg-crimson",
++                "whitespace-nowrap rounded-3xl bg-crimson",
+                 "px-4 py-[9px] text-[13px] font-semibold text-white",
+                 "shadow-[0_2px_12px_rgba(220,20,60,0.35)]",
+                 "transition-all duration-150",
+@@ -285,14 +308,13 @@ export default function Navbar() {
+               Book a Court
+             </Link>
+ 
+-            {/* Hamburger ΓÇö mobile only */}
+             <button
+               onClick={() => setOpen((v) => !v)}
+               aria-expanded={open}
+               aria-controls="mobile-menu"
+               aria-label={open ? "Close menu" : "Open menu"}
+               className={[
+-                "flex h-10 w-10 items-center justify-center rounded-lg",
++                "flex h-10 w-10 items-center justify-center rounded-3xl",
+                 "text-white/60 transition-colors duration-150",
+                 "hover:bg-white/[0.07] hover:text-white",
+                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 md:hidden",
+@@ -342,20 +364,18 @@ export default function Navbar() {
+         ].join(" ")}
+       >
+         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+-          {/* Main links */}
+           <div className="space-y-0.5">
+             {navLinks.map((l) => {
+-              const isHash = l.href.startsWith("/#");
+-              const Tag = isHash ? "a" : Link;
+-              const props = isHash ? { href: l.href } : { to: l.href };
+               const isActive =
+-                l.href === "/" ? loc.pathname === "/" : loc.pathname === l.href;
++                l.href === "/" && !l.hash
++                  ? loc.pathname === "/"
++                  : loc.pathname === l.href;
+ 
+               return (
+-                <Tag
++                <Link
+                   key={l.label}
+-                  {...props}
+-                  onClick={() => setOpen(false)}
++                  to={l.href}
++                  onClick={(e) => handleHashClick(e, l) || setOpen(false)}
+                   className={[
+                     "flex min-h-[46px] items-center justify-between rounded-xl px-4 py-2.5",
+                     "text-[13.5px] font-medium transition-colors duration-150",
+@@ -369,7 +389,7 @@ export default function Navbar() {
+                   {isActive && (
+                     <span className="h-1.5 w-1.5 rounded-full bg-crimson" />
+                   )}
+-                </Tag>
++                </Link>
+               );
+             })}
+ 
+@@ -401,7 +421,6 @@ export default function Navbar() {
+                 </div>
+               </button>
+ 
+-              {/* Training sub-links */}
+               <div
+                 className={[
+                   "overflow-hidden transition-all duration-300 ease-out",
+@@ -439,17 +458,15 @@ export default function Navbar() {
+             </div>
+           </div>
+ 
+-          {/* Divider */}
+           <div className="my-3 border-t border-white/[0.06]" />
+ 
+-          {/* CTA ΓÇö mobile */}
+           <div className="pb-safe pb-3">
+             <Link
+               to="/book"
+               onClick={() => setOpen(false)}
+               className={[
+                 "flex min-h-[50px] w-full items-center justify-center gap-2",
+-                "rounded-2x md:rounded-2xl  bg-crimson px-4 py-3",
++                "rounded-3xl bg-crimson px-4 py-3",
+                 "text-[13.5px] font-semibold text-white",
+                 "shadow-[0_2px_12px_rgba(220,20,60,0.3)]",
+                 "transition-all duration-150 hover:bg-crimson-dark active:scale-[0.99]",
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 6797d5c..d34a442 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -3,13 +3,16 @@
+ @tailwind utilities;
+ 
+ html,
+-body,
+-#root {
++body {
+   width: 100%;
+   overflow-x: hidden;
+-  height: 100%; /* enables height inheritance down to #root */
+ }
+ 
++#root {
++  overflow: visible;
++  padding-left: env(safe-area-inset-left);
++  padding-right: env(safe-area-inset-right);
++}
+ /* =========================================================
+    DESIGN TOKENS
+ ========================================================= */
+@@ -136,9 +139,13 @@ body,
+   }
+ 
+   html {
++    overflow-x: hidden; /* ΓåÉ ADD */
++    max-width: 100%;
+     scroll-behavior: smooth;
+     -webkit-font-smoothing: antialiased;
+     -moz-osx-font-smoothing: grayscale;
++    -webkit-text-size-adjust: 100%;
++    -moz-text-size-adjust: 100%; /* silences linter, no-op in Firefox */
+     text-size-adjust: 100%;
+     -webkit-text-size-adjust: 100%;
+     -webkit-tap-highlight-color: transparent;
+@@ -148,16 +155,13 @@ body,
+   body {
+     @apply bg-background text-foreground;
+     font-family: "DM Sans", system-ui, sans-serif;
+-    overscroll-behavior-y: none;
+-    touch-action: manipulation;
+-    overflow-wrap: break-word; /* prevents long text causing horizontal scroll */
+-    min-height: 100vh; /* fallback */
+-    min-height: -webkit-fill-available; /* iOS Safari (must precede dvh) */
+-    min-height: 100dvh; /* dynamic ΓÇö shrinks as mobile chrome shows/hides */
+-    padding-left: env(safe-area-inset-left);
+-    padding-right: env(safe-area-inset-right);
+-    padding-bottom: env(safe-area-inset-bottom);
+-    padding-top: env(safe-area-inset-top);
++
++
++    overflow-wrap: break-word;
++    overflow-x: hidden; /* was: overflow-x: hidden ΓÇö clip avoids scroll repaint */
++    min-height: 100vh;
++    min-height: -webkit-fill-available;
++    min-height: 100dvh;
+   }
+ 
+   h1,
+diff --git a/frontend/src/layouts/AdminLayout.jsx b/frontend/src/layouts/AdminLayout.jsx
+index c87e608..0cd6d69 100644
+--- a/frontend/src/layouts/AdminLayout.jsx
++++ b/frontend/src/layouts/AdminLayout.jsx
+@@ -14,12 +14,16 @@ import { pushApi } from "../api/index";
+ // ΓöÇΓöÇ Breadcrumb map ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+ const CRUMBS = {
+   "/admin/dashboard": "Dashboard",
+-  "/admin/bookings":  "Bookings",
+-  "/admin/courts":    "Courts",
+-  "/admin/slots":     "Time Slots",
+-  "/admin/gallery":   "Gallery",
++  "/admin/bookings": "Bookings",
++  "/admin/courts": "Courts",
++  "/admin/slots": "Time Slots",
++  "/admin/gallery": "Gallery",
+ };
+ 
++// Top bar height, kept as one constant so the fixed header and the
++// content offset below it can never drift out of sync.
++const TOPBAR_HEIGHT = "calc(3.5rem + env(safe-area-inset-top))";
++
+ // ΓöÇΓöÇ VAPID key helper ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+ function urlBase64ToUint8Array(base64String) {
+   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+@@ -55,8 +59,8 @@ export default function AdminLayout() {
+     needRefresh: [needRefresh],
+     updateServiceWorker,
+   } = useRegisterSW({
+-    onNeedRefresh() {},
+-    onOfflineReady() {},
++    onNeedRefresh() { },
++    onOfflineReady() { },
+   });
+ 
+   useEffect(() => {
+@@ -71,8 +75,8 @@ export default function AdminLayout() {
+       className="flex min-h-screen bg-[hsl(var(--charcoal))]"
+       style={{
+         paddingBottom: "env(safe-area-inset-bottom)",
+-        paddingLeft:   "env(safe-area-inset-left)",
+-        paddingRight:  "env(safe-area-inset-right)",
++        paddingLeft: "env(safe-area-inset-left)",
++        paddingRight: "env(safe-area-inset-right)",
+       }}
+     >
+       <AdminSidebar />
+@@ -81,18 +85,25 @@ export default function AdminLayout() {
+         Γ£à Removed duplicate `min-h-screen` ΓÇö outer div owns it.
+            Inner just needs flex-1 to fill remaining space.
+            Double min-h-screen caused 200vh scroll height on mobile Safari.
++
++        paddingTop here reserves space for the now-fixed top bar below,
++        since a fixed element no longer pushes flow content down on its own.
+       */}
+-      <div className="flex min-w-0 flex-1 flex-col md:ml-60">
++      <div
++        className="flex min-w-0 flex-1 flex-col md:ml-60"
++        style={{ paddingTop: TOPBAR_HEIGHT }}
++      >
+ 
+-        {/* ΓöÇΓöÇ Top bar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++        {/* ΓöÇΓöÇ Top bar ΓÇö fixed, not sticky, so it stays pinned
++              regardless of any transformed/scrolling ancestor ΓöÇΓöÇ */}
+         <header
+           aria-label="Admin top bar"
+-          className="sticky top-0 z-20 flex items-center justify-between gap-2
++          className="fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-2
+                      border-b border-border bg-card/95 backdrop-blur-sm
+-                     px-3 sm:px-5 lg:px-6"
++                     px-3 sm:px-5 lg:px-6 md:left-60"
+           style={{
+             paddingTop: "env(safe-area-inset-top)",
+-            height: "calc(3.5rem + env(safe-area-inset-top))",
++            height: TOPBAR_HEIGHT,
+           }}
+         >
+           {/* Breadcrumb */}
+diff --git a/frontend/src/main.jsx b/frontend/src/main.jsx
+index 7e732e6..bf5b3ea 100644
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1,6 +1,6 @@
+ import React from "react";
+ import ReactDOM from "react-dom/client";
+-import { BrowserRouter } from "react-router-dom";
++import { BrowserRouter , useLocation} from "react-router-dom";
+ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+ import { Toaster } from "react-hot-toast";
+ import { ErrorBoundary } from "./components/ErrorBoundary";
+diff --git a/frontend/src/pages/BasketballPage.jsx b/frontend/src/pages/BasketballPage.jsx
+index 275e9df..238a242 100644
+--- a/frontend/src/pages/BasketballPage.jsx
++++ b/frontend/src/pages/BasketballPage.jsx
+@@ -1,4 +1,5 @@
+ // src/pages/BasketballPage.jsx
++import { useState, useEffect, useCallback } from "react";
+ import { Link } from "react-router-dom";
+ import {
+   ArrowRight,
+@@ -26,6 +27,14 @@ import SlideRight from "../components/animations/SlideRight";
+ /* ΓöÇΓöÇΓöÇ Brand accent ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+ const ACCENT = "#C8341A";
+ 
++/* ΓöÇΓöÇΓöÇ Hero slides ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++// Add your actual basketball webp slide images in /public/
++const BB_SLIDES = [
++  { img: "/b1.webp" },
++  { img: "/b2.webp" },
++  { img: "/b3.webp" },
++];
++
+ /* ΓöÇΓöÇΓöÇ Data ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+ const pillars = [
+   {
+@@ -123,402 +132,523 @@ const coaches = [
+   },
+ ];
+ 
+-/* ΓöÇΓöÇΓöÇ Component ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+-export default function BasketballPage() {
++/* -------------------------------------------------------------------------- */
++/*                         HERO SLIDER (mirrors TaekwondoPage)                */
++/* -------------------------------------------------------------------------- */
++
++function BasketballHero() {
++  const [current, setCurrent] = useState(0);
++  const total = BB_SLIDES.length;
++
++  const goTo = useCallback(
++    (idx) => setCurrent(((idx % total) + total) % total),
++    [total],
++  );
++
++  // Auto-advance every 3 s
++  useEffect(() => {
++    const id = setInterval(() => setCurrent((c) => (c + 1) % total), 3000);
++    return () => clearInterval(id);
++  }, [total]);
++
+   return (
+-      <PublicLayout darkHero>
+-    <div className="min-h-screen bg-white text-[#191825]">
+-     
+-
+-      <main id="main-content">
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        {/* HERO                                                   */}
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <section
+-          aria-labelledby="basketball-heading"
+-          className="relative isolate overflow-hidden bg-[#191825] text-white"
+-        >
+-          {/* Background gradient */}
+-          <div
+-            className="absolute inset-0"
+-            style={{
+-              background:
+-                "radial-gradient(ellipse 80% 60% at 60% 40%, #3a1208 0%, #191825 60%, #0d0d16 100%)",
+-            }}
+-            aria-hidden="true"
+-          />
+-          {/* Subtle court-line pattern */}
+-          <div
+-            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+-            style={{
+-              backgroundImage:
+-                "repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 1px,transparent 60px)," +
+-                "repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 1px,transparent 60px)",
+-            }}
+-            aria-hidden="true"
+-          />
+-          {/* Large faded ball glow */}
++  <section aria-labelledby="basketball-heading" className="relative isolate overflow-hidden text-white w-full">
++
++      {/* Ken-Burns keyframes */}
++      <style>{`
++        @keyframes bbKBIn {
++          from { transform: scale(1.00) translate(0px,   0px); }
++          to   { transform: scale(1.10) translate(-10px, -5px); }
++        }
++        @keyframes bbKBOut {
++          from { transform: scale(1.10) translate(-10px, -5px); }
++          to   { transform: scale(1.00) translate(0px,   0px); }
++        }
++        .bb-kb-even { animation: bbKBIn  8s ease-in-out infinite alternate; }
++        .bb-kb-odd  { animation: bbKBOut 8s ease-in-out infinite alternate; }
++
++        .bb-hero-wrap {
++          height: 100vh;
++          height: 100svh;
++          min-height: 580px;
++          max-height: 920px;
++        }
++
++        @media (prefers-reduced-motion: reduce) {
++          .bb-kb-even,
++          .bb-kb-odd { animation: none; }
++        }
++      `}</style>
++
++      {/* Slide stack */}
++      <div className="bb-hero-wrap relative">
++        {BB_SLIDES.map((slide, i) => (
+           <div
+-            className="pointer-events-none absolute -right-20 -top-20 h-[600px] w-[600px]
+-                       rounded-full opacity-[0.06] blur-3xl"
+-            style={{ background: ACCENT }}
+-            aria-hidden="true"
+-          />
+-
+-          <div className="container-page relative py-28 sm:py-32 md:py-44">
+-            {/* Eyebrow */}
+-            <BlurReveal delay={0}>
+-              <span className="label-eyebrow inline-flex items-center gap-2 text-white/70">
+-                <Sparkles
+-                  className="h-3.5 w-3.5 text-[#C8341A]"
+-                  aria-hidden="true"
+-                />
+-                NBA-spec court ┬╖ Pro coaching staff
+-              </span>
+-            </BlurReveal>
++            key={i}
++            aria-hidden={i !== current}
++            className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
++            style={{ opacity: i === current ? 1 : 0 }}
++          >
++            <img
++              src={slide.img}
++              alt=""
++              aria-hidden="true"
++              loading={i === 0 ? "eager" : "lazy"}
++              fetchPriority={i === 0 ? "high" : "low"}
++              decoding={i === 0 ? "sync" : "async"}
++              width="1920"
++              height="1080"
++              className={`absolute inset-0 w-full h-full object-cover object-center ${i % 2 === 0 ? "bb-kb-even" : "bb-kb-odd"
++                }`}
++            />
++          </div>
++        ))}
+ 
+-            {/* Heading */}
+-            <BlurReveal delay={0.1}>
+-              <h1
+-                id="basketball-heading"
+-                className="mt-4 max-w-4xl font-display text-5xl uppercase leading-[0.92]
+-                           tracking-wide sm:text-6xl md:text-7xl lg:text-8xl"
+-              >
+-                Basketball.
+-                <br />
+-                <span style={{ color: ACCENT }}>Train like a pro.</span>
+-              </h1>
+-            </BlurReveal>
++        {/* Gradient overlay ΓÇö same dual-gradient as HomePage */}
++        <div className="pointer-events-none absolute inset-0 z-10">
++          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
++          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
++        </div>
+ 
+-            {/* Subtext */}
+-            <BlurReveal delay={0.2}>
+-              <p className="mt-6 max-w-xl text-base text-white/80 sm:text-lg">
+-                Kathmandu&apos;s most advanced basketball program ΓÇö from first
+-                dribbles to professional-level conditioning.
+-              </p>
+-            </BlurReveal>
++        {/* Text content */}
++        <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
++          <div className="container-page w-full">
++            <div className="max-w-2xl mx-auto sm:mx-0 text-center sm:text-left">
++
++              <BlurReveal delay={0}>
++                <span
++                  className="block font-sans text-[10px] sm:text-[11px] font-bold
++                             tracking-[0.26em] uppercase text-white/70 mb-3"
++                >
++                  <Sparkles
++                    className="inline h-3 w-3 text-[#C8341A] mr-1.5"
++                    aria-hidden="true"
++                  />
++                  NBA-spec court ┬╖ Pro coaching staff
++                </span>
++              </BlurReveal>
++
++              <BlurReveal delay={0.1}>
++                <h1
++                  id="basketball-heading"
++                  className="font-display uppercase font-semibold leading-[0.88]
++                             tracking-wide text-white mb-5 whitespace-pre-line"
++                  style={{ fontSize: "clamp(3.2rem, 6vw, 5.5rem)" }}
++                >
++                  {"BASKETBALL.\nTRAIN LIKE A PRO."}
++                </h1>
++              </BlurReveal>
++
++              <BlurReveal delay={0.2}>
++                <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8
++                              leading-relaxed mx-auto sm:mx-0">
++                  Kathmandu&apos;s most advanced basketball program ΓÇö from first
++                  dribbles to professional-level conditioning.
++                </p>
++              </BlurReveal>
++
++              <BlurReveal delay={0.3}>
++                <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
++                  <MagneticButton>
++                    <a
++                      href="#programs"
++                      className="group inline-flex items-center justify-center gap-2
++                                 rounded-3xl sm:rounded-3xl bg-[#C8341A]
++                                 w-64 sm:w-auto px-7 py-[14px] text-sm font-semibold
++                                 shadow-cta transition hover:bg-[#b02e17] hover:scale-[1.02]
++                                 focus:outline-none focus:ring-2 focus:ring-[#C8341A]
++                                 focus:ring-offset-2 focus:ring-offset-black"
++                    >
++                      View programs
++                      <ArrowRight
++                        className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
++                        aria-hidden="true"
++                      />
++                    </a>
++                  </MagneticButton>
+ 
+-            {/* CTA */}
+-            <BlurReveal delay={0.3}>
+-              <div className="mt-10 flex flex-wrap gap-4">
+-                <MagneticButton>
+                   <a
+-                    href="#programs"
+-                    className="group inline-flex items-center gap-2 rounded-md px-7 py-4
+-                               font-semibold text-white transition-transform duration-200
+-                               hover:motion-safe:scale-[1.02]
+-                               focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black"
+-                    style={{ background: ACCENT }}
++                    href="#contact"
++                    className="inline-flex items-center justify-center gap-2
++                               rounded-3xl sm:rounded-3xl border border-white/30
++                               bg-white/5 w-64 sm:w-auto px-7 py-[14px] text-sm
++                               font-semibold text-white backdrop-blur transition
++                               hover:bg-white/10
++                               focus:outline-none focus:ring-2 focus:ring-white
++                               focus:ring-offset-2 focus:ring-offset-black"
+                   >
+-                    View programs
+-                    <ArrowRight
+-                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+-                      aria-hidden="true"
+-                    />
++                    Free trial session
+                   </a>
+-                </MagneticButton>
++                </div>
++              </BlurReveal>
++            </div>
++          </div>
++        </div>
++
++        {/* Prev arrow */}
++        <button
++          onClick={() => goTo(current - 1)}
++          aria-label="Previous slide"
++          className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
++                     w-10 h-10 sm:w-11 sm:h-11 rounded-full
++                     bg-white/10 hover:bg-white/25 border border-white/20
++                     backdrop-blur-sm flex items-center justify-center text-white
++                     transition-all duration-200 hover:scale-110 active:scale-95"
++        >
++          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
++            <path d="M11 14L6 9l5-5" stroke="currentColor" strokeWidth="1.75"
++              strokeLinecap="round" strokeLinejoin="round" />
++          </svg>
++        </button>
++
++        {/* Next arrow */}
++        <button
++          onClick={() => goTo(current + 1)}
++          aria-label="Next slide"
++          className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
++                     w-10 h-10 sm:w-11 sm:h-11 rounded-full
++                     bg-white/10 hover:bg-white/25 border border-white/20
++                     backdrop-blur-sm flex items-center justify-center text-white
++                     transition-all duration-200 hover:scale-110 active:scale-95"
++        >
++          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
++            <path d="M7 4l5 5-5 5" stroke="currentColor" strokeWidth="1.75"
++              strokeLinecap="round" strokeLinejoin="round" />
++          </svg>
++        </button>
++
++        {/* Dot / pill indicators ΓÇö 44 px tap area trick */}
++        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-[7px]">
++          {BB_SLIDES.map((_, i) => (
++            <button
++              key={i}
++              onClick={() => goTo(i)}
++              aria-label={`Go to slide ${i + 1}`}
++              aria-current={i === current ? "true" : undefined}
++              className="p-[19px] -m-[19px] rounded-full flex items-center justify-center"
++            >
++              <span
++                className={`block rounded-full transition-all duration-300 ${i === current
++                  ? "w-7 h-[5px] bg-white"
++                  : "w-[5px] h-[5px] bg-white/35 hover:bg-white/60"
++                  }`}
++              />
++            </button>
++          ))}
++        </div>
++
++        {/* Slide counter ΓÇö desktop only */}
++        <div
++          className="absolute top-7 right-8 z-30 hidden sm:flex items-center gap-2.5
++                     text-[10px] font-bold tracking-[0.22em] text-white/60"
++        >
++          <span className="text-white/90">{String(current + 1).padStart(2, "0")}</span>
++          <span className="w-7 h-px bg-white/25" />
++          <span>{String(total).padStart(2, "0")}</span>
++        </div>
++      </div>
++
++      {/* Stats bar ΓÇö mirrors TaekwondoPage's dark stats bar */}
++      <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
++        <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
++          {[
++            ["3", "Training Levels"],
++            ["NBA-Spec", "Court"],
++            ["1,600+", "Lux Lighting"],
++          ].map(([val, label]) => (
++            <StaggerItem key={label}>
++              <div className="flex items-center gap-4 px-4 py-6 md:px-8">
++                <div>
++                  <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
++                  <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
++                </div>
+               </div>
++            </StaggerItem>
++          ))}
++        </StaggerContainer>
++      </div>
++    </section>
++  );
++}
++
++/* ΓöÇΓöÇΓöÇ Component ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++export default function BasketballPage() {
++  return (
++    <PublicLayout darkHero>
++      <div className="min-h-screen bg-white text-[#191825]">
++
++        <main id="main-content">
++          {/* HERO ΓÇö full slider matching TaekwondoPage */}
++          <BasketballHero />
++
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          {/* PILLARS                                                */}
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          <section aria-labelledby="pillars-heading" className="container-page py-20 md:py-24">
++            <BlurReveal>
++              <span className="label-eyebrow">Why train with us</span>
++              <h2 id="pillars-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
++                More than just hoops.
++              </h2>
+             </BlurReveal>
+-          </div>
+ 
+-          {/* Stat strip */}
+-          <div className="relative border-t border-white/10 bg-[#191825]/60 backdrop-blur">
+-            <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
+-              {[
+-                ["3", "Training Levels"],
+-                ["NBA-Spec", "Court"],
+-                ["1,600+", "Lux Lighting"],
+-              ].map(([val, label]) => (
+-                <StaggerItem key={label}>
+-                  <div className="flex items-center gap-4 px-4 py-6 md:px-8">
+-                    <div>
+-                      <div className="font-display text-2xl font-semibold md:text-3xl">
+-                        {val}
+-                      </div>
+-                      <div className="text-xs uppercase tracking-widest text-white/60">
+-                        {label}
++            <StaggerContainer className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
++              {pillars.map((p) => {
++                const Icon = p.icon;
++                return (
++                  <StaggerItem key={p.title}>
++                    <article
++                      className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
++                                 transition-transform duration-200 hover:-translate-y-1"
++                    >
++                      <div
++                        className="grid h-12 w-12 place-items-center rounded-lg"
++                        style={{ background: ACCENT + "18", color: ACCENT }}
++                      >
++                        <Icon className="h-6 w-6" aria-hidden="true" />
+                       </div>
+-                    </div>
+-                  </div>
+-                </StaggerItem>
+-              ))}
++                      <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
++                      <p className="mt-2 text-sm leading-relaxed text-gray-600">
++                        {p.description}
++                      </p>
++                    </article>
++                  </StaggerItem>
++                );
++              })}
+             </StaggerContainer>
+-          </div>
+-        </section>
+-
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        {/* PILLARS                                                */}
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <section aria-labelledby="pillars-heading" className="container-page py-20 md:py-24">
+-          <BlurReveal>
+-            <span className="label-eyebrow">Why train with us</span>
+-            <h2 id="pillars-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+-              More than just hoops.
+-            </h2>
+-          </BlurReveal>
+-
+-          <StaggerContainer className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+-            {pillars.map((p) => {
+-              const Icon = p.icon;
+-              return (
+-                <StaggerItem key={p.title}>
+-                  <article
+-                    className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
+-                               transition-transform duration-200 hover:-translate-y-1"
+-                  >
+-                    <div
+-                      className="grid h-12 w-12 place-items-center rounded-lg"
+-                      style={{ background: ACCENT + "18", color: ACCENT }}
++          </section>
++
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          {/* PROGRAMS                                               */}
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          <section id="programs" aria-labelledby="programs-heading" className="bg-[#F9F8F5] py-20 md:py-24">
++            <div className="container-page">
++              <BlurReveal>
++                <span className="label-eyebrow">Programs</span>
++                <h2 id="programs-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
++                  Built for every level.
++                </h2>
++              </BlurReveal>
++
++              <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
++                {programs.map((program) => (
++                  <StaggerItem key={program.id}>
++                    <article
++                      className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
++                                 transition-transform duration-200 hover:-translate-y-1"
+                     >
+-                      <Icon className="h-6 w-6" aria-hidden="true" />
+-                    </div>
+-                    <h3 className="mt-5 font-display text-2xl">{p.title}</h3>
+-                    <p className="mt-2 text-sm leading-relaxed text-gray-600">
+-                      {p.description}
+-                    </p>
+-                  </article>
+-                </StaggerItem>
+-              );
+-            })}
+-          </StaggerContainer>
+-        </section>
+-
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        {/* PROGRAMS                                               */}
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <section id="programs" aria-labelledby="programs-heading" className="bg-[#F9F8F5] py-20 md:py-24">
+-          <div className="container-page">
+-            <BlurReveal>
+-              <span className="label-eyebrow">Programs</span>
+-              <h2 id="programs-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+-                Built for every level.
+-              </h2>
+-            </BlurReveal>
++                      <div className="flex items-center justify-between">
++                        <span className="text-4xl" aria-hidden="true">
++                          {program.icon}
++                        </span>
++                        <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
++                          {program.tag}
++                        </span>
++                      </div>
+ 
+-            <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+-              {programs.map((program) => (
+-                <StaggerItem key={program.id}>
+-                  <article
+-                    className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
+-                               transition-transform duration-200 hover:-translate-y-1"
+-                  >
+-                    <div className="flex items-center justify-between">
+-                      <span className="text-4xl" aria-hidden="true">
+-                        {program.icon}
+-                      </span>
+-                      <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
+-                        {program.tag}
+-                      </span>
+-                    </div>
+-
+-                    <h3 className="mt-6 font-display text-3xl">
+-                      {program.title}
+-                    </h3>
+-                    <p className="mt-2 text-sm leading-relaxed text-gray-600">
+-                      {program.description}
+-                    </p>
+-
+-                    <div className="mt-6 space-y-3 text-sm text-gray-700">
+-                      <div className="flex items-center gap-2">
+-                        <Calendar
+-                          className="h-4 w-4"
+-                          style={{ color: ACCENT }}
+-                          aria-hidden="true"
+-                        />
+-                        <span>{program.schedule}</span>
++                      <h3 className="mt-6 font-display text-3xl">
++                        {program.title}
++                      </h3>
++                      <p className="mt-2 text-sm leading-relaxed text-gray-600">
++                        {program.description}
++                      </p>
++
++                      <div className="mt-6 space-y-3 text-sm text-gray-700">
++                        <div className="flex items-center gap-2">
++                          <Calendar
++                            className="h-4 w-4"
++                            style={{ color: ACCENT }}
++                            aria-hidden="true"
++                          />
++                          <span>{program.schedule}</span>
++                        </div>
++                        <div className="flex items-center gap-2">
++                          <Clock
++                            className="h-4 w-4"
++                            style={{ color: ACCENT }}
++                            aria-hidden="true"
++                          />
++                          <span>{program.duration}</span>
++                        </div>
+                       </div>
+-                      <div className="flex items-center gap-2">
+-                        <Clock
+-                          className="h-4 w-4"
++
++                      <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
++                        <span
++                          className="font-display text-2xl"
+                           style={{ color: ACCENT }}
++                        >
++                          {program.price}
++                        </span>
++                        <MagneticButton>
++                          <a
++                            href="#contact"
++                            aria-label={`Enroll in ${program.title}`}
++                            className="inline-flex items-center gap-1 text-sm font-semibold
++                                       transition-colors duration-200 hover:opacity-70"
++                            style={{ color: ACCENT }}
++                          >
++                            Enroll
++                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
++                          </a>
++                        </MagneticButton>
++                      </div>
++                    </article>
++                  </StaggerItem>
++                ))}
++              </StaggerContainer>
++            </div>
++          </section>
++
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          {/* COURT FEATURES                                         */}
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          <section aria-labelledby="court-heading" className="container-page py-20 md:py-24">
++            <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
++              <SlideRight>
++                <div>
++                  <span className="label-eyebrow">The court</span>
++                  <h2 id="court-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
++                    Professional-grade. Always.
++                  </h2>
++                  <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
++                    We invested in the same surfaces and equipment used by
++                    professional teams so you can train without compromise.
++                  </p>
++
++                  <ul className="mt-8 space-y-4">
++                    {courtFeatures.map((f) => (
++                      <li
++                        key={f}
++                        className="flex items-start gap-3 text-sm text-gray-700"
++                      >
++                        <CheckCircle2
++                          className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600"
+                           aria-hidden="true"
+                         />
+-                        <span>{program.duration}</span>
+-                      </div>
+-                    </div>
++                        <span>{f}</span>
++                      </li>
++                    ))}
++                  </ul>
++                </div>
++              </SlideRight>
+ 
+-                    <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
+-                      <span
+-                        className="font-display text-2xl"
+-                        style={{ color: ACCENT }}
++              <ScaleReveal>
++                <StaggerContainer className="grid grid-cols-2 gap-4">
++                  {[
++                    { k: "28m", l: "Court length" },
++                    { k: "15m", l: "Court width" },
++                    { k: "6.75m", l: "3-point arc" },
++                    { k: "1,600+", l: "Lux lighting" },
++                  ].map((s) => (
++                    <StaggerItem key={s.l}>
++                      <div
++                        className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm
++                                   transition-transform duration-200 hover:-translate-y-1"
+                       >
+-                        {program.price}
+-                      </span>
+-                      <MagneticButton>
+-                        <a
+-                          href="#contact"
+-                          aria-label={`Enroll in ${program.title}`}
+-                          className="inline-flex items-center gap-1 text-sm font-semibold
+-                                     transition-colors duration-200 hover:opacity-70"
++                        <div
++                          className="font-display text-4xl tracking-wide"
+                           style={{ color: ACCENT }}
+                         >
+-                          Enroll
+-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+-                        </a>
+-                      </MagneticButton>
+-                    </div>
+-                  </article>
+-                </StaggerItem>
+-              ))}
+-            </StaggerContainer>
+-          </div>
+-        </section>
+-
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        {/* COURT FEATURES                                         */}
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <section aria-labelledby="court-heading" className="container-page py-20 md:py-24">
+-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+-            {/* Left: text + features list slides in */}
+-            <SlideRight>
+-              <div>
+-                <span className="label-eyebrow">The court</span>
+-                <h2 id="court-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+-                  Professional-grade. Always.
++                          {s.k}
++                        </div>
++                        <div className="mt-1 text-xs uppercase tracking-widest text-gray-600">
++                          {s.l}
++                        </div>
++                      </div>
++                    </StaggerItem>
++                  ))}
++                </StaggerContainer>
++              </ScaleReveal>
++            </div>
++          </section>
++
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          {/* COACHES                                                */}
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          <section aria-labelledby="coaches-heading" className="bg-[#191825] py-20 text-white md:py-24">
++            <div className="container-page">
++              <BlurReveal>
++                <span className="label-eyebrow text-white/75">Coaching staff</span>
++                <h2 id="coaches-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
++                  Coached by the best.
+                 </h2>
+-                <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
+-                  We invested in the same surfaces and equipment used by
+-                  professional teams so you can train without compromise.
+-                </p>
++              </BlurReveal>
+ 
+-                <ul className="mt-8 space-y-4">
+-                  {courtFeatures.map((f) => (
+-                    <li
+-                      key={f}
+-                      className="flex items-start gap-3 text-sm text-gray-700"
+-                    >
+-                      <CheckCircle2
+-                        className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600"
+-                        aria-hidden="true"
+-                      />
+-                      <span>{f}</span>
+-                    </li>
+-                  ))}
+-                </ul>
+-              </div>
+-            </SlideRight>
+-
+-            {/* Right: stat grid scales up, items stagger inside */}
+-            <ScaleReveal>
+-              <StaggerContainer className="grid grid-cols-2 gap-4">
+-                {[
+-                  { k: "28m", l: "Court length" },
+-                  { k: "15m", l: "Court width" },
+-                  { k: "6.75m", l: "3-point arc" },
+-                  { k: "1,600+", l: "Lux lighting" },
+-                ].map((s) => (
+-                  <StaggerItem key={s.l}>
+-                    <div
+-                      className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm
++              <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
++                {coaches.map((c) => (
++                  <StaggerItem key={c.id}>
++                    <article
++                      className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+                                  transition-transform duration-200 hover:-translate-y-1"
+                     >
+                       <div
+-                        className="font-display text-4xl tracking-wide"
+-                        style={{ color: ACCENT }}
++                        className="grid h-14 w-14 place-items-center rounded-full"
++                        style={{ background: ACCENT + "25", color: ACCENT }}
+                       >
+-                        {s.k}
++                        <Star className="h-7 w-7" aria-hidden="true" />
+                       </div>
+-                      <div className="mt-1 text-xs uppercase tracking-widest text-gray-600">
+-                        {s.l}
++                      <h3 className="mt-5 font-display text-2xl">{c.name}</h3>
++                      <p className="text-sm text-white/75">{c.role}</p>
++                      <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/60">
++                        <span>{c.credential}</span>
++                        <span aria-hidden="true">┬╖</span>
++                        <span>{c.years}</span>
+                       </div>
+-                    </div>
++                    </article>
+                   </StaggerItem>
+                 ))}
+               </StaggerContainer>
+-            </ScaleReveal>
+-          </div>
+-        </section>
++            </div>
++          </section>
+ 
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        {/* COACHES                                                */}
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <section aria-labelledby="coaches-heading" className="bg-[#191825] py-20 text-white md:py-24">
+-          <div className="container-page">
+-            <BlurReveal>
+-              <span className="label-eyebrow text-white/75">Coaching staff</span>
+-              <h2 id="coaches-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+-                Coached by the best.
+-              </h2>
+-            </BlurReveal>
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          {/* CTA                                                    */}
++          {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          <section id="contact" aria-labelledby="cta-heading" style={{ background: ACCENT }} className="text-white">
++            <div className="container-page py-20 text-center">
++              <ScaleReveal>
++                <h2 id="cta-heading" className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
++                  Your first session is free.
++                </h2>
++                <p className="mx-auto mt-4 max-w-xl text-white/85">
++                  Drop in for a complimentary trial at any skill level ΓÇö no
++                  experience needed.
++                </p>
++              </ScaleReveal>
+ 
+-            <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+-              {coaches.map((c) => (
+-                <StaggerItem key={c.id}>
+-                  <article
+-                    className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+-                               transition-transform duration-200 hover:-translate-y-1"
+-                  >
+-                    <div
+-                      className="grid h-14 w-14 place-items-center rounded-full"
+-                      style={{ background: ACCENT + "25", color: ACCENT }}
++              <BlurReveal delay={0.15}>
++                <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
++                  <MagneticButton>
++                    <a
++                      href="tel:+97714001234"
++                      aria-label="Call us at +977 1 4001234"
++                      className="inline-flex items-center gap-2 rounded-3xl bg-white px-8 py-4
++                                 font-semibold text-[#C8341A] transition-colors duration-200
++                                 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-white
++                                 focus:ring-offset-2 focus:ring-offset-[#C8341A]"
+                     >
+-                      <Star className="h-7 w-7" aria-hidden="true" />
+-                    </div>
+-                    <h3 className="mt-5 font-display text-2xl">{c.name}</h3>
+-                    <p className="text-sm text-white/75">{c.role}</p>
+-                    <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/60">
+-                      <span>{c.credential}</span>
+-                      <span aria-hidden="true">┬╖</span>
+-                      <span>{c.years}</span>
+-                    </div>
+-                  </article>
+-                </StaggerItem>
+-              ))}
+-            </StaggerContainer>
+-          </div>
+-        </section>
+-
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        {/* CTA                                                    */}
+-        {/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <section id="contact" aria-labelledby="cta-heading" style={{ background: ACCENT }} className="text-white">
+-          <div className="container-page py-20 text-center">
+-            <ScaleReveal>
+-              <h2 id="cta-heading" className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
+-                Your first session is free.
+-              </h2>
+-              <p className="mx-auto mt-4 max-w-xl text-white/85">
+-                Drop in for a complimentary trial at any skill level ΓÇö no
+-                experience needed.
+-              </p>
+-            </ScaleReveal>
+-
+-            <BlurReveal delay={0.15}>
+-              <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+-                <MagneticButton>
+-                  <a
+-                    href="tel:+97714001234"
+-                    aria-label="Call us at +977 1 4001234"
+-                    className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4
+-                               font-semibold text-[#C8341A] transition-colors duration-200
+-                               hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-white
+-                               focus:ring-offset-2 focus:ring-offset-[#C8341A]"
+-                  >
+-                    Call +977 1 4001234
+-                  </a>
+-                </MagneticButton>
+-
+-                <MagneticButton>
+-                  <Link
+-                    to="/"
+-                    className="inline-flex items-center gap-2 rounded-md border border-white/40
+-                               bg-white/5 px-8 py-4 font-semibold transition-colors duration-200
+-                               hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white
+-                               focus:ring-offset-2"
+-                  >
+-                    Back to home
+-                  </Link>
+-                </MagneticButton>
+-              </div>
+-            </BlurReveal>
+-          </div>
+-        </section>
+-      </main>
++                      Call +977 1 4001234
++                    </a>
++                  </MagneticButton>
+ 
+-      
+-    </div>
+-  </PublicLayout>
++                  <MagneticButton>
++                    <Link
++                      to="/"
++                      className="inline-flex items-center gap-2 rounded-3xl border border-white/40
++                                 bg-white/5 px-8 py-4 font-semibold transition-colors duration-200
++                                 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white
++                                 focus:ring-offset-2"
++                    >
++                      Back to home
++                    </Link>
++                  </MagneticButton>
++                </div>
++              </BlurReveal>
++            </div>
++          </section>
++        </main>
+ 
++      </div>
++    </PublicLayout>
+   );
+-  
+ }
+\ No newline at end of file
+diff --git a/frontend/src/pages/BookPage.jsx b/frontend/src/pages/BookPage.jsx
+index aa0fa1a..88de35d 100644
+--- a/frontend/src/pages/BookPage.jsx
++++ b/frontend/src/pages/BookPage.jsx
+@@ -1,4 +1,4 @@
+-import { useState, useMemo, useCallback } from "react";
++import { useState, useMemo, useCallback, useEffect } from "react";
+ import { Link } from "react-router-dom";
+ import { useQuery, useQueryClient } from "@tanstack/react-query";
+ import { useSocket } from "../hooks/useSocket";
+@@ -11,7 +11,7 @@ import toast from "react-hot-toast";
+ import { CheckCircle2, AlertCircle } from "lucide-react";
+ import { publicApi } from "../api/index";
+ import { ensureCsrfToken } from "../api/client";
+-import PublicLayout from "../layouts/PublicLayout"; 
++import PublicLayout from "../layouts/PublicLayout";
+ import { getDayOptions } from "../utils/dateOptions";
+ import { usePageVisible } from "../hooks/usePageVisible";
+ 
+@@ -71,7 +71,7 @@ const step1Schema = z.object({
+     .transform((v) => v.replace(/\D/g, ""))
+     .refine(
+       (v) => /^(977)?[9][6-9]\d{8}$/.test(v),
+-      "Enter a valid Nepali mobile number (e.g. 98XXXXXXXX)",
++      "Enter a valid mobile number ",
+     )
+     .transform((v) => v.replace(/^977/, "")),
+   email: z
+@@ -911,6 +911,10 @@ export default function BookPage() {
+   const [success, setSuccess] = useState(null);
+   const [loading, setLoading] = useState(false);
+ 
++  // Scroll to top on every step change
++  useEffect(() => {
++    window.scrollTo(0, 0);
++  }, [step]);
+   const handleStep1 = (data) => {
+     setFormData((p) => ({ ...p, ...data }));
+     setStep(2);
+@@ -949,109 +953,109 @@ export default function BookPage() {
+     setSuccess(null);
+   };
+ 
+-return (
+-  <PublicLayout bgColor="#F9F8F5" padTop>
+-    {success ? (
+-      <div className="max-w-2xl mx-auto px-6 py-16">
+-        <div className="bg-white rounded-lg border border-gray-100 p-8 shadow-sm">
+-          <Success booking={success} onReset={handleReset} />
+-        </div>
+-      </div>
+-    ) : (
+-      <>
+-        {/* ΓöÇΓöÇ Mobile header ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <div className="md:hidden px-4 sm:px-6 pt-6 pb-2">
+-          <a
+-            href="/"
+-            className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-5 transition-colors"
+-          >
+-            ΓåÉ Back
+-          </a>
+-          <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
+-            Reservation
+-          </p>
+-          <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-2 text-3xl">
+-            Book a Court.
+-          </h1>
+-          <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+-            Three quick steps. We'll confirm within 24 hours.
+-          </p>
+-          <StepIndicator step={step} />
+-          <CashNotice />
++  return (
++    <PublicLayout bgColor="#F9F8F5" padTop>
++      {success ? (
++        <div className="max-w-2xl mx-auto px-6 py-16">
++          <div className="bg-white rounded-lg border border-gray-100 p-8 shadow-sm">
++            <Success booking={success} onReset={handleReset} />
++          </div>
+         </div>
+-
+-        {/* ΓöÇΓöÇ Main grid ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12 grid md:grid-cols-5 gap-8 md:gap-10 items-start">
+-          {/* Desktop sidebar */}
+-          <div className="hidden md:block md:col-span-2">
++      ) : (
++        <>
++          {/* ΓöÇΓöÇ Mobile header ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          <div className="md:hidden px-4 sm:px-6 pt-6 pb-2">
+             <a
+               href="/"
+-              className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-6 transition-colors"
++              className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-5 transition-colors"
+             >
+               ΓåÉ Back
+             </a>
+             <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
+               Reservation
+             </p>
+-            <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-3 text-4xl sm:text-5xl">
++            <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-2 text-3xl">
+               Book a Court.
+             </h1>
+-            <p className="text-md text-gray-600 mb-8 leading-relaxed">
++            <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+               Three quick steps. We'll confirm within 24 hours.
+             </p>
+             <StepIndicator step={step} />
+             <CashNotice />
+           </div>
+ 
+-          {/* Form panel */}
+-          <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
+-            <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+-              <AnimatePresence mode="wait">
+-                {step === 1 && (
+-                  <motion.div
+-                    key="s1"
+-                    initial={{ opacity: 0, x: 16 }}
+-                    animate={{ opacity: 1, x: 0 }}
+-                    exit={{ opacity: 0, x: -16 }}
+-                    transition={{ duration: 0.2 }}
+-                  >
+-                    <Step1 onNext={handleStep1} />
+-                  </motion.div>
+-                )}
+-                {step === 2 && (
+-                  <motion.div
+-                    key="s2"
+-                    initial={{ opacity: 0, x: 16 }}
+-                    animate={{ opacity: 1, x: 0 }}
+-                    exit={{ opacity: 0, x: -16 }}
+-                    transition={{ duration: 0.2 }}
+-                  >
+-                    <Step2 onNext={handleStep2} onBack={() => setStep(1)} />
+-                  </motion.div>
+-                )}
+-                {step === 3 && (
+-                  <motion.div
+-                    key="s3"
+-                    initial={{ opacity: 0, x: 16 }}
+-                    animate={{ opacity: 1, x: 0 }}
+-                    exit={{ opacity: 0, x: -16 }}
+-                    transition={{ duration: 0.2 }}
+-                  >
+-                    <Step3
+-                      data={formData}
+-                      onBack={() => setStep(2)}
+-                      onSubmit={handleSubmit}
+-                      loading={loading}
+-                    />
+-                  </motion.div>
+-                )}
+-              </AnimatePresence>
++          {/* ΓöÇΓöÇ Main grid ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12 grid md:grid-cols-5 gap-8 md:gap-10 items-start">
++            {/* Desktop sidebar */}
++            <div className="hidden md:block md:col-span-2">
++              <a
++                href="/"
++                className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 mb-6 transition-colors"
++              >
++                ΓåÉ Back
++              </a>
++              <p className="text-[12px] font-bold tracking-widest uppercase text-gray-600 mb-1">
++                Reservation
++              </p>
++              <h1 className="font-display font-bold uppercase text-gray-900 leading-[0.9] mb-3 text-4xl sm:text-5xl">
++                Book a Court.
++              </h1>
++              <p className="text-md text-gray-600 mb-8 leading-relaxed">
++                Three quick steps. We'll confirm within 24 hours.
++              </p>
++              <StepIndicator step={step} />
++              <CashNotice />
++            </div>
++
++            {/* Form panel */}
++            <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
++              <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
++                <AnimatePresence mode="wait">
++                  {step === 1 && (
++                    <motion.div
++                      key="s1"
++                      initial={{ opacity: 0, x: 16 }}
++                      animate={{ opacity: 1, x: 0 }}
++                      exit={{ opacity: 0, x: -16 }}
++                      transition={{ duration: 0.2 }}
++                    >
++                      <Step1 onNext={handleStep1} />
++                    </motion.div>
++                  )}
++                  {step === 2 && (
++                    <motion.div
++                      key="s2"
++                      initial={{ opacity: 0, x: 16 }}
++                      animate={{ opacity: 1, x: 0 }}
++                      exit={{ opacity: 0, x: -16 }}
++                      transition={{ duration: 0.2 }}
++                    >
++                      <Step2 onNext={handleStep2} onBack={() => setStep(1)} />
++                    </motion.div>
++                  )}
++                  {step === 3 && (
++                    <motion.div
++                      key="s3"
++                      initial={{ opacity: 0, x: 16 }}
++                      animate={{ opacity: 1, x: 0 }}
++                      exit={{ opacity: 0, x: -16 }}
++                      transition={{ duration: 0.2 }}
++                    >
++                      <Step3
++                        data={formData}
++                        onBack={() => setStep(2)}
++                        onSubmit={handleSubmit}
++                        loading={loading}
++                      />
++                    </motion.div>
++                  )}
++                </AnimatePresence>
++              </div>
+             </div>
+           </div>
+-        </div>
+-      </>
+-    )}
+-  </PublicLayout>
+-);
+-   
++        </>
++      )}
++    </PublicLayout>
++  );
++
+ }
+\ No newline at end of file
+diff --git a/frontend/src/pages/Gallery.jsx b/frontend/src/pages/Gallery.jsx
+index 3bcfeea..2039b18 100644
+--- a/frontend/src/pages/Gallery.jsx
++++ b/frontend/src/pages/Gallery.jsx
+@@ -1,83 +1,384 @@
+ // src/pages/Gallery.jsx
++import { useState, useEffect } from "react";
++import { motion, AnimatePresence } from "framer-motion";
+ import { useSearchParams } from "react-router-dom";
+ import { useQuery } from "@tanstack/react-query";
+ import { galleryApi } from "../api/index";
+-import GalleryTabs from "../components/gallery/GalleryTabs";
+-import MediaGrid from "../components/gallery/MediaGrid";
+ import PublicLayout from "../layouts/PublicLayout";
++import MediaGrid from "../components/gallery/MediaGrid";
++import GalleryLightbox from "../components/gallery/GalleryLightbox";
++
++/* ΓöÇΓöÇΓöÇ Categories ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++const CATEGORIES = [
++  {
++    value: "basketball",
++    label: "Basketball",
++    emoji: "≡ƒÅÇ",
++    color: "#C8341A",
++    ring: "#C8341A",
++    img: "/basketballTrng.webp",
++  },
++  {
++    value: "pickleball",
++    label: "Pickleball",
++    emoji: "≡ƒÅô",
++    color: "#1D7245",
++    ring: "#1D7245",
++    img: "/pickleballTrng.webp",
++  },
++  {
++    value: "taekwondo",
++    label: "Taekwondo",
++    emoji: "≡ƒÑï",
++    color: "#C8341A",
++    ring: "#C8341A",
++    img: "/taekwondoTrng.webp",
++  },
++  {
++    value: "upcoming-events",
++    label: "Events",
++    emoji: "≡ƒôà",
++    color: "#7c3aed",
++    ring: "#7c3aed",
++    img: null, // populated dynamically below from the first event's media
++  },
++];
+ 
+ const SPORT_TABS = new Set(["basketball", "pickleball", "taekwondo"]);
+ 
++/* ΓöÇΓöÇΓöÇ Poster media ΓÇö image OR video, shown directly, no click required ΓöÇΓöÇ */
++function PosterMedia({ src, type, alt, className }) {
++  if (!src) return null;
++  if (type === "video") {
++    return (
++      <video
++        src={src}
++        muted
++        loop
++        autoPlay
++        playsInline
++        preload="metadata"
++        className={className}
++      />
++    );
++  }
++  return <img src={src} alt={alt} loading="lazy" className={className} />;
++}
++
++/* ΓöÇΓöÇΓöÇ Story bubble ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++function StoryBubble({ cat, isActive, onClick }) {
++  return (
++    <motion.button
++      type="button"
++      onClick={() => onClick(cat.value)}
++      className="flex flex-col items-center gap-2 focus-visible:outline-none group flex-shrink-0"
++      whileTap={{ scale: 0.93 }}
++      transition={{ type: "spring", stiffness: 400, damping: 25 }}
++    >
++      {/* Ring + avatar */}
++      <div
++        className="p-[3px] rounded-full transition-all duration-300"
++        style={{
++          background: isActive
++            ? `linear-gradient(135deg, ${cat.ring}, ${cat.ring}99)`
++            : "transparent",
++          boxShadow: isActive ? `0 0 0 2px white, 0 0 0 4px ${cat.ring}` : "0 0 0 2px #e5e7eb",
++        }}
++      >
++        <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-[88px] lg:h-[88px] rounded-full overflow-hidden bg-gray-100 relative">
++          {cat.img ? (
++            <PosterMedia
++              src={cat.img}
++              type={cat.imgType}
++              alt={cat.label}
++              className="w-full h-full object-cover"
++            />
++          ) : (
++            <div
++              className="w-full h-full flex items-center justify-center text-3xl"
++              style={{ background: `${cat.color}15` }}
++            >
++              {cat.emoji}
++            </div>
++          )}
++          {/* Active overlay tint */}
++          {isActive && (
++            <div
++              className="absolute inset-0 opacity-20"
++              style={{ background: cat.color }}
++            />
++          )}
++        </div>
++      </div>
++
++      {/* Label */}
++      <span
++        className="text-[11px] font-semibold tracking-wide transition-colors duration-200"
++        style={{ color: isActive ? cat.color : "#6b7280" }}
++      >
++        {cat.label}
++      </span>
++    </motion.button>
++  );
++}
++
++/* ΓöÇΓöÇΓöÇ Event poster card ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++function EventCard({ item, index, onClick }) {
++  const dateLabel = item.event_at
++    ? new Date(item.event_at).toLocaleDateString("en-NP", {
++        day: "numeric",
++        month: "short",
++        year: "numeric",
++      })
++    : null;
++
++  return (
++    <motion.button
++      type="button"
++      onClick={onClick}
++      className="group relative w-full overflow-hidden rounded-2xl bg-gray-100 shadow-sm
++                 border border-gray-200 hover:shadow-lg transition-shadow duration-300
++                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
++      style={{ aspectRatio: "3/4" }}
++      initial={{ opacity: 0, y: 20 }}
++      animate={{ opacity: 1, y: 0 }}
++      transition={{ delay: index * 0.06, duration: 0.35 }}
++      whileHover={{ y: -4 }}
++      whileTap={{ scale: 0.98 }}
++    >
++      {item.media_url ? (
++        <PosterMedia
++          src={item.media_url}
++          type={item.media_type}
++          alt={item.title || "Event"}
++          className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
++        />
++      ) : (
++        <div className="absolute inset-0 bg-gradient-to-br from-purple-100 via-violet-50 to-white flex items-center justify-center">
++          <span className="text-6xl">≡ƒôà</span>
++        </div>
++      )}
++
++      {/* Gradient overlay */}
++      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
++
++      {/* Date pill */}
++      {dateLabel && (
++        <div className="absolute top-3 left-3 bg-purple-600 text-white text-[10px] font-bold
++                        uppercase tracking-wide px-2.5 py-1 rounded-full">
++          {dateLabel}
++        </div>
++      )}
++
++      {/* Video indicator ΓÇö media already plays inline above; this signals "tap for fullscreen" */}
++      {item.media_type === "video" && (
++        <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50
++                        backdrop-blur-sm flex items-center justify-center border border-white/20">
++          <svg className="w-3.5 h-3.5 fill-white ml-0.5" viewBox="0 0 16 16">
++            <path d="M6 4l6 4-6 4V4z" />
++          </svg>
++        </div>
++      )}
++
++      {/* Title */}
++      <div className="absolute inset-x-0 bottom-0 p-4 text-left">
++        {item.title && (
++          <p className="font-display text-lg uppercase text-white leading-tight line-clamp-2">
++            {item.title}
++          </p>
++        )}
++        <div className="mt-1.5 h-0.5 w-6 bg-purple-400 group-hover:w-12 transition-all duration-300" />
++      </div>
++    </motion.button>
++  );
++}
++
++/* ΓöÇΓöÇΓöÇ Events grid ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
++function EventsGrid({ items, isLoading, onItemClick }) {
++  if (isLoading) {
++    return (
++      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
++        {Array.from({ length: 8 }).map((_, i) => (
++          <div
++            key={i}
++            className="rounded-2xl bg-gray-100 animate-pulse"
++            style={{ aspectRatio: "3/4", animationDelay: `${i * 0.07}s` }}
++          />
++        ))}
++      </div>
++    );
++  }
++
++  if (!items.length) {
++    return (
++      <div className="py-24 text-center">
++        <p className="text-5xl mb-3">≡ƒôà</p>
++        <p className="text-gray-400 text-sm font-medium">No events posted yet.</p>
++        <p className="text-gray-300 text-xs mt-1">Check back soon for upcoming tournaments and events.</p>
++      </div>
++    );
++  }
++
++  return (
++    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
++      {items.map((item, i) => (
++        <EventCard key={item.id} item={item} index={i} onClick={() => onItemClick(i)} />
++      ))}
++    </div>
++  );
++}
++
++/* ΓöÇΓöÇΓöÇ Gallery page ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+ export default function Gallery() {
+   const [searchParams, setSearchParams] = useSearchParams();
++  const [lightboxIndex, setLightboxIndex] = useState(null);
++
+   const activeTab = searchParams.get("tab") || "basketball";
++  const isSport = SPORT_TABS.has(activeTab);
++  const isEvents = activeTab === "upcoming-events";
+ 
+-  const handleTabChange = (tab) => {
+-    setSearchParams({ tab }, { replace: true });
+-  };
++  useEffect(() => {
++    window.scrollTo(0, 0);
++  }, [activeTab]);
+ 
+-  const isSport  = SPORT_TABS.has(activeTab);
+-  const isEvents = activeTab === "upcoming-events";
++  const handleSelect = (value) => {
++    setSearchParams({ tab: value }, { replace: true });
++    setLightboxIndex(null);
++  };
+ 
+-  // ΓöÇΓöÇ Sports query ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+-  const { data: sportData, isLoading: sportLoading } = useQuery({
+-    queryKey:  ["gallery", "sports", activeTab],
+-    queryFn:   () => galleryApi.getSportMedia(activeTab),
+-    select:    (r) => r.data.data || [],
+-    staleTime: 1000 * 60 * 10,   // 10 min ΓÇö matches Redis TTL
+-    enabled:   isSport,
++  /* ΓöÇΓöÇ Queries ΓöÇΓöÇ */
++  const { data: sportItems = [], isLoading: sportLoading } = useQuery({
++    queryKey: ["gallery", "sports", activeTab],
++    queryFn: () => galleryApi.getSportMedia(activeTab),
++    select: (r) => r.data.data || [],
++    staleTime: 1000 * 60 * 10,
++    enabled: isSport,
+   });
+ 
+-  // ΓöÇΓöÇ Events query ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+-  const { data: eventsData, isLoading: eventsLoading } = useQuery({
+-    queryKey:  ["gallery", "events"],
+-    queryFn:   galleryApi.getEventMedia,
+-    select:    (r) => r.data.data || [],
+-    staleTime: 1000 * 60 * 5,    // 5 min
+-    enabled:   isEvents,
++  // Always enabled (not gated on isEvents) ΓÇö the first event's media also
++  // doubles as the "Events" story bubble thumbnail up top, so it's needed
++  // even before that tab is opened.
++  const { data: eventItems = [], isLoading: eventsLoading } = useQuery({
++    queryKey: ["gallery", "events"],
++    queryFn: galleryApi.getEventMedia,
++    select: (r) => r.data.data || [],
++    staleTime: 1000 * 60 * 5,
+   });
+ 
+-  const items     = isSport ? (sportData || []) : (eventsData || []);
+-  const isLoading = isSport ? sportLoading : eventsLoading;
++  const activeItems = isSport ? sportItems : eventItems;
++
++  // Inject the first event's media as the "Events" bubble thumbnail
++  const firstEvent = eventItems[0];
++  const categories = CATEGORIES.map((cat) =>
++    cat.value === "upcoming-events" && firstEvent?.media_url
++      ? { ...cat, img: firstEvent.media_url, imgType: firstEvent.media_type }
++      : cat
++  );
++  const activeCategory = categories.find((c) => c.value === activeTab);
+ 
+   return (
+-    // darkHero=true: hero section is dark full-bleed, handles its own pt-[70px]
+-    <PublicLayout darkHero>
++    <PublicLayout padTop bgColor="#F9F8F5">
+ 
+-      {/* ΓöÇΓöÇ Hero ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-      <section
+-        aria-labelledby="gallery-heading"
+-        className="bg-[#191825] text-white pt-[70px]"
+-      >
+-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 py-16 sm:py-20 md:py-24">
+-          <span className="label-eyebrow text-white/60">SportZone Kathmandu</span>
+-          <h1
+-            id="gallery-heading"
+-            className="mt-2 font-display text-5xl uppercase leading-[0.92] tracking-wide
+-                       sm:text-6xl md:text-7xl"
+-          >
+-            Gallery.
++      {/* ΓöÇΓöÇ Page header ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++      <div className="bg-white border-b border-gray-100">
++        <div className="mx-auto max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl px-4 sm:px-6 lg:px-8 pt-8 pb-6">
++          <h1 className="font-display text-4xl sm:text-5xl uppercase text-[#191825] leading-none mb-1">
++            Gallery
+           </h1>
+-          <p className="mt-4 max-w-xl text-white/70 text-sm sm:text-base leading-relaxed">
+-            Photos and videos from our courts and upcoming events.
++          <p className="text-gray-400 text-sm">
++            SportZone Kathmandu ┬╖ Photos & Videos
+           </p>
+         </div>
+-      </section>
+ 
+-      {/* ΓöÇΓöÇ Content ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+-      <section
+-        aria-label="Gallery content"
+-        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 py-10 sm:py-14 space-y-6"
+-      >
+-        <GalleryTabs active={activeTab} onChange={handleTabChange} />
+-        <MediaGrid
+-          items={items}
+-          isLoading={isLoading}
+-          showEventDate={isEvents}
+-          skeletonCount={8}
+-          sport={activeTab}
+-        />
+-      </section>
++        {/* ΓöÇΓöÇ Story bubbles row ΓöÇΓöÇ */}
++        <div className="mx-auto max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl px-4 sm:px-6 lg:px-8 pb-5">
++          <div className="flex items-start gap-5 sm:gap-8 overflow-x-auto scrollbar-none pb-1">
++            {categories.map((cat) => (
++              <StoryBubble
++                key={cat.value}
++                cat={cat}
++                isActive={activeTab === cat.value}
++                onClick={handleSelect}
++              />
++            ))}
++          </div>
++        </div>
++      </div>
++
++      {/* ΓöÇΓöÇ Active category label ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++      <div className="mx-auto max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl px-4 sm:px-6 lg:px-8 py-5">
++        <AnimatePresence mode="wait">
++          <motion.div
++            key={activeTab}
++            initial={{ opacity: 0, x: -10 }}
++            animate={{ opacity: 1, x: 0 }}
++            exit={{ opacity: 0, x: 10 }}
++            transition={{ duration: 0.2 }}
++            className="flex items-center gap-3"
++          >
++            <div
++              className="w-1 h-6 rounded-full flex-shrink-0"
++              style={{ background: activeCategory?.color || "#C8341A" }}
++            />
++            <div>
++              <p
++                className="font-display text-2xl uppercase leading-none"
++                style={{ color: activeCategory?.color || "#C8341A" }}
++              >
++                {activeCategory?.label}
++              </p>
++              <p className="text-[11px] text-gray-400 font-medium mt-0.5">
++                {isEvents
++                  ? "Tournaments ┬╖ Events ┬╖ Posters"
++                  : activeCategory?.value === "basketball"
++                  ? "Court sessions ┬╖ Drills ┬╖ Tournaments"
++                  : activeCategory?.value === "pickleball"
++                  ? "Rallies ┬╖ Mixers ┬╖ Clinics"
++                  : "Belt exams ┬╖ Sparring ┬╖ Forms"}
++              </p>
++            </div>
++          </motion.div>
++        </AnimatePresence>
++      </div>
++
++      {/* ΓöÇΓöÇ Content ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
++      <div className="mx-auto max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl px-4 sm:px-6 lg:px-8 pb-20">
++        <AnimatePresence mode="wait">
++          <motion.div
++            key={activeTab}
++            initial={{ opacity: 0, y: 12 }}
++            animate={{ opacity: 1, y: 0 }}
++            exit={{ opacity: 0 }}
++            transition={{ duration: 0.25 }}
++          >
++            {isSport && (
++              <MediaGrid
++                items={sportItems}
++                isLoading={sportLoading}
++                skeletonCount={12}
++                sport={activeTab}
++              />
++            )}
++
++            {isEvents && (
++              <>
++                <EventsGrid
++                  items={eventItems}
++                  isLoading={eventsLoading}
++                  onItemClick={(i) => setLightboxIndex(i)}
++                />
++                <GalleryLightbox
++                  items={eventItems}
++                  index={lightboxIndex}
++                  onClose={() => setLightboxIndex(null)}
++                  onPrev={() => setLightboxIndex((i) => (i <= 0 ? eventItems.length - 1 : i - 1))}
++                  onNext={() => setLightboxIndex((i) => (i >= eventItems.length - 1 ? 0 : i + 1))}
++                />
++              </>
++            )}
++          </motion.div>
++        </AnimatePresence>
++      </div>
+ 
+     </PublicLayout>
+   );
+diff --git a/frontend/src/pages/HomePage.jsx b/frontend/src/pages/HomePage.jsx
+index 3624c5d..de97e68 100644
+--- a/frontend/src/pages/HomePage.jsx
++++ b/frontend/src/pages/HomePage.jsx
+@@ -49,7 +49,7 @@ function Hero() {
+   }, [total]);
+ 
+   return (
+-    <section className="relative isolate overflow-hidden text-white max-w-full">
++    <section className="relative isolate overflow-hidden text-white w-full">
+       <style>{`
+         @keyframes hKBIn {
+           from { transform: scale(1.00) translate(0px,   0px); }
+@@ -131,8 +131,8 @@ function Hero() {
+                 <MagneticButton>
+                   <Link
+                     to="/book"
+-                    className="inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-md bg-[#C8341A]
+-       w-full xs:w-auto px-18 md:px-10 md:rounded-2xl py-[14px] text-sm font-semibold shadow-cta
++                    className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-md bg-[#C8341A]
++       w-full xs:w-auto px-18 md:px-10 md:rounded-3xl py-[14px] text-sm font-semibold shadow-cta
+        transition hover:bg-[#b02e17] hover:scale-[1.02]"
+                   >
+                     Book a Court ΓåÆ
+@@ -140,8 +140,8 @@ function Hero() {
+                 </MagneticButton>
+                 <a
+                   href="#availability"
+-                  className="inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-md border
+-     border-white/30 bg-white/5 w-full xs:w-auto px-18 md:px-10 sm:px-7 md:rounded-2xl py-[14px] text-sm
++                  className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-md border
++     border-white/30 bg-white/5 w-full xs:w-auto px-18 md:px-10 sm:px-7 md:rounded-3xl py-[14px] text-sm
+      font-semibold text-white backdrop-blur transition
+      hover:bg-white/10"
+                 >
+@@ -898,7 +898,7 @@ function CTA() {
+           <MagneticButton>
+             <Link
+               to="/book"
+-              className="inline-flex items-center gap-2.5 bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4 rounded-lg text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
++              className="inline-flex items-center gap-2.5 rounded-3xl md:rounded-3xl bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4  text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
+             >
+               Book a Court ΓåÆ
+             </Link>
