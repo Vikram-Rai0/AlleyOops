@@ -1,45 +1,10 @@
 // src/layouts/PublicLayout.jsx
-//
-// Drop-in layout wrapper for all public pages.
-// Replaces the pattern of inline <Navbar /> + <Footer /> in every page.
-//
-// Usage:
-//   import PublicLayout from "../layouts/PublicLayout";
-//
-//   export default function MyPage() {
-//     return (
-//       <PublicLayout>
-//         {/* your page sections */}
-//       </PublicLayout>
-//     );
-//   }
-//
-// Optional props:
-//   darkHero    {boolean}  — Pass true when your first section has a dark/image
-//                           background (basketball, pickleball, taekwondo hero).
-//                           The navbar is always dark-glass; this prop has no
-//                           visual effect on the nav but documents intent and is
-//                           reserved for future transparent-nav variants.
-//
-//   bgColor     {string}   — Override the page background. Defaults to "#ffffff".
-//                           Use "#F9F8F5" for off-white pages (BookPage style).
-//
-//   className   {string}   — Extra classes on the root div.
-//
-// Accessibility contract:
-//   • <main id="main-content"> wraps children — skip-link target.
-//   • Skip link is rendered before the navbar, visible on focus.
-//   • NavBar and Footer handle their own landmark roles.
-
 import Navbar from "../components/public/Navbar";
 import Footer from "../components/public/Footer";
 
-// ── NAVBAR_HEIGHT ─────────────────────────────────────────────
-// Navbar is fixed and 70px tall (set in Navbar.jsx h-[70px]).
-// Pages whose first section needs to clear the navbar (non-hero pages)
-// use the `padTop` prop to add pt-[70px] to the main element.
-// Hero pages (dark full-bleed section) use pt-[70px] on the section itself
-// so the image bleeds behind the transparent navbar — same as existing pages.
+// NAVBAR_HEIGHT is the *content* height of the nav bar (no safe area).
+// The actual offset that clears the navbar = CSS var(--navbar-h), which
+// equals 70px + env(safe-area-inset-top) on iOS standalone PWA.
 export const NAVBAR_HEIGHT = 70; // px — keep in sync with Navbar.jsx h-[70px]
 
 export default function PublicLayout({
@@ -52,7 +17,6 @@ export default function PublicLayout({
   return (
     <>
       {/* ── Skip-to-content link ─────────────────────────── */}
-      {/* Invisible until focused via keyboard — WCAG 2.4.1  */}
       <a
         href="#main-content"
         className={[
@@ -78,15 +42,12 @@ export default function PublicLayout({
         <main
           id="main-content"
           aria-label="Page content"
-          className={[
-            "flex-1",
-            // Non-hero pages need top padding to clear the fixed navbar.
-            // Hero pages handle their own padding inside the first section.
-            padTop ? `pt-[${NAVBAR_HEIGHT}px]` : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          style={padTop ? { paddingTop: NAVBAR_HEIGHT } : undefined}
+          className="flex-1"
+          // Use CSS var(--navbar-h) instead of a hardcoded px value.
+          // var(--navbar-h) = 70px on desktop/Android
+          //                 = 70px + env(safe-area-inset-top) on iOS standalone PWA
+          // Hero pages (padTop=false) still apply this on their own first section.
+          style={padTop ? { paddingTop: "var(--navbar-h)" } : undefined}
         >
           {children}
         </main>
@@ -97,25 +58,7 @@ export default function PublicLayout({
   );
 }
 
-// ── Convenience sub-components ────────────────────────────────
-// These let pages compose standard section layouts without
-// re-specifying the same max-width / padding every time.
-
-/**
- * Full-bleed section wrapper.
- * Use for sections that have their own background color.
- *
- * <PublicSection bg="#F9F8F5" id="programs" aria-labelledby="programs-heading">
- *   <div>…</div>
- * </PublicSection>
- */
-export function PublicSection({
-  children,
-  bg,
-  id,
-  className = "",
-  ...rest
-}) {
+export function PublicSection({ children, bg, id, className = "", ...rest }) {
   return (
     <section
       id={id}
@@ -128,14 +71,6 @@ export function PublicSection({
   );
 }
 
-/**
- * Constrained content container — matches the `.container-page` utility
- * used throughout existing pages (max-w-7xl, responsive horizontal padding).
- *
- * <PageContainer>
- *   <h2>…</h2>
- * </PageContainer>
- */
 export function PageContainer({ children, className = "" }) {
   return (
     <div
