@@ -387,7 +387,7 @@ export default function BasketballPage() {
           <section aria-labelledby="pillars-heading" className="container-page py-20 md:py-24">
             <BlurReveal>
               <span className="label-eyebrow">Why train with us</span>
-              <h2 id="pillars-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+              <h2 id="pillars-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                 More than just hoops.
               </h2>
             </BlurReveal>
@@ -425,7 +425,7 @@ export default function BasketballPage() {
             <div className="container-page">
               <BlurReveal>
                 <span className="label-eyebrow">Programs</span>
-                <h2 id="programs-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                <h2 id="programs-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                   Built for every level.
                 </h2>
               </BlurReveal>
@@ -507,7 +507,7 @@ export default function BasketballPage() {
               <SlideRight>
                 <div>
                   <span className="label-eyebrow">The court</span>
-                  <h2 id="court-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                  <h2 id="court-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold  ">
                     Professional-grade. Always.
                   </h2>
                   <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
@@ -569,7 +569,7 @@ export default function BasketballPage() {
             <div className="container-page">
               <BlurReveal>
                 <span className="label-eyebrow text-white/75">Coaching staff</span>
-                <h2 id="coaches-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                <h2 id="coaches-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                   Coached by the best.
                 </h2>
               </BlurReveal>
@@ -607,7 +607,7 @@ export default function BasketballPage() {
           <section id="contact" aria-labelledby="cta-heading" style={{ background: ACCENT }} className="text-white">
             <div className="container-page py-20 text-center">
               <ScaleReveal>
-                <h2 id="cta-heading" className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
+                <h2 id="cta-heading" className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold lg:text-7xl">
                   Your first session is free.
                 </h2>
                 <p className="mx-auto mt-4 max-w-xl text-white/85">

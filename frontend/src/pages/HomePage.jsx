@@ -110,7 +110,7 @@ function Hero() {
           <div className="container-page w-full">
             <div className="max-w-2xl mx-auto sm:mx-0">
               <span
-                className="block font-sans text-[10px] sm:text-[11px] font-bold
+                className="block  text-[10px] sm:text-[11px] font-bold
                  tracking-[0.26em] uppercase text-white/70 mb-3 text-center sm:text-left"
               >
                 SPORTZONE KATHMANDU · EST. 2018

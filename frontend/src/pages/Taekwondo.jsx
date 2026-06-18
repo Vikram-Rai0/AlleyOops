@@ -387,7 +387,7 @@ export default function Taekwondo() {
         <section className="container-page py-16 md:py-24">
           <BlurReveal>
             <span className="label-eyebrow block text-center sm:text-left">Why train with us</span>
-            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left">
+            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left font-semibold">
               More than martial arts.
             </h2>
           </BlurReveal>
@@ -415,7 +415,7 @@ export default function Taekwondo() {
           <div className="container-page">
             <BlurReveal>
               <span className="label-eyebrow block text-center sm:text-left">Programs</span>
-              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left">
+              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left font-semibold">
                 Built for every age.
               </h2>
             </BlurReveal>
@@ -466,7 +466,7 @@ export default function Taekwondo() {
             <SlideRight>
               <div className="text-center sm:text-left">
                 <span className="label-eyebrow block">The path</span>
-                <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                   From white belt to black belt.
                 </h2>
                 <ul className="mt-6 sm:mt-8 space-y-3 sm:space-y-4 inline-block text-left">
@@ -519,7 +519,7 @@ export default function Taekwondo() {
           <div className="container-page">
             <BlurReveal>
               <span className="label-eyebrow block text-center sm:text-left text-white/60">Masters</span>
-              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left">
+              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left font-semibold">
                 Train with certified masters.
               </h2>
             </BlurReveal>
@@ -548,7 +548,7 @@ export default function Taekwondo() {
         <section id="contact" className="bg-[#C8341A] text-white">
           <div className="container-page py-16 sm:py-20 text-center">
             <ScaleReveal>
-              <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
+              <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl font-semibold">
                 Your first class is on us.
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-white/85">

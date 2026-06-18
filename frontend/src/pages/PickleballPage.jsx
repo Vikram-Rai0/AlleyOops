@@ -421,7 +421,7 @@ export default function PickleballPage() {
         <section className="container-page py-20 md:py-24">
           <BlurReveal>
             <span className="label-eyebrow">Why pickleball</span>
-            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+            <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold leading-[0.88] ">
               Small court. Big fun.
             </h2>
           </BlurReveal>
@@ -460,7 +460,7 @@ export default function PickleballPage() {
           <div className="container-page">
             <BlurReveal>
               <span className="label-eyebrow">Programs</span>
-              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                 Your level, your pace.
               </h2>
             </BlurReveal>
@@ -541,7 +541,7 @@ export default function PickleballPage() {
             <SlideRight>
               <div>
                 <span className="label-eyebrow">The path</span>
-                <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+                <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                   Know your rating.
                 </h2>
                 <p className="mt-4 max-w-md text-gray-600 leading-relaxed">
@@ -626,7 +626,7 @@ export default function PickleballPage() {
           <div className="container-page">
             <BlurReveal>
               <span className="label-eyebrow text-white/60">Coaching staff</span>
-              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl">
+              <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                 Certified. Passionate. Here for you.
               </h2>
             </BlurReveal>
