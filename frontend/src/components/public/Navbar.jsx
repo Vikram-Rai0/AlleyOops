@@ -250,13 +250,24 @@ export default function Navbar() {
 
   return (
     <>
+      {/* ── Fixed navbar ────────────────────────────────────────
+          paddingTop: env(safe-area-inset-top)
+            → pushes nav content below the iOS status bar.
+          paddingLeft/Right: env(safe-area-inset-*)
+            → handles landscape notch on iPhone.
+          The inner flex row stays h-[70px]; the nav itself grows
+          taller by the inset, so var(--navbar-h) in CSS matches.
+      ────────────────────────────────────────────────────────── */}
       <nav
         aria-label="Main navigation"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
+        style={{
+          paddingTop: "env(safe-area-inset-top)",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
+        }}
         className={[
           "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-      "bg-[#0D0F14] border-b border-white/[0.08]",
-
+          "bg-[#0D0F14] border-b border-white/[0.08]",
           scrolled
             ? "shadow-[0_4px_20px_rgba(0,0,0,0.5),0_12px_40px_rgba(0,0,0,0.25)]"
             : "",
@@ -343,7 +354,12 @@ export default function Navbar() {
         ].join(" ")}
       />
 
-      {/* Mobile drawer */}
+      {/* ── Mobile drawer ────────────────────────────────────────
+          top: var(--navbar-h)
+            → positions drawer flush below the full navbar height
+              (70px content + env(safe-area-inset-top) on iOS).
+            → CSS var is set in index.css :root block.
+      ────────────────────────────────────────────────────────── */}
       <div
         id="mobile-menu"
         ref={drawerRef}
@@ -351,7 +367,7 @@ export default function Navbar() {
         aria-modal="true"
         aria-label="Mobile navigation"
         tabIndex={-1}
-        style={{ top: "calc(70px + env(safe-area-inset-top))" }}
+        style={{ top: "var(--navbar-h)" }}
         className={[
           "fixed inset-x-0 z-50 md:hidden",
           "border-b border-white/[0.07]",
@@ -460,7 +476,14 @@ export default function Navbar() {
 
           <div className="my-3 border-t border-white/[0.06]" />
 
-          <div className="pb-safe pb-3">
+          {/* ── Book CTA ──────────────────────────────────────────
+              max(12px, env(safe-area-inset-bottom)):
+                → iPhone with home indicator: ~34px bottom padding
+                → Devices without home indicator: 12px (pb-3 equiv)
+                → Prevents the button from sitting flush against the
+                  home indicator bar on newer iPhones.
+          ────────────────────────────────────────────────────── */}
+          <div style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
             <Link
               to="/book"
               onClick={() => setOpen(false)}
