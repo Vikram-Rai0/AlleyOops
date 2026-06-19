@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { FaTableTennis } from "react-icons/fa";
 import { GiBasketballBall } from "react-icons/gi";
 import { useNavigate } from "react-router-dom";
+import { nstDate, parseNST, NST_OFFSET_MS } from "../../utils/nst";
 
 const CRIMSON = "#C8341A";
 
@@ -15,7 +16,7 @@ const CRIMSON = "#C8341A";
 // Helpers
 // ─────────────────────────────────────────────────────────────
 function timeAgo(dateStr) {
-  const diff = Date.now() - new Date(dateStr).getTime();
+  const diff = Date.now() - parseNST(dateStr).getTime();
   const s = Math.floor(diff / 1_000);
   const m = Math.floor(s / 60);
   const h = Math.floor(m / 60);
@@ -27,7 +28,7 @@ function timeAgo(dateStr) {
   if (h < 2) return "1 hr ago";
   if (h < 24) return `${h} hrs ago`;
   if (d < 2) return "Yesterday";
-  return new Date(dateStr).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return parseNST(dateStr).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 /** Forces a re-render on an interval so timeAgo stays live */
 function useTick(ms = 60_000) {
@@ -44,16 +45,24 @@ function SportIcon({ metadata }) {
     : <FaTableTennis className="text-sm text-[#C8341A]" />;
 }
 
-/** Group notifications into Today / Yesterday / Earlier */
+/** Group notifications into Today / Yesterday / Earlier (NST-aware) */
 function groupByDate(list) {
   const groups = { Today: [], Yesterday: [], Earlier: [] };
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+
+  // "Today" boundary computed in NST, expressed back as a UTC epoch
+  const nstNow = nstDate(); // UTC-fielded Date representing "now" in NST
+  const todayUTCFields = Date.UTC(
+    nstNow.getUTCFullYear(),
+    nstNow.getUTCMonth(),
+    nstNow.getUTCDate(),
+  );
+  const todayStartEpoch = todayUTCFields - NST_OFFSET_MS;
+  const yesterdayStartEpoch = todayStartEpoch - 86_400_000;
 
   for (const n of list) {
-    const d = new Date(n.created_at); d.setHours(0, 0, 0, 0);
-    if (d.getTime() === today.getTime()) groups.Today.push(n);
-    else if (d.getTime() === yesterday.getTime()) groups.Yesterday.push(n);
+    const t = parseNST(n.created_at).getTime();
+    if (t >= todayStartEpoch) groups.Today.push(n);
+    else if (t >= yesterdayStartEpoch) groups.Yesterday.push(n);
     else groups.Earlier.push(n);
   }
   return groups;
@@ -137,7 +146,7 @@ function NotifToast({ notif, onClose, onView }) {
 // Single notification row
 // ─────────────────────────────────────────────────────────────
 function NotifRow({ notif, onMarkRead, onNavigate, isNew }) {
-  const ageSec = (Date.now() - new Date(notif.created_at).getTime()) / 1000;
+  const ageSec = (Date.now() - parseNST(notif.created_at).getTime()) / 1000;
 
   // Tick every 5s if <2min old, every 30s if <1hr, else every minute
   const interval = ageSec < 120 ? 5_000 : ageSec < 3600 ? 30_000 : 60_000;
@@ -653,4 +662,4 @@ export default function NotificationBell() {
       `}</style>
     </>
   );
-}  
+}
