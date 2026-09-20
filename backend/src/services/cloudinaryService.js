@@ -4,12 +4,18 @@ import logger from "../utils/logger.js";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key:    process.env.CLOUDINARY_API_KEY,
+  api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
 /**
  * Upload a file buffer to Cloudinary.
+ *
+ * Videos use upload_large_stream — Cloudinary's standard upload_stream
+ * caps requests at 100MB regardless of plan, and large source videos
+ * routinely sit right at or above that line. upload_large_stream chunks
+ * the buffer (20MB chunks by default) and uploads sequentially, avoiding
+ * that ceiling entirely.
  *
  * @param {Buffer} buffer      - Raw file bytes from multer memoryStorage
  * @param {object} opts
@@ -26,44 +32,62 @@ export const uploadMedia = (buffer, { folder, isVideo }) => {
 
     const uploadOpts = isVideo
       ? {
-          ...baseOpts,
-          resource_type: "video",
-          eager: [
-            // streaming MP4
-            { format: "mp4", quality: "auto:good", video_codec: "h264" },
-            // JPEG thumbnail at 2-second mark
-            { format: "jpg", crop: "fill", width: 640, height: 360, so: "2.0" },
-          ],
-        }
+        ...baseOpts,
+        resource_type: "video",
+        chunk_size: 20_000_000, // 20MB chunks — explicit, matches upload_large_stream default
+        eager: [
+          // streaming MP4
+          { format: "mp4", quality: "auto:good", video_codec: "h264" },
+          // JPEG thumbnail at 2-second mark
+          { format: "jpg", crop: "fill", width: 640, height: 360, so: "2.0" },
+        ],
+      }
       : {
-          ...baseOpts,
-          resource_type: "image",
-          // Cap resolution but keep aspect ratio; deliver as WebP
-          transformation: [{ width: 1920, crop: "limit" }],
-          eager: [
-            { format: "webp", quality: "auto:good", fetch_format: "auto" },
-          ],
-        };
+        ...baseOpts,
+        resource_type: "image",
+        // Cap resolution but keep aspect ratio; deliver as WebP
+        transformation: [{ width: 1920, crop: "limit" }],
+        eager: [
+          { format: "webp", quality: "auto:good", fetch_format: "auto" },
+        ],
+      };
 
-    const stream = cloudinary.uploader.upload_stream(uploadOpts, (error, result) => {
-      if (error) return reject(error);
+    const callback = (error, result) => {
+      if (error) {
+        // Cloudinary's error payload has a real message — surface it
+        // instead of letting it disappear into a generic 500 later.
+        logger.error({
+          message: "cloudinary:upload_failed",
+          isVideo,
+          folder,
+          cloudinaryError: error.message,
+          httpCode: error.http_code,
+        });
+        return reject(error);
+      }
 
       if (isVideo) {
         resolve({
-          public_id:        result.public_id,
-          media_url:        result.eager[0].secure_url,   // MP4
-          thumbnail_url:    result.eager[1].secure_url,   // JPEG at 2s
+          public_id: result.public_id,
+          media_url: result.eager[0].secure_url,   // MP4
+          thumbnail_url: result.eager[1].secure_url,   // JPEG at 2s
           duration_seconds: Math.round(result.duration ?? 0),
         });
       } else {
-  resolve({
-    public_id:        result.public_id,
-    media_url:        result.secure_url,   // ← raw upload URL, max 1920px from transformation
-    thumbnail_url:    null,
-    duration_seconds: null,
-  });
-}
-    });
+        resolve({
+          public_id: result.public_id,
+          media_url: result.secure_url,   // ← raw upload URL, max 1920px from transformation
+          thumbnail_url: null,
+          duration_seconds: null,
+        });
+      }
+    };
+
+    // Videos: chunked upload, no single-request size ceiling.
+    // Images: standard stream — small enough that chunking is unnecessary.
+    const stream = isVideo
+      ? cloudinary.uploader.upload_large_stream(uploadOpts, callback)
+      : cloudinary.uploader.upload_stream(uploadOpts, callback);
 
     stream.end(buffer);
   });
@@ -77,12 +101,11 @@ export const uploadMedia = (buffer, { folder, isVideo }) => {
  * @param {string} publicId
  * @param {'image'|'video'} resourceType
  */
-// cloudinaryService.js
 export const deleteMedia = async (publicId, resourceType) => {
   try {
     await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
     logger.info({ message: "cloudinary:deleted", publicId, resourceType });
-    return true;                          // ← add
+    return true;
   } catch (err) {
     logger.error({
       message: "cloudinary:delete_failed",
@@ -90,6 +113,6 @@ export const deleteMedia = async (publicId, resourceType) => {
       resourceType,
       error: err.message,
     });
-    return false;                         // ← add
+    return false;
   }
 };
