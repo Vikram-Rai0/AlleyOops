@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient }      from "@tanstack/react-quer
 import { useForm }                                    from "react-hook-form";
 import { z }                                         from "zod";
 import { zodResolver }                               from "@hookform/resolvers/zod";
-import { motion, AnimatePresence }                   from "framer-motion";
 import { courtApi }                                  from "../../api/index";
 import { errMsg }                                    from "../../utils/helpers";
 import { CRIMSON, GREEN, AMBER }                     from "../../constants/brand";
@@ -82,10 +81,7 @@ function EditCourtForm({ court, onSave, formId }) {
 function CourtCard({ court, onEdit, onToggle, togglingId, query }) {
   const isActive = court.status === "active";
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
+    <div
       className="rounded-lg border border-border bg-card p-4 shadow-card
                  transition hover:shadow-elevated"
     >
@@ -164,7 +160,7 @@ function CourtCard({ court, onEdit, onToggle, togglingId, query }) {
           {isActive ? "Deactivate" : "Activate"}
         </button>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -393,13 +389,10 @@ export default function Courts() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  <AnimatePresence initial={false}>
+                  
                     {courts.map((c) => (
-                      <motion.tr
+                      <tr
                         key={c.id}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
                         className="transition hover:bg-off-white/60"
                       >
                         <td className="px-5 py-4">
@@ -478,16 +471,16 @@ export default function Courts() {
                             </button>
                           </div>
                         </td>
-                      </motion.tr>
+                      </tr>
                     ))}
-                  </AnimatePresence>
+                  
                 </tbody>
               </table>
             </div>
 
             {/* Mobile cards */}
             <div className="grid gap-3 p-3 sm:hidden">
-              <AnimatePresence initial={false}>
+              
                 {courts.map((c) => (
                   <CourtCard
                     key={c.id}
@@ -498,7 +491,7 @@ export default function Courts() {
                     togglingId={togglingId}
                   />
                 ))}
-              </AnimatePresence>
+              
             </div>
           </>
         )}

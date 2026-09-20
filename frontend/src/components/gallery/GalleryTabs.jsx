@@ -1,5 +1,4 @@
 // src/components/gallery/GalleryTabs.jsx
-import { motion } from "framer-motion";
 import { useRef, useEffect, useCallback, useState } from "react";
 
 const TABS = [
@@ -118,25 +117,16 @@ export default function GalleryTabs({ active, onChange }) {
             >
               {/* Sliding active pill */}
               {isActive && (
-                <motion.span
-                  layoutId="gallery-tab-pill"
-                  className="absolute inset-0 rounded-lg bg-crimson"
-                  style={{
-                    zIndex: 0,
-                    boxShadow: "0 2px 20px -4px rgba(185,28,28,0.6)",
-                  }}
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-md bg-crimson"
+                  style={{ zIndex: 0 }}
                 />
               )}
 
-              {/* Emoji springs up when tab activates */}
-              <motion.span
-                className="relative z-10 leading-none"
-                animate={{ scale: isActive ? 1.2 : 1 }}
-                transition={{ type: "spring", stiffness: 400, damping: 22 }}
-              >
+              <span className="relative z-10 leading-none">
                 {tab.emoji}
-              </motion.span>
+              </span>
 
               <span className="relative z-10">{tab.label}</span>
             </button>

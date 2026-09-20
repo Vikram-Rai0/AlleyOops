@@ -1,6 +1,5 @@
 // src/components/gallery/MediaGrid.jsx
 import { useState, useCallback } from "react";
-import { motion } from "framer-motion";
 import { Play } from "lucide-react";
 import GalleryLightbox from "./GalleryLightbox";
 
@@ -20,20 +19,16 @@ function MediaCard({ item, index, onClick, sport }) {
   const isWide = index % 7 === 0;
 
   return (
-    <motion.button
+    <button
       type="button"
       onClick={onClick}
       aria-label={isVideo ? "Play video" : "View photo"}
       className={[
-        "group relative overflow-hidden rounded-xl bg-white/5",
+        "group relative overflow-hidden rounded-lg bg-white/5",
+        "transition-transform duration-150 hover:scale-[1.01]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
         isWide ? "col-span-2 aspect-[16/9]" : "col-span-1 aspect-[4/3]",
       ].join(" ")}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.35 }}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
     >
       <img
         src={src}
@@ -75,7 +70,7 @@ function MediaCard({ item, index, onClick, sport }) {
       >
         {isVideo ? "VIDEO" : "PHOTO"}
       </span>
-    </motion.button>
+    </button>
   );
 }
 

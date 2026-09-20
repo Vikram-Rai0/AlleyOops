@@ -659,7 +659,7 @@ export default function NotificationBell() {
         .animate-slide-in  { animation: slide-in  0.25s cubic-bezier(.22,1,.36,1) both; }
         .animate-highlight { animation: highlight  3s ease-out both; }
         .animate-bell      { animation: bell-ring  0.7s ease-in-out; }
-      `}</style>
+      `}</style> 
     </>
   );
 }

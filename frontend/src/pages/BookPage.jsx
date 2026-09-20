@@ -5,7 +5,6 @@ import { useSocket } from "../hooks/useSocket";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 import { CheckCircle2, AlertCircle } from "lucide-react";
@@ -143,27 +142,16 @@ const getFieldClass = (name, { errors, dirtyFields, isSubmitted }, getValues, op
 // - submitCount>0 (user tried to submit): blink plays to draw attention
 // - prefers-reduced-motion: blink is suppressed entirely
 function FieldError({ message, submitCount = 0 }) {
-  const reducedMotion = useReducedMotion();
   if (!message) return null;
 
-  const shouldBlink = !reducedMotion && submitCount > 0;
-
   return (
-    <motion.p
-      // key remounts the element on every new submit attempt → animation replays
-      key={`fe-${submitCount}`}
+    <p
+      key={submitCount > 0 ? `fe-${submitCount}` : "fe"}
       className="text-red-600 text-xs mt-1.5 flex items-center gap-1.5 select-none"
-      initial={{ opacity: 1 }}
-      animate={
-        shouldBlink
-          ? { opacity: [1, 0.08, 1, 0.08, 1, 0.08, 1] }
-          : { opacity: 1 }
-      }
-      transition={{ duration: 1.0, ease: "easeInOut" }}
     >
       <AlertCircle size={11} className="flex-shrink-0 mt-px" />
       {message}
-    </motion.p>
+    </p>
   );
 }
 
@@ -441,8 +429,6 @@ function SlotGrid({ slots, selectedTime, duration, onSelect, onBlockError }) {
 /* ─── Step 2 ─────────────────────────────────────────────────── */
 function Step2({ onNext, onBack }) {
   const { TODAY_STR, TOMORROW_STR, DAY_TABS } = useDateTabs();
-  const reducedMotion = useReducedMotion();
-
   const {
     register,
     handleSubmit,
@@ -487,8 +473,8 @@ function Step2({ onNext, onBack }) {
     queryKey: ["publicSlots"],
     queryFn: () => publicApi.getSlots(),
     select: (r) => r.data.data || { today: [], tomorrow: [], day_after: [] },
-    staleTime: 10_000,
-    refetchInterval: pageVisible ? 30_000 : false,
+    staleTime: 60_000,
+    refetchInterval: pageVisible ? 120_000 : false,
   });
 
   const slots =
@@ -682,19 +668,12 @@ function Step2({ onNext, onBack }) {
                 size={14}
                 className="text-red-600 flex-shrink-0 mt-0.5"
               />
-              <motion.p
-                key={`slot-err-${submitCount}`}
+              <p
+                key={submitCount > 0 ? `slot-err-${submitCount}` : "slot-err"}
                 className="text-red-600 text-xs leading-snug"
-                initial={{ opacity: 1 }}
-                animate={
-                  !reducedMotion && submitCount > 0
-                    ? { opacity: [1, 0.08, 1, 0.08, 1, 0.08, 1] }
-                    : { opacity: 1 }
-                }
-                transition={{ duration: 1.0, ease: "easeInOut" }}
               >
                 {blockError || errors.requested_time?.message}
-              </motion.p>
+              </p>
             </div>
           )}
 
@@ -852,11 +831,8 @@ function Success({ booking, onReset }) {
   const endTime = `${String(startHour + booking.duration).padStart(2, "0")}:00`;
 
   return (
-    <motion.div
+    <div
       className="flex flex-col items-center text-center py-2 px-2 sm:px-3"
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.4 }}
     >
       <div className="w-16 h-16 bg-[#E8F0EC] rounded-full flex items-center justify-center mb-5">
         <CheckCircle2 className="w-9 h-9 text-[#1D7245]" />
@@ -900,7 +876,7 @@ function Success({ booking, onReset }) {
           Book another
         </button>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -1010,36 +986,24 @@ export default function BookPage() {
             {/* Form panel */}
             <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
               <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-                <AnimatePresence mode="wait">
+                
                   {step === 1 && (
-                    <motion.div
+                    <div
                       key="s1"
-                      initial={{ opacity: 0, x: 16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -16 }}
-                      transition={{ duration: 0.2 }}
                     >
                       <Step1 onNext={handleStep1} />
-                    </motion.div>
+                    </div>
                   )}
                   {step === 2 && (
-                    <motion.div
+                    <div
                       key="s2"
-                      initial={{ opacity: 0, x: 16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -16 }}
-                      transition={{ duration: 0.2 }}
                     >
                       <Step2 onNext={handleStep2} onBack={() => setStep(1)} />
-                    </motion.div>
+                    </div>
                   )}
                   {step === 3 && (
-                    <motion.div
+                    <div
                       key="s3"
-                      initial={{ opacity: 0, x: 16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -16 }}
-                      transition={{ duration: 0.2 }}
                     >
                       <Step3
                         data={formData}
@@ -1047,9 +1011,9 @@ export default function BookPage() {
                         onSubmit={handleSubmit}
                         loading={loading}
                       />
-                    </motion.div>
+                    </div>
                   )}
-                </AnimatePresence>
+                
               </div>
             </div>
           </div>

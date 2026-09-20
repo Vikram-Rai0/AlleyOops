@@ -200,7 +200,7 @@ function TrainingDropdown({ isActive }) {
         <div
           className={[
             "rounded-xl border border-white/[0.08]",
-            "bg-[#1a1a2e] backdrop-blur-2xl",
+            "bg-[#1a1a2e]",
             "shadow-[0_16px_48px_rgba(0,0,0,0.6),0_2px_8px_rgba(0,0,0,0.3)]",
             "overflow-hidden",
           ].join(" ")}
@@ -426,7 +426,7 @@ export default function Navbar() {
         aria-hidden="true"
         onClick={() => setOpen(false)}
         className={[
-          "fixed inset-0 z-40 bg-black/90 backdrop-blur-[5px]",
+          "fixed inset-0 z-40 bg-black/85",
           "transition-opacity duration-250 md:hidden",
           open
             ? "opacity-100 pointer-events-auto"
@@ -454,7 +454,7 @@ export default function Navbar() {
         className={[
           "fixed inset-x-0 z-50 md:hidden",
           "border-b border-white/[0.07]",
-          "bg-[#0d0d1c]/98 backdrop-blur-2xl",
+          "bg-[#0d0d1c]",
           "shadow-[0_8px_32px_rgba(0,0,0,0.5),0_2px_8px_rgba(0,0,0,0.3)]",
           "transition-all duration-250 ease-out focus-visible:outline-none",
           open

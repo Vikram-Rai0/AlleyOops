@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import {
   Eye,
@@ -166,10 +165,7 @@ export default function AdminLogin() {
         <div className="h-[500px] w-[500px] rounded-full bg-primary/[0.08] blur-3xl -translate-y-1/3" />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      <div
         className="relative z-10 w-full max-w-md"
       >
         {/* Logo */}
@@ -196,13 +192,10 @@ export default function AdminLogin() {
           <div className="my-5 border-t border-border/60" />
 
           {/* Lockout banner */}
-          <AnimatePresence>
+          
             {isLocked && (
-              <motion.div
+              <div
                 key="lockout"
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.97 }}
                 className="mb-5 flex items-start gap-3 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-4 py-3"
                 role="alert"
                 aria-live="assertive"
@@ -215,18 +208,15 @@ export default function AdminLogin() {
                     Try again in {formatCountdown(lockRemaining)}.
                   </span>
                 </p>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          
 
           {/* Attempts warning */}
-          <AnimatePresence>
+          
             {showWarning && (
-              <motion.div
+              <div
                 key="warning"
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.97 }}
                 className="mb-5 flex items-start gap-3 rounded-lg border border-accent/25 bg-accent/[0.07] px-4 py-3"
                 role="status"
                 aria-live="polite"
@@ -238,9 +228,9 @@ export default function AdminLogin() {
                   </span>{" "}
                   before temporary lockout.
                 </p>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          
 
           {/* Form — eslint-disable-next-line is correct here:
               react-hook-form's handleSubmit is not a ref; the lint rule
@@ -337,7 +327,7 @@ export default function AdminLogin() {
             <span>Secured · Rate limited · TLS encrypted</span>
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

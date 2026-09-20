@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect, useRef, forwardRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import {
   CheckCircle2, XCircle, Flag, CalendarDays,
@@ -206,20 +205,16 @@ const SearchBar = forwardRef(function SearchBar(
           </button>
         )}
       </div>
-      <AnimatePresence>
+      
         {isTooShort && (
-          <motion.p
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.12 }}
+          <p
             className="pl-1 text-[11px] text-muted-foreground"
             role="status"
           >
             Type at least {MIN_SEARCH_CHARS} characters to search
-          </motion.p>
+          </p>
         )}
-      </AnimatePresence>
+      
     </div>
   );
 });
@@ -313,14 +308,10 @@ function RowMenu({
         <MoreHorizontal className="h-4 w-4" />
       </button>
 
-      <AnimatePresence>
+      
         {open && (
-          <motion.div
+          <div
             role="menu"
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.1 }}
             className="absolute right-0 z-50 mt-1.5 min-w-[168px] overflow-hidden rounded-lg border border-border bg-card shadow-elevated"
           >
             {items.map((item) => (
@@ -345,9 +336,9 @@ function RowMenu({
                 {item.label}
               </button>
             ))}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      
     </div>
   );
 }
@@ -365,11 +356,7 @@ function MobileBookingCard({
   const hasExpandable = !!(b.email || b.notes);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.15 }}
+    <div
       className="px-4 py-3.5 hover:bg-off-white/60 transition-colors"
     >
       {/* ── Row 1: avatar + name + status badge ── */}
@@ -459,27 +446,21 @@ function MobileBookingCard({
             aria-label={isExpanded ? "Hide details" : "Show more details"}
             className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
           >
-            <motion.span
-              animate={{ rotate: isExpanded ? 180 : 0 }}
-              transition={{ duration: 0.18 }}
+            <span
               className="inline-flex"
             >
               <ChevronDown className="h-3.5 w-3.5" />
-            </motion.span>
+            </span>
             {isExpanded ? "Less" : "More"}
           </button>
         </div>
       )}
 
       {/* ── Expandable section: email + notes ── */}
-      <AnimatePresence initial={false}>
+      
         {isExpanded && hasExpandable && (
-          <motion.div
+          <div
             key="expanded"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.18, ease: "easeInOut" }}
             className="overflow-hidden"
           >
             <div className="ml-[52px] mt-2 space-y-1.5 border-t border-border pt-2.5">
@@ -504,10 +485,10 @@ function MobileBookingCard({
                 </div>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
-    </motion.div>
+      
+    </div>
   );
 }
 
@@ -588,24 +569,18 @@ function DateFilterDropdown({ value, onChange }) {
           aria-hidden="true"
         />
         <span>{selected?.label}</span>
-        <motion.span
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.15 }}
+        <span
           className="inline-flex"
         >
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-        </motion.span>
+        </span>
       </button>
 
-      <AnimatePresence>
+      
         {open && (
-          <motion.div
+          <div
             role="listbox"
             aria-label="Date range filter"
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.1 }}
             className="absolute left-0 z-50 mt-1.5 min-w-[216px] overflow-hidden rounded-lg border border-border bg-card shadow-elevated"
           >
             {DATE_FILTER_OPTIONS.map((opt) => {
@@ -646,9 +621,9 @@ function DateFilterDropdown({ value, onChange }) {
                 </button>
               );
             })}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      
     </div>
   );
 }
@@ -1001,13 +976,9 @@ export default function Bookings() {
       </div>
 
       {/* ── Active search banner ──────────────────────────── */}
-      <AnimatePresence>
+      
         {search && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.15 }}
+          <div
             className="flex items-center justify-between rounded-lg border border-dashed px-4 py-2.5 text-sm"
             style={{ borderColor: `${CRIMSON}40`, background: `${CRIMSON}08`, color: CRIMSON }}
           >
@@ -1031,9 +1002,9 @@ export default function Bookings() {
             >
               <X className="h-3.5 w-3.5" />
             </button>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      
 
       {/* ── Table + Cards section ─────────────────────────── */}
       <section className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
@@ -1047,18 +1018,16 @@ export default function Bookings() {
               {emptyMessage}
             </p>
           ) : (
-            <AnimatePresence initial={false}>
-              {bookings.map((b) => (
-                <MobileBookingCard
-                  key={b.id}
-                  b={b}
-                  search={search}
-                  expandedId={expandedCardId}
-                  onToggle={handleCardToggle}
-                  {...rowActionProps(b)}
-                />
-              ))}
-            </AnimatePresence>
+            bookings.map((b) => (
+              <MobileBookingCard
+                key={b.id}
+                b={b}
+                search={search}
+                expandedId={expandedCardId}
+                onToggle={handleCardToggle}
+                {...rowActionProps(b)}
+              />
+            ))
           )}
         </div>
 
@@ -1091,18 +1060,15 @@ export default function Bookings() {
                   </td>
                 </tr>
               ) : (
-                <AnimatePresence initial={false}>
-                  {bookings.map((b) => {
-                    const rowStyle =
-                      b.status === "auto_completed"
+                bookings.map((b) => {
+                  const rowStyle =
+                    b.status === "auto_completed"
+                      ? { background: "#FFFBEB" }
+                      : undefined;
 
-                    return (
-                      <motion.tr
+                  return (
+                    <tr
                         key={b.id}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.15 }}
                         style={rowStyle}
                         className="transition hover:bg-off-white/60"
                       >
@@ -1160,10 +1126,9 @@ export default function Bookings() {
                         <td className="px-3 py-3.5 text-center">
                           <RowMenu booking={b} {...rowActionProps(b)} />
                         </td>
-                      </motion.tr>
+                      </tr>
                     );
-                  })}
-                </AnimatePresence>
+                  })
               )}
             </tbody>
           </table>

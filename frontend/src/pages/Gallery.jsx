@@ -1,6 +1,5 @@
 // src/pages/Gallery.jsx
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { galleryApi } from "../api/index";
@@ -68,12 +67,10 @@ function PosterMedia({ src, type, alt, className }) {
 /* ─── Story bubble ───────────────────────────────────────────── */
 function StoryBubble({ cat, isActive, onClick }) {
   return (
-    <motion.button
+    <button
       type="button"
       onClick={() => onClick(cat.value)}
       className="flex flex-col items-center gap-2 focus-visible:outline-none group flex-shrink-0"
-      whileTap={{ scale: 0.93 }}
-      transition={{ type: "spring", stiffness: 400, damping: 25 }}
     >
       {/* Ring + avatar */}
       <div
@@ -84,6 +81,7 @@ function StoryBubble({ cat, isActive, onClick }) {
             : "transparent",
           boxShadow: isActive ? `0 0 0 2px white, 0 0 0 4px ${cat.ring}` : "0 0 0 2px #e5e7eb",
         }}
+        
       >
         <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-[88px] lg:h-[88px] rounded-full overflow-hidden bg-gray-100 relative">
           {cat.img ? (
@@ -96,7 +94,8 @@ function StoryBubble({ cat, isActive, onClick }) {
           ) : (
             <div
               className="w-full h-full flex items-center justify-center text-3xl"
-              style={{ background: `${cat.color}15` }}
+              style={{ background: `${cat.color}15`
+        }}
             >
               {cat.emoji}
             </div>
@@ -118,7 +117,7 @@ function StoryBubble({ cat, isActive, onClick }) {
       >
         {cat.label}
       </span>
-    </motion.button>
+    </button>
   );
 }
 
@@ -133,18 +132,13 @@ function EventCard({ item, index, onClick }) {
     : null;
 
   return (
-    <motion.button
+    <button
       type="button"
       onClick={onClick}
       className="group relative w-full overflow-hidden rounded-2xl bg-gray-100 shadow-sm
                  border border-gray-200 hover:shadow-lg transition-shadow duration-300
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
       style={{ aspectRatio: "3/4" }}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.06, duration: 0.35 }}
-      whileHover={{ y: -4 }}
-      whileTap={{ scale: 0.98 }}
     >
       {item.media_url ? (
         <PosterMedia
@@ -189,7 +183,7 @@ function EventCard({ item, index, onClick }) {
         )}
         <div className="mt-1.5 h-0.5 w-6 bg-purple-400 group-hover:w-12 transition-all duration-300" />
       </div>
-    </motion.button>
+    </button>
   );
 }
 
@@ -307,13 +301,9 @@ export default function Gallery() {
 
       {/* ── Active category label ────────────────────────── */}
       <div className="mx-auto max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl px-4 sm:px-6 lg:px-8 py-5">
-        <AnimatePresence mode="wait">
-          <motion.div
+        
+          <div
             key={activeTab}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.2 }}
             className="flex items-center gap-3"
           >
             <div
@@ -337,19 +327,15 @@ export default function Gallery() {
                   : "Belt exams · Sparring · Forms"}
               </p>
             </div>
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        
       </div>
 
       {/* ── Content ─────────────────────────────────────── */}
       <div className="mx-auto max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl px-4 sm:px-6 lg:px-8 pb-20">
-        <AnimatePresence mode="wait">
-          <motion.div
+        
+          <div
             key={activeTab}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
           >
             {isSport && (
               <MediaGrid
@@ -376,8 +362,8 @@ export default function Gallery() {
                 />
               </>
             )}
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        
       </div>
 
     </PublicLayout>

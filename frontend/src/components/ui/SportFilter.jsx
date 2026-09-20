@@ -1,7 +1,6 @@
 // components/ui/SportFilter.jsx
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { CRIMSON, GREEN } from "../../constants/brand";
 
 const SPORT_OPTIONS = [
@@ -57,26 +56,19 @@ export function SportFilter({ value, onChange }) {
           {selected.emoji ?? "🏅"}
         </span>
         <span>{selected.label}</span>
-        <motion.span
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.15 }}
-          className="inline-flex"
+        <span
+          className={["inline-flex transition-transform duration-150", open ? "rotate-180" : ""].join(" ")}
         >
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-        </motion.span>
+        </span>
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
+      {open && (
+          <div
             role="listbox"
             aria-label="Sport filter"
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.1 }}
             className="absolute left-0 z-50 mt-1.5 min-w-[180px] overflow-hidden
-                       rounded-lg border border-border bg-card shadow-elevated"
+                       animate-fade-in rounded-md border border-border bg-card shadow-elevated"
           >
             {SPORT_OPTIONS.map((opt) => {
               const isSelected = value === opt.value;
@@ -109,9 +101,8 @@ export function SportFilter({ value, onChange }) {
                 </button>
               );
             })}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
     </div>
   );
 }

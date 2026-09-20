@@ -1,7 +1,6 @@
 // src/pages/admin/AdminGallery.jsx
 import { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { Upload, Trash2, ImageIcon, Video, ChevronDown } from "lucide-react";
 import { galleryApi } from "../../api/index";
@@ -35,11 +34,9 @@ function UploadProgress({ progress }) {
         <span>{progress}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <motion.div
-          className="h-full rounded-full bg-crimson"
-          initial={{ width: 0 }}
-          animate={{ width: `${progress}%` }}
-          transition={{ ease: "linear" }}
+        <div
+          className="h-full rounded-full bg-crimson transition-[width] duration-200 ease-linear"
+          style={{ width: `${progress}%` }}
         />
       </div>
     </div>
@@ -138,23 +135,19 @@ function MediaList({ items, isLoading, onDelete, showEventDate = false, emptyLab
 
   return (
     <div className="space-y-1">
-      <AnimatePresence initial={false}>
+      
         {visibleItems.map((item) => (
-          <motion.div
+          <div
             key={item.id}
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.15 }}
           >
             <AdminMediaListItem
               item={item}
               onDelete={() => onDelete(item)}
               showEventDate={showEventDate}
             />
-          </motion.div>
+          </div>
         ))}
-      </AnimatePresence>
+      
 
       {remaining > 0 && (
         <div className="flex justify-center pt-1.5">
