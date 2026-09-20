@@ -1,6 +1,5 @@
 // src/hooks/useSocket.js
 import { useEffect, useRef } from "react";
-import { io } from "socket.io-client";
 
 // In production: VITE_SOCKET_URL points directly to Railway.
 // WebSockets can't go through Vercel's proxy — API calls use /api instead.
@@ -8,28 +7,49 @@ import { io } from "socket.io-client";
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL ?? "http://localhost:5000";
 
 // ── Module-scope socket reference ─────────────────────────────
-// Kept as a module singleton so that a single persistent connection
-// is shared across all hook consumers on the same page.
-// IMPORTANT: the socket is created with autoConnect: false so that
-// it only connects when connectSocket() is explicitly called.
+// `socket.io-client` is now dynamically imported — it never enters the
+// initial JS payload. Public pages that don't open a socket (most of
+// them) no longer pay for this library at all. The vendor-socket chunk
+// (already split out in vite.config.js manualChunks) is fetched on
+// first connectSocket() call and cached by the browser after that.
 let _socket = null;
+let _socketPromise = null;
+let _epoch = 0; // bumped on disconnect to invalidate any in-flight load
 
-function createSocket() {
-  return io(SOCKET_URL, {
-    withCredentials: true,
-    transports: ["websocket", "polling"],
-    autoConnect: false,   // ← never connect until auth is confirmed
-    reconnectionAttempts: 5,
-    reconnectionDelay: 2_000,
-    reconnectionDelayMax: 10_000,
+async function loadSocket() {
+  if (_socket) return _socket;
+  if (_socketPromise) return _socketPromise;
+
+  const epoch = _epoch;
+  _socketPromise = import("socket.io-client").then(({ io }) => {
+    _socketPromise = null;
+    // disconnectSocket() ran while the chunk was still loading — bail
+    if (epoch !== _epoch) return null;
+
+    _socket = io(SOCKET_URL, {
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+      autoConnect: false, // never connect until auth is confirmed
+      reconnectionAttempts: 5,
+      reconnectionDelay: 2_000,
+      reconnectionDelayMax: 10_000,
+    });
+    return _socket;
   });
+
+  return _socketPromise;
 }
 
-/** Call after successful authentication. */
-export const connectSocket = () => {
-  if (!_socket) _socket = createSocket();
-  if (!_socket.connected) _socket.connect();
-  return _socket;
+/**
+ * Call after successful authentication.
+ * Now async — loads socket.io-client on first call, no-ops on later ones.
+ * Existing callers that don't `await` this (AuthProvider's fire-and-forget
+ * calls) keep working exactly as before.
+ */
+export const connectSocket = async () => {
+  const socket = await loadSocket();
+  if (socket && !socket.connected) socket.connect();
+  return socket;
 };
 
 /**
@@ -38,11 +58,13 @@ export const connectSocket = () => {
  * with the correct session cookie.
  */
 export const disconnectSocket = () => {
+  _epoch++; // invalidate any load() in flight
   if (_socket) {
     _socket.disconnect();
     _socket.removeAllListeners();
     _socket = null;
   }
+  _socketPromise = null;
 };
 
 // ── Event names ────────────────────────────────────────────────
@@ -89,39 +111,43 @@ export const useSocket = ({
   }); // intentionally no dep array — runs every render, costs nothing
 
   useEffect(() => {
-  if (!isAuthenticated && !publicSlotEvents) return;
+    if (!isAuthenticated && !publicSlotEvents) return;
 
-  // ── Delay public slot socket so it doesn't block first render ──
-  // Admin connections are immediate; public pages wait 3s
-  const delay = publicSlotEvents && !isAuthenticated ? 3000 : 0;
+    // ── Delay public slot socket so it doesn't block first render ──
+    // Admin connections are immediate; public pages wait 3s
+    const delay = publicSlotEvents && !isAuthenticated ? 3000 : 0;
 
-  let cleanup = () => {};
+    let cancelled = false;
+    let cleanup = () => {};
 
-  const timer = setTimeout(() => {
-    const socket = connectSocket();
+    const timer = setTimeout(() => {
+      connectSocket().then((socket) => {
+        if (cancelled || !socket) return;
 
-    const handlers = {};
-    if (publicSlotEvents || onSlotUpdated)
-      handlers["slot:updated"] = (d) => handlersRef.current.onSlotUpdated?.(d);
-    if (publicSlotEvents || onSlotsBatch)
-      handlers["slots:batch"]  = (d) => handlersRef.current.onSlotsBatch?.(d);
-    if (isAuthenticated) {
-      handlers["booking:new"]       = (d) => handlersRef.current.onBookingNew?.(d);
-      handlers["booking:updated"]   = (d) => handlersRef.current.onBookingUpdated?.(d);
-      handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
-      handlers["notification:new"]  = (d) => handlersRef.current.onNotificationNew?.(d);
-    }
+        const handlers = {};
+        if (publicSlotEvents || onSlotUpdated)
+          handlers["slot:updated"] = (d) => handlersRef.current.onSlotUpdated?.(d);
+        if (publicSlotEvents || onSlotsBatch)
+          handlers["slots:batch"] = (d) => handlersRef.current.onSlotsBatch?.(d);
+        if (isAuthenticated) {
+          handlers["booking:new"] = (d) => handlersRef.current.onBookingNew?.(d);
+          handlers["booking:updated"] = (d) => handlersRef.current.onBookingUpdated?.(d);
+          handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
+          handlers["notification:new"] = (d) => handlersRef.current.onNotificationNew?.(d);
+        }
 
-    Object.entries(handlers).forEach(([event, fn]) => socket.on(event, fn));
+        Object.entries(handlers).forEach(([event, fn]) => socket.on(event, fn));
 
-    cleanup = () => {
-      Object.entries(handlers).forEach(([event, fn]) => socket.off(event, fn));
+        cleanup = () => {
+          Object.entries(handlers).forEach(([event, fn]) => socket.off(event, fn));
+        };
+      });
+    }, delay);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      cleanup();
     };
-  }, delay);
-
-  return () => {
-    clearTimeout(timer);
-    cleanup();
-  };
-}, [isAuthenticated, publicSlotEvents]);
-};
+  }, [isAuthenticated, publicSlotEvents]);
+};  

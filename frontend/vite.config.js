@@ -68,12 +68,6 @@ export default defineConfig({
           ) return "vendor-query";
 
           if (
-            id.includes("node_modules/framer-motion/") ||
-            id.includes("node_modules/motion-dom/") ||
-            id.includes("node_modules/motion/")
-          ) return "vendor-motion";
-
-          if (
             id.includes("node_modules/react-hook-form/") ||
             id.includes("node_modules/@hookform/") ||
             id.includes("node_modules/zod/")
@@ -107,7 +101,7 @@ export default defineConfig({
   },
 
   server: {
-    port: 5173,
+    port: 5174,
     proxy: {
       "/api": {
         target: "http://localhost:5000",
