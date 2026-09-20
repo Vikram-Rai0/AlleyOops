@@ -1,18 +1,7 @@
-import { motion } from "framer-motion";
-
-const isTouch = typeof window !== "undefined" &&
-  window.matchMedia("(hover: none)").matches;
 export default function MagneticButton({ children, className = "" }) {
-  if (isTouch) return <>{children}</>;
-
   return (
-    <motion.div                        // ← was motion.button
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.96 }}
-      transition={{ duration: 0.2 }}
-      className={className}
-    >
+    <span className={["inline-flex transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98]", className].filter(Boolean).join(" ")}>
       {children}
-    </motion.div>
+    </span>
   );
 }

@@ -1,15 +1,7 @@
-import { motion } from "framer-motion";
-
-export default function ZoomImage({ children, className }) {
+export default function ZoomImage({ children, className = "" }) {
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, scale: 1.08 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.8 }}
-    >
+    <div className={["overflow-hidden [&_img]:transition-transform [&_img]:duration-300 [&_img]:ease-out hover:[&_img]:scale-[1.02]", className].filter(Boolean).join(" ")}>
       {children}
-    </motion.div>
+    </div>
   );
 }

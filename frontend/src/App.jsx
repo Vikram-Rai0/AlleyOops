@@ -1,6 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Suspense, useEffect, lazy } from "react";
-import { LazyMotion, domAnimation } from "framer-motion";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useAuth } from "./context/AuthContext.js";
 import { AuthProvider } from "./context/AuthProvider.jsx";
@@ -60,7 +59,6 @@ function AppRoutes() {
   }, [location.pathname]);
 
   return (
-    <LazyMotion features={domAnimation}>
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public */}
@@ -103,7 +101,6 @@ function AppRoutes() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </LazyMotion>
   );
 }
 
