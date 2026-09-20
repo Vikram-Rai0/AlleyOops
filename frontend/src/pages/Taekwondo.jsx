@@ -8,7 +8,6 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  Sparkles,
   Target,
   Heart,
   Trophy,
@@ -18,13 +17,6 @@ import PublicLayout from "../layouts/PublicLayout";
 import { PiMedalMilitaryLight } from "react-icons/pi";
 import { LiaUserNinjaSolid } from "react-icons/lia";
 
-import StaggerContainer from "../components/animations/StaggerContainer";
-import StaggerItem from "../components/animations/StaggerItem";
-import MagneticButton from "../components/animations/MagneticButton";
-import ZoomImage from "../components/animations/ZoomImage";
-import ScaleReveal from "../components/animations/ScaleReveal";
-import BlurReveal from "../components/animations/BlurReveal";
-import SlideRight from "../components/animations/SlideRight";
 
 /* -------------------------------------------------------------------------- */
 /*                                   DATA                                     */
@@ -154,34 +146,18 @@ function TaekwondoHero() {
       aria-labelledby="taekwondo-heading"
       className="relative isolate overflow-hidden text-white"
     >
-      {/* Ken-Burns keyframes — copied 1-to-1 from HomePage */}
+      {/* Hero height */}
       <style>{`
-        @keyframes hKBIn {
-          from { transform: scale(1.00) translate(0px,   0px); }
-          to   { transform: scale(1.10) translate(-10px, -5px); }
-        }
-        @keyframes hKBOut {
-          from { transform: scale(1.10) translate(-10px, -5px); }
-          to   { transform: scale(1.00) translate(0px,   0px); }
-        }
-        .hero-kb-even { animation: hKBIn  8s ease-in-out infinite alternate; }
-        .hero-kb-odd  { animation: hKBOut 8s ease-in-out infinite alternate; }
-
-        .tkd-hero-wrap {
+        .sport-hero-wrap {
           height: 100vh;
           height: 100svh;
           min-height: 580px;
           max-height: 920px;
         }
-
-        @media (prefers-reduced-motion: reduce) {
-          .hero-kb-even,
-          .hero-kb-odd { animation: none; }
-        }
       `}</style>
 
-      {/* Slide stack */}
-      <div className="tkd-hero-wrap relative">
+{/* Slide stack */}
+      <div className="sport-hero-wrap relative">
         {TKD_SLIDES.map((slide, i) => (
           <div
             key={i}
@@ -198,37 +174,31 @@ function TaekwondoHero() {
               decoding={i === 0 ? "sync" : "async"}
               width="1920"
               height="1080"
-              className={`absolute inset-0 w-full h-full object-cover object-center ${i % 2 === 0 ? "hero-kb-even" : "hero-kb-odd"
-                }`}
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
           </div>
         ))}
 
-        {/* Gradient overlay — same dual-gradient as HomePage */}
-        <div className="pointer-events-none absolute inset-0 z-10">
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
-        </div>
+        <div
+          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#191825]/90 via-[#191825]/35 to-[#191825]/20"
+          aria-hidden="true"
+        />
 
         {/* Text content */}
         <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
           <div className="container-page w-full">
             <div className="max-w-2xl mx-auto sm:mx-0 text-center sm:text-left">
 
-              <BlurReveal delay={0}>
+              
                 <span
                   className="block font-sans text-[10px] sm:text-[11px] font-bold
                              tracking-[0.26em] uppercase text-white/70 mb-3"
                 >
-                  <Sparkles
-                    className="inline h-3 w-3 text-[#C8341A] mr-1.5"
-                    aria-hidden="true"
-                  />
                   Kukkiwon-certified · WT style
                 </span>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.1}>
+              
                 <h1
                   id="taekwondo-heading"
                   className="font-display uppercase font-semibold leading-[0.88]
@@ -237,25 +207,25 @@ function TaekwondoHero() {
                 >
                   {"TAEKWONDO.\nFORGE YOUR SPIRIT."}
                 </h1>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.2}>
+              
                 <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8
                               leading-relaxed mx-auto sm:mx-0">
                   Train under master instructors in Kathmandu&apos;s most
                   disciplined dojang.
                 </p>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.3}>
+              
                 <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
-                  <MagneticButton>
+                  
                     <a
                       href="#programs"
                       className="group inline-flex items-center justify-center gap-2
-                                 rounded-3xl sm:rounded-3xl bg-[#C8341A]
+                                 rounded-md bg-[#C8341A]
                                  w-64 sm:w-auto px-7 py-[14px] text-sm font-semibold
-                                 shadow-cta transition hover:bg-[#b02e17] hover:scale-[1.02]
+                                 shadow-cta transition hover:bg-[#b02e17]
                                  focus:outline-none focus:ring-2 focus:ring-[#C8341A]
                                  focus:ring-offset-2 focus:ring-offset-black"
                     >
@@ -265,14 +235,14 @@ function TaekwondoHero() {
                         aria-hidden="true"
                       />
                     </a>
-                  </MagneticButton>
+                  
 
                   <a
                     href="#contact"
                     className="inline-flex items-center justify-center gap-2
-                               rounded-3xl sm:rounded-3xl border border-white/30
+                               rounded-md border border-white/30
                                bg-white/5 w-64 sm:w-auto px-7 py-[14px] text-sm
-                               font-semibold text-white backdrop-blur transition
+                               font-semibold text-white transition
                                hover:bg-white/10
                                focus:outline-none focus:ring-2 focus:ring-white
                                focus:ring-offset-2 focus:ring-offset-black"
@@ -280,7 +250,7 @@ function TaekwondoHero() {
                     Free trial class
                   </a>
                 </div>
-              </BlurReveal>
+              
             </div>
           </div>
         </div>
@@ -291,9 +261,8 @@ function TaekwondoHero() {
           aria-label="Previous slide"
           className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20 flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M11 14L6 9l5-5" stroke="currentColor" strokeWidth="1.75"
@@ -307,9 +276,8 @@ function TaekwondoHero() {
           aria-label="Next slide"
           className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20 flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M7 4l5 5-5 5" stroke="currentColor" strokeWidth="1.75"
@@ -349,23 +317,23 @@ function TaekwondoHero() {
       </div>
 
       {/* Stats bar — mirrors HomePage's dark stats bar */}
-      <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
-        <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
+      <div className="relative border-t border-white/10 bg-[#191825]">
+        
           {[
             ["3", "Programs"],
             ["6AM–8PM", "Open Daily"],
             ["Kukkiwon", "Certified"],
           ].map(([val, label]) => (
-            <StaggerItem key={label}>
+            
               <div className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
                   <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
                   <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
                 </div>
               </div>
-            </StaggerItem>
+            
           ))}
-        </StaggerContainer>
+        
       </div>
     </section>
   );
@@ -385,18 +353,18 @@ export default function Taekwondo() {
 
         {/* PILLARS */}
         <section className="container-page py-16 md:py-24">
-          <BlurReveal>
+          
             <span className="label-eyebrow block text-center sm:text-left">Why train with us</span>
             <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left font-semibold">
               More than martial arts.
             </h2>
-          </BlurReveal>
+          
 
-          <StaggerContainer className="mt-10 sm:mt-12 grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          
             {pillars.map((pillar) => {
               const Icon = pillar.icon;
               return (
-                <StaggerItem key={pillar.title}>
+                
                   <article className="rounded-lg border border-gray-200 bg-white p-5 sm:p-7 shadow-sm transition-transform duration-200 hover:-translate-y-1">
                     <div className="grid h-11 w-11 sm:h-12 sm:w-12 place-items-center rounded-lg bg-[#C8341A]/10 text-[#C8341A]">
                       <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
@@ -404,25 +372,25 @@ export default function Taekwondo() {
                     <h3 className="mt-4 sm:mt-5 font-display text-xl sm:text-2xl">{pillar.title}</h3>
                     <p className="mt-2 text-sm leading-relaxed text-gray-600">{pillar.description}</p>
                   </article>
-                </StaggerItem>
+                
               );
             })}
-          </StaggerContainer>
+          
         </section>
 
         {/* PROGRAMS */}
         <section id="programs" className="bg-[#F9F8F5] py-16 md:py-24">
           <div className="container-page">
-            <BlurReveal>
+            
               <span className="label-eyebrow block text-center sm:text-left">Programs</span>
               <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left font-semibold">
                 Built for every age.
               </h2>
-            </BlurReveal>
+            
 
-            <StaggerContainer className="mt-10 sm:mt-14 grid gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
+            
               {programs.map((program) => (
-                <StaggerItem key={program.id}>
+                
                   <article className="rounded-lg border border-gray-200 bg-white p-5 sm:p-8 shadow-sm transition-transform duration-200 hover:-translate-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-3xl sm:text-4xl" aria-hidden="true">{program.icon}</span>
@@ -444,26 +412,26 @@ export default function Taekwondo() {
                     </div>
                     <div className="mt-6 sm:mt-8 flex items-center justify-between border-t border-gray-200 pt-4 sm:pt-5">
                       <span className="font-display text-xl sm:text-2xl text-[#C8341A]">{program.price}</span>
-                      <MagneticButton>
+                      
                         <a
                           href="#contact"
                           className="text-sm font-semibold transition-colors duration-200 hover:text-[#C8341A] focus:outline-none focus:text-[#C8341A]"
                         >
                           Enroll →
                         </a>
-                      </MagneticButton>
+                      
                     </div>
                   </article>
-                </StaggerItem>
+                
               ))}
-            </StaggerContainer>
+            
           </div>
         </section>
 
         {/* BELTS */}
         <section className="container-page py-16 md:py-24">
           <div className="grid gap-10 sm:gap-12 lg:grid-cols-2">
-            <SlideRight>
+            
               <div className="text-center sm:text-left">
                 <span className="label-eyebrow block">The path</span>
                 <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
@@ -483,17 +451,17 @@ export default function Taekwondo() {
                   ))}
                 </ul>
               </div>
-            </SlideRight>
+            
 
-            <ScaleReveal>
+            
               <div className="rounded-lg border border-gray-200 bg-white p-5 sm:p-8 shadow-sm">
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <Target className="h-4 w-4 text-[#C8341A]" aria-hidden="true" />
                   Belt progression
                 </div>
-                <StaggerContainer className="mt-5 sm:mt-6 space-y-2 sm:space-y-3">
+                
                   {belts.map((belt, index) => (
-                    <StaggerItem key={belt.name}>
+                    
                       <div className="flex items-center gap-3 sm:gap-4 rounded-lg border border-gray-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3">
                         <span className="grid h-7 w-7 sm:h-8 sm:w-8 flex-shrink-0 place-items-center rounded-full bg-gray-100 text-sm font-medium">
                           {index + 1}
@@ -506,27 +474,27 @@ export default function Taekwondo() {
                           {belt.name}
                         </span>
                       </div>
-                    </StaggerItem>
+                    
                   ))}
-                </StaggerContainer>
+                
               </div>
-            </ScaleReveal>
+            
           </div>
         </section>
 
         {/* INSTRUCTORS */}
         <section className="bg-[#191825] py-16 text-white md:py-24">
           <div className="container-page">
-            <BlurReveal>
+            
               <span className="label-eyebrow block text-center sm:text-left text-white/60">Masters</span>
               <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl text-center sm:text-left font-semibold">
                 Train with certified masters.
               </h2>
-            </BlurReveal>
-            <StaggerContainer className="mt-10 sm:mt-14 grid gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
+            
+            
               {instructors.map((instructor) => (
-                <StaggerItem key={instructor.id}>
-                  <article className="rounded-lg border border-white/10 bg-white/5 p-5 sm:p-7 backdrop-blur-sm">
+                
+                  <article className="rounded-lg border border-white/10 bg-white/5 p-5 sm:p-7-sm">
                     <div className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-[#C8341A]/20 text-[#C8341A]">
                       <Award className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
                     </div>
@@ -538,43 +506,43 @@ export default function Taekwondo() {
                       <span>{instructor.years}</span>
                     </div>
                   </article>
-                </StaggerItem>
+                
               ))}
-            </StaggerContainer>
+            
           </div>
         </section>
 
         {/* CTA */}
         <section id="contact" className="bg-[#C8341A] text-white">
           <div className="container-page py-16 sm:py-20 text-center">
-            <ScaleReveal>
+            
               <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl font-semibold">
                 Your first class is on us.
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-white/85">
                 Walk in for a free trial class.
               </p>
-            </ScaleReveal>
-            <BlurReveal delay={0.15}>
+            
+            
               <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                <MagneticButton>
+                
                   <a
                     href="tel:+97714001234"
-                    className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-3xl bg-white w-64 sm:w-auto px-8 py-4 font-semibold text-[#C8341A] transition-colors duration-200 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#C8341A]"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-white w-64 sm:w-auto px-8 py-4 font-semibold text-[#C8341A] transition-colors duration-200 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#C8341A]"
                   >
                     Call +977 1 4001234
                   </a>
-                </MagneticButton>
-                <MagneticButton>
+                
+                
                   <Link
                     to="/"
-                    className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-3xl border border-white/40 bg-white/5 w-64 sm:w-auto px-8 py-4 font-semibold transition-colors duration-200 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#C8341A]"
+                    className="inline-flex items-center justify-center gap-2 rounded-md border border-white/40 bg-white/5 w-64 sm:w-auto px-8 py-4 font-semibold transition-colors duration-200 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#C8341A]"
                   >
                     Back to home
                   </Link>
-                </MagneticButton>
+                
               </div>
-            </BlurReveal>
+            
           </div>
         </section>
 

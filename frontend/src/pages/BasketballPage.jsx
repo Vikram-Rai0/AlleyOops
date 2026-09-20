@@ -10,19 +10,12 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  Sparkles,
   Star,
 } from "lucide-react";
 import PublicLayout from "../layouts/PublicLayout";
 import { CiTrophy, CiStar } from "react-icons/ci";
 import { PiBasketballLight } from "react-icons/pi";
 
-import StaggerContainer from "../components/animations/StaggerContainer";
-import StaggerItem from "../components/animations/StaggerItem";
-import MagneticButton from "../components/animations/MagneticButton";
-import ScaleReveal from "../components/animations/ScaleReveal";
-import BlurReveal from "../components/animations/BlurReveal";
-import SlideRight from "../components/animations/SlideRight";
 
 /* ─── Brand accent ──────────────────────────────────────────── */
 const ACCENT = "#C8341A";
@@ -154,34 +147,18 @@ function BasketballHero() {
   return (
   <section aria-labelledby="basketball-heading" className="relative isolate overflow-hidden text-white w-full">
 
-      {/* Ken-Burns keyframes */}
+      {/* Hero height */}
       <style>{`
-        @keyframes bbKBIn {
-          from { transform: scale(1.00) translate(0px,   0px); }
-          to   { transform: scale(1.10) translate(-10px, -5px); }
-        }
-        @keyframes bbKBOut {
-          from { transform: scale(1.10) translate(-10px, -5px); }
-          to   { transform: scale(1.00) translate(0px,   0px); }
-        }
-        .bb-kb-even { animation: bbKBIn  8s ease-in-out infinite alternate; }
-        .bb-kb-odd  { animation: bbKBOut 8s ease-in-out infinite alternate; }
-
-        .bb-hero-wrap {
+        .sport-hero-wrap {
           height: 100vh;
           height: 100svh;
           min-height: 580px;
           max-height: 920px;
         }
-
-        @media (prefers-reduced-motion: reduce) {
-          .bb-kb-even,
-          .bb-kb-odd { animation: none; }
-        }
       `}</style>
 
-      {/* Slide stack */}
-      <div className="bb-hero-wrap relative">
+{/* Slide stack */}
+      <div className="sport-hero-wrap relative">
         {BB_SLIDES.map((slide, i) => (
           <div
             key={i}
@@ -198,37 +175,31 @@ function BasketballHero() {
               decoding={i === 0 ? "sync" : "async"}
               width="1920"
               height="1080"
-              className={`absolute inset-0 w-full h-full object-cover object-center ${i % 2 === 0 ? "bb-kb-even" : "bb-kb-odd"
-                }`}
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
           </div>
         ))}
 
-        {/* Gradient overlay — same dual-gradient as HomePage */}
-        <div className="pointer-events-none absolute inset-0 z-10">
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
-        </div>
+        <div
+          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#191825]/90 via-[#191825]/35 to-[#191825]/20"
+          aria-hidden="true"
+        />
 
         {/* Text content */}
         <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
           <div className="container-page w-full">
             <div className="max-w-2xl mx-auto sm:mx-0 text-center sm:text-left">
 
-              <BlurReveal delay={0}>
+              
                 <span
                   className="block font-sans text-[10px] sm:text-[11px] font-bold
                              tracking-[0.26em] uppercase text-white/70 mb-3"
                 >
-                  <Sparkles
-                    className="inline h-3 w-3 text-[#C8341A] mr-1.5"
-                    aria-hidden="true"
-                  />
                   NBA-spec court · Pro coaching staff
                 </span>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.1}>
+              
                 <h1
                   id="basketball-heading"
                   className="font-display uppercase font-semibold leading-[0.88]
@@ -237,25 +208,25 @@ function BasketballHero() {
                 >
                   {"BASKETBALL.\nTRAIN LIKE A PRO."}
                 </h1>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.2}>
+              
                 <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8
                               leading-relaxed mx-auto sm:mx-0">
                   Kathmandu&apos;s most advanced basketball program — from first
                   dribbles to professional-level conditioning.
                 </p>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.3}>
+              
                 <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
-                  <MagneticButton>
+                  
                     <a
                       href="#programs"
                       className="group inline-flex items-center justify-center gap-2
-                                 rounded-3xl sm:rounded-3xl bg-[#C8341A]
+                                 rounded-md bg-[#C8341A]
                                  w-64 sm:w-auto px-7 py-[14px] text-sm font-semibold
-                                 shadow-cta transition hover:bg-[#b02e17] hover:scale-[1.02]
+                                 shadow-cta transition hover:bg-[#b02e17]
                                  focus:outline-none focus:ring-2 focus:ring-[#C8341A]
                                  focus:ring-offset-2 focus:ring-offset-black"
                     >
@@ -265,14 +236,14 @@ function BasketballHero() {
                         aria-hidden="true"
                       />
                     </a>
-                  </MagneticButton>
+                  
 
                   <a
                     href="#contact"
                     className="inline-flex items-center justify-center gap-2
-                               rounded-3xl sm:rounded-3xl border border-white/30
+                               rounded-md border border-white/30
                                bg-white/5 w-64 sm:w-auto px-7 py-[14px] text-sm
-                               font-semibold text-white backdrop-blur transition
+                               font-semibold text-white transition
                                hover:bg-white/10
                                focus:outline-none focus:ring-2 focus:ring-white
                                focus:ring-offset-2 focus:ring-offset-black"
@@ -280,7 +251,7 @@ function BasketballHero() {
                     Free trial session
                   </a>
                 </div>
-              </BlurReveal>
+              
             </div>
           </div>
         </div>
@@ -291,9 +262,8 @@ function BasketballHero() {
           aria-label="Previous slide"
           className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20 flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M11 14L6 9l5-5" stroke="currentColor" strokeWidth="1.75"
@@ -307,9 +277,8 @@ function BasketballHero() {
           aria-label="Next slide"
           className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20 flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M7 4l5 5-5 5" stroke="currentColor" strokeWidth="1.75"
@@ -349,23 +318,23 @@ function BasketballHero() {
       </div>
 
       {/* Stats bar — mirrors TaekwondoPage's dark stats bar */}
-      <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
-        <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
+      <div className="relative border-t border-white/10 bg-[#191825]">
+        
           {[
             ["3", "Training Levels"],
             ["NBA-Spec", "Court"],
             ["1,600+", "Lux Lighting"],
           ].map(([val, label]) => (
-            <StaggerItem key={label}>
+            
               <div className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
                   <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
                   <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
                 </div>
               </div>
-            </StaggerItem>
+            
           ))}
-        </StaggerContainer>
+        
       </div>
     </section>
   );
@@ -385,18 +354,18 @@ export default function BasketballPage() {
           {/* PILLARS                                                */}
           {/* ────────────────────────────────────────────────────── */}
           <section aria-labelledby="pillars-heading" className="container-page py-20 md:py-24">
-            <BlurReveal>
+            
               <span className="label-eyebrow">Why train with us</span>
               <h2 id="pillars-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                 More than just hoops.
               </h2>
-            </BlurReveal>
+            
 
-            <StaggerContainer className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            
               {pillars.map((p) => {
                 const Icon = p.icon;
                 return (
-                  <StaggerItem key={p.title}>
+                  
                     <article
                       className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
                                  transition-transform duration-200 hover:-translate-y-1"
@@ -412,10 +381,10 @@ export default function BasketballPage() {
                         {p.description}
                       </p>
                     </article>
-                  </StaggerItem>
+                  
                 );
               })}
-            </StaggerContainer>
+            
           </section>
 
           {/* ────────────────────────────────────────────────────── */}
@@ -423,16 +392,16 @@ export default function BasketballPage() {
           {/* ────────────────────────────────────────────────────── */}
           <section id="programs" aria-labelledby="programs-heading" className="bg-[#F9F8F5] py-20 md:py-24">
             <div className="container-page">
-              <BlurReveal>
+              
                 <span className="label-eyebrow">Programs</span>
                 <h2 id="programs-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                   Built for every level.
                 </h2>
-              </BlurReveal>
+              
 
-              <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              
                 {programs.map((program) => (
-                  <StaggerItem key={program.id}>
+                  
                     <article
                       className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
                                  transition-transform duration-200 hover:-translate-y-1"
@@ -479,7 +448,7 @@ export default function BasketballPage() {
                         >
                           {program.price}
                         </span>
-                        <MagneticButton>
+                        
                           <a
                             href="#contact"
                             aria-label={`Enroll in ${program.title}`}
@@ -490,12 +459,12 @@ export default function BasketballPage() {
                             Enroll
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </a>
-                        </MagneticButton>
+                        
                       </div>
                     </article>
-                  </StaggerItem>
+                  
                 ))}
-              </StaggerContainer>
+              
             </div>
           </section>
 
@@ -504,7 +473,7 @@ export default function BasketballPage() {
           {/* ────────────────────────────────────────────────────── */}
           <section aria-labelledby="court-heading" className="container-page py-20 md:py-24">
             <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-              <SlideRight>
+              
                 <div>
                   <span className="label-eyebrow">The court</span>
                   <h2 id="court-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold  ">
@@ -530,17 +499,17 @@ export default function BasketballPage() {
                     ))}
                   </ul>
                 </div>
-              </SlideRight>
+              
 
-              <ScaleReveal>
-                <StaggerContainer className="grid grid-cols-2 gap-4">
+              
+                
                   {[
                     { k: "28m", l: "Court length" },
                     { k: "15m", l: "Court width" },
                     { k: "6.75m", l: "3-point arc" },
                     { k: "1,600+", l: "Lux lighting" },
                   ].map((s) => (
-                    <StaggerItem key={s.l}>
+                    
                       <div
                         className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm
                                    transition-transform duration-200 hover:-translate-y-1"
@@ -555,10 +524,10 @@ export default function BasketballPage() {
                           {s.l}
                         </div>
                       </div>
-                    </StaggerItem>
+                    
                   ))}
-                </StaggerContainer>
-              </ScaleReveal>
+                
+              
             </div>
           </section>
 
@@ -567,18 +536,18 @@ export default function BasketballPage() {
           {/* ────────────────────────────────────────────────────── */}
           <section aria-labelledby="coaches-heading" className="bg-[#191825] py-20 text-white md:py-24">
             <div className="container-page">
-              <BlurReveal>
+              
                 <span className="label-eyebrow text-white/75">Coaching staff</span>
                 <h2 id="coaches-heading" className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                   Coached by the best.
                 </h2>
-              </BlurReveal>
+              
 
-              <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              
                 {coaches.map((c) => (
-                  <StaggerItem key={c.id}>
+                  
                     <article
-                      className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+                      className="rounded-lg border border-white/10 bg-white/5 p-7-sm
                                  transition-transform duration-200 hover:-translate-y-1"
                     >
                       <div
@@ -595,9 +564,9 @@ export default function BasketballPage() {
                         <span>{c.years}</span>
                       </div>
                     </article>
-                  </StaggerItem>
+                  
                 ))}
-              </StaggerContainer>
+              
             </div>
           </section>
 
@@ -606,7 +575,7 @@ export default function BasketballPage() {
           {/* ────────────────────────────────────────────────────── */}
           <section id="contact" aria-labelledby="cta-heading" style={{ background: ACCENT }} className="text-white">
             <div className="container-page py-20 text-center">
-              <ScaleReveal>
+              
                 <h2 id="cta-heading" className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold lg:text-7xl">
                   Your first session is free.
                 </h2>
@@ -614,11 +583,11 @@ export default function BasketballPage() {
                   Drop in for a complimentary trial at any skill level — no
                   experience needed.
                 </p>
-              </ScaleReveal>
+              
 
-              <BlurReveal delay={0.15}>
+              
                 <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                  <MagneticButton>
+                  
                     <a
                       href="tel:+97714001234"
                       aria-label="Call us at +977 1 4001234"
@@ -629,9 +598,9 @@ export default function BasketballPage() {
                     >
                       Call +977 1 4001234
                     </a>
-                  </MagneticButton>
+                  
 
-                  <MagneticButton>
+                  
                     <Link
                       to="/"
                       className="inline-flex items-center gap-2 rounded-3xl border border-white/40
@@ -641,9 +610,9 @@ export default function BasketballPage() {
                     >
                       Back to home
                     </Link>
-                  </MagneticButton>
+                  
                 </div>
-              </BlurReveal>
+              
             </div>
           </section>
         </main>

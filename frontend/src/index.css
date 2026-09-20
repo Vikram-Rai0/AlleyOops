@@ -239,21 +239,9 @@ body {
   /* ── Buttons ── */
   .btn-cta {
     @apply inline-flex items-center justify-center gap-2
-           text-white font-semibold px-6 py-3 rounded-xl
-           transition-all duration-200 shadow-cta;
-    background: var(--gradient-primary);
-    transform: translateZ(0); /* promote to GPU layer */
-    /* will-change removed from static state — don't waste GPU memory on all buttons */
-  }
-  .btn-cta:hover,
-  .btn-cta:focus-visible {
-    @apply shadow-cta-hover;
-    transform: translateY(-1px) translateZ(0);
-    will-change: transform; /* hint only while interaction is likely */
-  }
-  .btn-cta:active {
-    transform: translateY(0) translateZ(0);
-    will-change: auto; /* release the layer after press */
+           bg-primary text-white font-semibold px-6 py-3 rounded-md
+           transition-colors duration-150 shadow-cta
+           hover:bg-primary-hover;
   }
 
   .btn-primary {

@@ -1,5 +1,5 @@
 // src/pages/HomePage.jsx
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../hooks/useSocket";
@@ -9,14 +9,6 @@ import { ArrowRight } from "lucide-react";
 import PublicLayout from "../layouts/PublicLayout";
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
-import FadeUp from "../components/animations/FadeUp";
-import MagneticButton from "../components/animations/MagneticButton";
-import StaggerContainer from "../components/animations/StaggerContainer";
-import StaggerItem from "../components/animations/StaggerItem";
-import ZoomImage from "../components/animations/ZoomImage";
-import ScaleReveal from "../components/animations/ScaleReveal";
-import BlurReveal from "../components/animations/BlurReveal";
-import SlideRight from "../components/animations/SlideRight";
 import {
   BasketballIcon,
   PickleballIcon,
@@ -44,35 +36,22 @@ function Hero() {
     [total],
   );
 
+  const pageVisible = usePageVisible();
+
   useEffect(() => {
-    const id = setInterval(() => setCurrent((c) => (c + 1) % total), 3000);
+    if (!pageVisible) return;
+    const id = setInterval(() => setCurrent((c) => (c + 1) % total), 5000);
     return () => clearInterval(id);
-  }, [total]);
+  }, [total, pageVisible]);
 
   return (
     <section className="relative isolate overflow-hidden text-white w-full">
       <style>{`
-        @keyframes hKBIn {
-          from { transform: scale(1.00) translate(0px,   0px); }
-          to   { transform: scale(1.10) translate(-10px, -5px); }
-        }
-        @keyframes hKBOut {
-          from { transform: scale(1.10) translate(-10px, -5px); }
-          to   { transform: scale(1.00) translate(0px,   0px); }
-        }
-        .hero-kb-even { animation: hKBIn  8s ease-in-out infinite alternate; }
-        .hero-kb-odd  { animation: hKBOut 8s ease-in-out infinite alternate; }
- 
         .hero-wrap {
           height: 100vh;
           height: 100svh;
           min-height: 580px;
           max-height: 920px;
-        }
- 
-        @media (prefers-reduced-motion: reduce) {
-          .hero-kb-even,
-          .hero-kb-odd { animation: none; }
         }
       `}</style>
 
@@ -94,17 +73,15 @@ function Hero() {
               decoding={i === 0 ? "sync" : "async"}
               width="1920"
               height="1080"
-              className={`absolute inset-0 w-full h-full object-cover object-center ${i % 2 === 0 ? "hero-kb-even" : "hero-kb-odd"
-                }`}
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
           </div>
         ))}
 
-        {/* Gradient overlay */}
-        <div className="pointer-events-none absolute inset-0 z-10">
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
-        </div>
+        <div
+          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#191825]/90 via-[#191825]/35 to-[#191825]/20"
+          aria-hidden="true"
+        />
 
         {/* Static text content */}
         <div className="absolute inset-0 z-20 flex items-center mt-10">
@@ -129,22 +106,21 @@ function Hero() {
               </p>
 
               <div className="flex flex-col xs:flex-row flex-wrap gap-3 justify-center sm:justify-start">
-                <MagneticButton>
+                
                   <Link
                     to="/book"
-                    className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-md bg-[#C8341A]
-       w-full xs:w-auto px-18 md:px-10 md:rounded-3xl py-[14px] text-sm font-semibold shadow-cta
-       transition hover:bg-[#b02e17] hover:scale-[1.02]"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-[#C8341A]
+       w-full xs:w-auto px-8 md:px-10 py-[14px] text-sm font-semibold shadow-cta
+       transition-colors hover:bg-[#b02e17]"
                   >
                     Book a Court →
                   </Link>
-                </MagneticButton>
+                
                 <a
                   href="#availability"
-                  className="inline-flex items-center justify-center gap-2 rounded-3xl sm:rounded-md border
-     border-white/30 bg-white/5 w-full xs:w-auto px-18 md:px-10 sm:px-7 md:rounded-3xl py-[14px] text-sm
-     font-semibold text-white backdrop-blur transition
-     hover:bg-white/10"
+                  className="inline-flex items-center justify-center gap-2 rounded-md border
+     border-white/25 bg-[#191825]/40 w-full xs:w-auto px-8 md:px-10 py-[14px] text-sm
+     font-semibold text-white transition-colors hover:bg-white/10"
                 >
                   View live availability
                 </a>
@@ -159,9 +135,9 @@ function Hero() {
           aria-label="Previous slide"
           className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20
+                     flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg
             width="18"
@@ -186,9 +162,9 @@ function Hero() {
           aria-label="Next slide"
           className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20
+                     flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg
             width="18"
@@ -241,14 +217,14 @@ function Hero() {
       </div>
 
       {/* Stats bar */}
-      <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
-        <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
+      <div className="relative border-t border-white/10 bg-[#191825]">
+        
           {[
             ["1", "Courts"],
             ["6AM–8PM", "Open Daily"],
             ["2h", "Confirmation"],
           ].map(([val, label]) => (
-            <StaggerItem key={label}>
+            
               <div className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
                   <div className="font-display text-3xl font-semibold md:text-4xl">
@@ -259,9 +235,9 @@ function Hero() {
                   </div>
                 </div>
               </div>
-            </StaggerItem>
+            
           ))}
-        </StaggerContainer>
+        
       </div>
     </section>
   );
@@ -294,7 +270,7 @@ function Sports() {
     >
       <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
-        <FadeUp>
+        
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12">
             <div>
               <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
@@ -307,7 +283,7 @@ function Sports() {
                 Two Sports - One Best-Class Court.
               </h2>
             </div>
-            <MagneticButton>
+            
               <button
                 onClick={() => navigate("/book")}
                 className="self-start sm:self-auto text-[#C8341A] font-bold text-sm flex items-center gap-1.5 group"
@@ -317,17 +293,17 @@ function Sports() {
                   →
                 </span>
               </button>
-            </MagneticButton>
+            
           </div>
-        </FadeUp>
+        
 
         {/* Sport cards */}
-        <StaggerContainer className="grid md:grid-cols-2 gap-4 sm:gap-6">
+        
           {sports.map((s) => (
-            <StaggerItem key={s.name}>
+            
               <div
                 onClick={() => navigate("/book")}
-                className="group bg-white border border-gray-200 shadow-sm rounded-xl cursor-pointer hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden"
+                className="group bg-white border border-gray-200 shadow-sm rounded-lg cursor-pointer hover:border-gray-300 hover:shadow-md transition-shadow duration-200 overflow-hidden"
               >
                 {/* Image header */}
                 <div className="h-40 sm:h-48 relative overflow-hidden">
@@ -340,7 +316,7 @@ function Sports() {
                     className="absolute inset-0 opacity-5"
                     style={{ background: s.color }}
                   />
-                  <span className="absolute top-3 left-3.5 text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded-full bg-black/30 text-white backdrop-blur-sm">
+                  <span className="absolute top-3 left-3.5 text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded bg-black/45 text-white">
                     {s.tag}
                   </span>
                 </div>
@@ -372,9 +348,9 @@ function Sports() {
                   </div>
                 </div>
               </div>
-            </StaggerItem>
+            
           ))}
-        </StaggerContainer>
+        
       </div>
     </section>
   );
@@ -409,7 +385,7 @@ function HowItWorks() {
     <section className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10">
       <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
-        <FadeUp>
+        
           <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
             How it works
           </p>
@@ -419,12 +395,12 @@ function HowItWorks() {
           >
             Booking in Four Simple Steps.
           </h2>
-        </FadeUp>
+        
 
         {/* Steps */}
-        <StaggerContainer className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10 mt-10 sm:mt-15">
+        
           {steps.map((s, i) => (
-            <StaggerItem key={s.n}>
+            
               <div className="relative">
                 {i < steps.length - 1 && (
                   <div className="hidden md:block absolute top-6 left-[calc(100%+8px)] h-[1px] w-[calc(100%-16px)] bg-gray-100" />
@@ -440,9 +416,9 @@ function HowItWorks() {
                   {s.desc}
                 </p>
               </div>
-            </StaggerItem>
+            
           ))}
-        </StaggerContainer>
+        
       </div>
     </section>
   );
@@ -489,8 +465,9 @@ function Availability() {
     queryKey: ["publicSlots"],
     queryFn: () => publicApi.getSlots(),
     select: (r) => r.data.data || { today: [], tomorrow: [], day_after: [] },
-    staleTime: 15_000,
-    refetchInterval: pageVisible ? 45_000 : false,
+    staleTime: 60_000,
+    // Socket invalidates on slot changes; long poll is a fallback only.
+    refetchInterval: pageVisible ? 120_000 : false,
   });
 
   const slots =
@@ -528,7 +505,7 @@ function Availability() {
     >
       <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
-        <FadeUp>
+        
           <div className="flex items-center gap-2.5 mb-3">
             <span className="w-2 h-2 rounded-full bg-[#C8341A] animate-pulse" />
             <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-[#C8341A]">
@@ -547,7 +524,7 @@ function Availability() {
             One court, both sports. If a slot is taken it's unavailable for all
             sports.
           </p>
-        </FadeUp>
+        
 
         {/* Day picker + counts */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
@@ -607,8 +584,8 @@ function Availability() {
         </div>
 
         {/* Slots grid */}
-        <ScaleReveal>
-          <div className="bg-gradient-to-b from-[#FEFEFE] via-[#FAF9F7] to-[#F9F8F5] rounded-lg border border-gray-100 shadow-sm p-5 sm:p-7">
+        
+          <div className="bg-[#FAF9F7] rounded-lg border border-gray-200 p-5 sm:p-7">
             {isLoading ? (
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5">
                 {Array.from({ length: 16 }).map((_, i) => (
@@ -682,7 +659,7 @@ function Availability() {
               · Times in NPT
             </p>
           </div>
-        </ScaleReveal>
+        
       </div>
     </section>
   );
@@ -698,7 +675,7 @@ function Location() {
 
       <div className="max-w-[77rem] mx-auto min-w-0">
         <div className="grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-start">
-          <SlideRight>
+          
             <div>
               <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
                 Find us
@@ -748,7 +725,7 @@ function Location() {
                   ),
                 )}
               </div>
-              <MagneticButton>
+              
                 <a
                   href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z"
                   target="_blank"
@@ -757,11 +734,11 @@ function Location() {
                 >
                   ↗ Get Directions
                 </a>
-              </MagneticButton>
+              
             </div>
-          </SlideRight>
+          
 
-          <ZoomImage className="rounded-lg overflow-hidden shadow-xl w-full h-[280px] sm:h-[380px] md:h-[600px] lg:h-[560px]">
+          
             <iframe
               title="Map"
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp"
@@ -769,7 +746,7 @@ function Location() {
               allowFullScreen
               loading="lazy"
             />
-          </ZoomImage>
+          
         </div>
       </div>
     </section>
@@ -808,7 +785,7 @@ function Training() {
     <section className="relative isolate overflow-hidden bg-[#191825] text-white">
       <div className="container-page py-20 md:py-28">
         {/* Header */}
-        <FadeUp>
+        
           <span className="label-eyebrow text-white/60">
             Three Sports One Destination
           </span>
@@ -819,12 +796,12 @@ function Training() {
             Whether you're on the court, at the net, or on the mat — we have a
             best program for you.
           </p>
-        </FadeUp>
+        
 
         {/* Offering cards */}
-        <StaggerContainer className="mt-12 grid sm:grid-cols-3 gap-5">
+        
           {offerings.map((o) => (
-            <StaggerItem key={o.name}>
+            
               <Link
                 to={o.href}
                 className="group rounded-xl border border-white/10 overflow-hidden
@@ -861,9 +838,9 @@ function Training() {
                   </div>
                 </div>
               </Link>
-            </StaggerItem>
+            
           ))}
-        </StaggerContainer>
+        
       </div>
     </section>
   );
@@ -881,7 +858,7 @@ function CTA() {
         }}
       />
       <div className="relative z-10 text-center max-w-4xl mx-auto">
-        <BlurReveal>
+        
           <h2
             className="font-display font-black uppercase text-white leading-[0.88] mb-4 sm:mb-5"
             style={{ fontSize: "clamp(34px,6vw,76px)" }}
@@ -890,21 +867,21 @@ function CTA() {
             <br />
             Your Court Now.
           </h2>
-        </BlurReveal>
+        
 
-        <FadeUp delay={0.2}>
+        
           <p className="text-white/65 text-sm sm:text-[15px] mb-8 sm:mb-10 font-light">
             No deposit required. Pay cash on arrival.
           </p>
-          <MagneticButton>
+          
             <Link
               to="/book"
-              className="inline-flex items-center gap-2.5 rounded-3xl md:rounded-3xl bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4  text-sm sm:text-[15px] hover:bg-red-50 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-black/20"
+              className="inline-flex items-center gap-2.5 rounded-md bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4 text-sm sm:text-[15px] hover:bg-red-50 transition-colors shadow-elevated"
             >
               Book a Court →
             </Link>
-          </MagneticButton>
-        </FadeUp>
+          
+        
       </div>
     </section>
   );

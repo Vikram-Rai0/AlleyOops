@@ -10,19 +10,12 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  Sparkles,
   Star,
   Activity,
 } from "lucide-react";
 import PublicLayout from "../layouts/PublicLayout";
 import { FaMedal } from "react-icons/fa";
 
-import StaggerContainer from "../components/animations/StaggerContainer";
-import StaggerItem from "../components/animations/StaggerItem";
-import MagneticButton from "../components/animations/MagneticButton";
-import ScaleReveal from "../components/animations/ScaleReveal";
-import BlurReveal from "../components/animations/BlurReveal";
-import SlideRight from "../components/animations/SlideRight";
 
 /* ─── Brand accent ───────────────────────────────────────────── */
 const ACCENT = "#1D7245";
@@ -186,34 +179,18 @@ function PickleballHero() {
       aria-labelledby="pickleball-heading"
       className="relative isolate overflow-hidden text-white"
     >
-      {/* Ken-Burns keyframes */}
+      {/* Hero height */}
       <style>{`
-        @keyframes pbKBIn {
-          from { transform: scale(1.00) translate(0px,   0px); }
-          to   { transform: scale(1.10) translate(-10px, -5px); }
-        }
-        @keyframes pbKBOut {
-          from { transform: scale(1.10) translate(-10px, -5px); }
-          to   { transform: scale(1.00) translate(0px,   0px); }
-        }
-        .pb-kb-even { animation: pbKBIn  8s ease-in-out infinite alternate; }
-        .pb-kb-odd  { animation: pbKBOut 8s ease-in-out infinite alternate; }
-
-        .pb-hero-wrap {
+        .sport-hero-wrap {
           height: 100vh;
           height: 100svh;
           min-height: 580px;
           max-height: 920px;
         }
-
-        @media (prefers-reduced-motion: reduce) {
-          .pb-kb-even,
-          .pb-kb-odd { animation: none; }
-        }
       `}</style>
 
-      {/* Slide stack */}
-      <div className="pb-hero-wrap relative">
+{/* Slide stack */}
+      <div className="sport-hero-wrap relative">
         {PB_SLIDES.map((slide, i) => (
           <div
             key={i}
@@ -230,39 +207,31 @@ function PickleballHero() {
               decoding={i === 0 ? "sync" : "async"}
               width="1920"
               height="1080"
-              className={`absolute inset-0 w-full h-full object-cover object-center ${
-                i % 2 === 0 ? "pb-kb-even" : "pb-kb-odd"
-              }`}
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
           </div>
         ))}
 
-        {/* Gradient overlay — same dual-gradient as HomePage */}
-        <div className="pointer-events-none absolute inset-0 z-10">
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
-        </div>
+        <div
+          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#191825]/90 via-[#191825]/35 to-[#191825]/20"
+          aria-hidden="true"
+        />
 
         {/* Text content */}
         <div className="absolute inset-0 z-20 flex items-center pb-35 sm:pb-34 md:pb-38">
           <div className="container-page w-full">
             <div className="max-w-2xl mx-auto sm:mx-0 text-center sm:text-left">
 
-              <BlurReveal delay={0}>
+              
                 <span
                   className="block font-sans text-[10px] sm:text-[11px] font-bold
                              tracking-[0.26em] uppercase text-white/70 mb-3"
                 >
-                  <Sparkles
-                    className="inline h-3 w-3 mr-1.5"
-                    style={{ color: ACCENT }}
-                    aria-hidden="true"
-                  />
                   Fastest-growing racquet sport · All ages welcome
                 </span>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.1}>
+              
                 <h1
                   id="pickleball-heading"
                   className="font-display uppercase font-semibold leading-[0.88]
@@ -271,25 +240,25 @@ function PickleballHero() {
                 >
                   {"PICKLEBALL.\nGET ADDICTED."}
                 </h1>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.2}>
+              
                 <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8
                               leading-relaxed mx-auto sm:mx-0">
                   Kathmandu&apos;s dedicated pickleball program — structured
                   coaching, open mixers, and competitive play for every rating level.
                 </p>
-              </BlurReveal>
+              
 
-              <BlurReveal delay={0.3}>
+              
                 <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
-                  <MagneticButton>
+                  
                     <a
                       href="#programs"
                       className="group inline-flex items-center justify-center gap-2
-                                 rounded-3xl sm:rounded-3xl
+                                 rounded-md
                                  w-64 sm:w-auto px-7 py-[14px] text-sm font-semibold
-                                 shadow-cta transition hover:scale-[1.02]
+                                 shadow-cta transition
                                  focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black"
                       style={{ background: ACCENT }}
                     >
@@ -299,14 +268,14 @@ function PickleballHero() {
                         aria-hidden="true"
                       />
                     </a>
-                  </MagneticButton>
+                  
 
                   <a
                     href="#contact"
                     className="inline-flex items-center justify-center gap-2
-                               rounded-3xl sm:rounded-3xl border border-white/30
+                               rounded-md border border-white/30
                                bg-white/5 w-64 sm:w-auto px-7 py-[14px] text-sm
-                               font-semibold text-white backdrop-blur transition
+                               font-semibold text-white transition
                                hover:bg-white/10
                                focus:outline-none focus:ring-2 focus:ring-white
                                focus:ring-offset-2 focus:ring-offset-black"
@@ -314,7 +283,7 @@ function PickleballHero() {
                     Join a mixer
                   </a>
                 </div>
-              </BlurReveal>
+              
             </div>
           </div>
         </div>
@@ -325,9 +294,8 @@ function PickleballHero() {
           aria-label="Previous slide"
           className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20 flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M11 14L6 9l5-5" stroke="currentColor" strokeWidth="1.75"
@@ -341,9 +309,8 @@ function PickleballHero() {
           aria-label="Next slide"
           className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
-                     bg-white/10 hover:bg-white/25 border border-white/20
-                     backdrop-blur-sm flex items-center justify-center text-white
-                     transition-all duration-200 hover:scale-110 active:scale-95"
+                     bg-black/35 hover:bg-black/50 border border-white/20 flex items-center justify-center text-white
+                     transition-colors duration-200"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M7 4l5 5-5 5" stroke="currentColor" strokeWidth="1.75"
@@ -384,23 +351,23 @@ function PickleballHero() {
       </div>
 
       {/* Stats bar — mirrors TaekwondoPage's dark stats bar */}
-      <div className="relative border-t border-white/10 bg-[#191825] backdrop-blur">
-        <StaggerContainer className="container-page grid grid-cols-3 divide-x divide-white/10">
+      <div className="relative border-t border-white/10 bg-[#191825]">
+        
           {[
             ["5+",      "Skill Levels"],
             ["All Ages","Welcome"],
             ["Open",    "Mixers Weekly"],
           ].map(([val, label]) => (
-            <StaggerItem key={label}>
+            
               <div className="flex items-center gap-4 px-4 py-6 md:px-8">
                 <div>
                   <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
                   <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
                 </div>
               </div>
-            </StaggerItem>
+            
           ))}
-        </StaggerContainer>
+        
       </div>
     </section>
   );
@@ -419,18 +386,18 @@ export default function PickleballPage() {
         {/* WHY PICKLEBALL                                         */}
         {/* ────────────────────────────────────────────────────── */}
         <section className="container-page py-20 md:py-24">
-          <BlurReveal>
+          
             <span className="label-eyebrow">Why pickleball</span>
             <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold leading-[0.88] ">
               Small court. Big fun.
             </h2>
-          </BlurReveal>
+          
 
-          <StaggerContainer className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          
             {pillars.map((p) => {
               const Icon = p.icon;
               return (
-                <StaggerItem key={p.title}>
+                
                   <article
                     className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
                                transition-transform duration-200 hover:-translate-y-1"
@@ -447,10 +414,10 @@ export default function PickleballPage() {
                       dangerouslySetInnerHTML={{ __html: p.description }}
                     />
                   </article>
-                </StaggerItem>
+                
               );
             })}
-          </StaggerContainer>
+          
         </section>
 
         {/* ────────────────────────────────────────────────────── */}
@@ -458,16 +425,16 @@ export default function PickleballPage() {
         {/* ────────────────────────────────────────────────────── */}
         <section id="programs" className="bg-[#F9F8F5] py-20 md:py-24">
           <div className="container-page">
-            <BlurReveal>
+            
               <span className="label-eyebrow">Programs</span>
               <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                 Your level, your pace.
               </h2>
-            </BlurReveal>
+            
 
-            <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            
               {programs.map((program) => (
-                <StaggerItem key={program.id}>
+                
                   <article
                     className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
                                transition-transform duration-200 hover:-translate-y-1"
@@ -514,7 +481,7 @@ export default function PickleballPage() {
                       >
                         {program.price}
                       </span>
-                      <MagneticButton>
+                      
                         <a
                           href="#contact"
                           className="text-sm font-semibold transition-colors duration-200 hover:opacity-70"
@@ -522,12 +489,12 @@ export default function PickleballPage() {
                         >
                           Enroll →
                         </a>
-                      </MagneticButton>
+                      
                     </div>
                   </article>
-                </StaggerItem>
+                
               ))}
-            </StaggerContainer>
+            
           </div>
         </section>
 
@@ -538,7 +505,7 @@ export default function PickleballPage() {
           <div className="grid gap-12 lg:grid-cols-2">
 
             {/* Skill rating ladder */}
-            <SlideRight>
+            
               <div>
                 <span className="label-eyebrow">The path</span>
                 <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
@@ -550,9 +517,9 @@ export default function PickleballPage() {
                   progress.
                 </p>
 
-                <StaggerContainer className="mt-8 space-y-3">
+                
                   {ratings.map((r, i) => (
-                    <StaggerItem key={r.level}>
+                    
                       <div
                         className="flex items-center gap-4 rounded-lg border border-gray-200
                                    bg-white px-4 py-3.5 transition-transform duration-150 hover:-translate-y-0.5"
@@ -578,14 +545,14 @@ export default function PickleballPage() {
                           </span>
                         )}
                       </div>
-                    </StaggerItem>
+                    
                   ))}
-                </StaggerContainer>
+                
               </div>
-            </SlideRight>
+            
 
             {/* Equipment card */}
-            <ScaleReveal>
+            
               <div className="rounded-lg border border-gray-200 bg-[#F9F8F5] p-8">
                 <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
                   <Activity
@@ -615,7 +582,7 @@ export default function PickleballPage() {
                   ))}
                 </ul>
               </div>
-            </ScaleReveal>
+            
           </div>
         </section>
 
@@ -624,18 +591,18 @@ export default function PickleballPage() {
         {/* ────────────────────────────────────────────────────── */}
         <section className="bg-[#191825] py-20 text-white md:py-24">
           <div className="container-page">
-            <BlurReveal>
+            
               <span className="label-eyebrow text-white/60">Coaching staff</span>
               <h2 className="mt-2 font-display text-4xl uppercase sm:text-5xl md:text-6xl font-semibold">
                 Certified. Passionate. Here for you.
               </h2>
-            </BlurReveal>
+            
 
-            <StaggerContainer className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            
               {coaches.map((c) => (
-                <StaggerItem key={c.id}>
+                
                   <article
-                    className="rounded-lg border border-white/10 bg-white/5 p-7 backdrop-blur-sm
+                    className="rounded-lg border border-white/10 bg-white/5 p-7-sm
                                transition-transform duration-200 hover:-translate-y-1"
                   >
                     <div
@@ -652,9 +619,9 @@ export default function PickleballPage() {
                       <span>{c.years}</span>
                     </div>
                   </article>
-                </StaggerItem>
+                
               ))}
-            </StaggerContainer>
+            
           </div>
         </section>
 
@@ -662,7 +629,7 @@ export default function PickleballPage() {
         {/* OPEN MIXER CTA STRIP                                   */}
         {/* ────────────────────────────────────────────────────── */}
         <section className="border-y border-gray-100 bg-white py-10">
-          <ScaleReveal>
+          
             <div className="container-page flex flex-col items-center justify-between gap-6 sm:flex-row">
               <div>
                 <p className="label-eyebrow">Open mixer</p>
@@ -674,7 +641,7 @@ export default function PickleballPage() {
                   included.
                 </p>
               </div>
-              <MagneticButton>
+              
                 <a
                   href="tel:+97714001234"
                   className="inline-flex items-center gap-2 rounded-md bg-white px-8 py-4
@@ -684,9 +651,9 @@ export default function PickleballPage() {
                 >
                   Call +977 1 4001234
                 </a>
-              </MagneticButton>
+              
             </div>
-          </ScaleReveal>
+          
         </section>
 
         {/* ────────────────────────────────────────────────────── */}
@@ -694,7 +661,7 @@ export default function PickleballPage() {
         {/* ────────────────────────────────────────────────────── */}
         <section id="contact" style={{ background: ACCENT }} className="text-white">
           <div className="container-page py-20 text-center">
-            <ScaleReveal>
+            
               <h2 className="mx-auto max-w-3xl font-display text-4xl uppercase sm:text-5xl md:text-6xl lg:text-7xl">
                 Your first rally is on us.
               </h2>
@@ -702,11 +669,11 @@ export default function PickleballPage() {
                 Walk in for a free beginner session — no racquet, no experience
                 needed.
               </p>
-            </ScaleReveal>
+            
 
-            <BlurReveal delay={0.15}>
+            
               <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                <MagneticButton>
+                
                   <a
                     href="tel:+97714001234"
                     className="inline-flex items-center gap-2 rounded-3xl bg-white px-8 py-4
@@ -716,9 +683,9 @@ export default function PickleballPage() {
                   >
                     Call +977 1 4001234
                   </a>
-                </MagneticButton>
+                
 
-                <MagneticButton>
+                
                   <Link
                     to="/"
                     className="inline-flex items-center gap-2 rounded-3xl border border-white/40
@@ -728,9 +695,9 @@ export default function PickleballPage() {
                   >
                     Back to home
                   </Link>
-                </MagneticButton>
+                
               </div>
-            </BlurReveal>
+            
           </div>
         </section>
 
