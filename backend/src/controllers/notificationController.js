@@ -10,8 +10,8 @@ const toInt = (v, def) => {
 // GET /api/admin/notifications?page=1&limit=20&unread=true
 export const getNotifications = async (req, res, next) => {
   try {
-    const page       = toInt(req.query.page, 1);
-    const limit      = toInt(req.query.limit, 20);
+    const page = toInt(req.query.page, 1);
+    const limit = toInt(req.query.limit, 20);
     const unreadOnly = req.query.unread === "true";
 
     const result = await notificationService.listNotifications({ page, limit, unreadOnly });

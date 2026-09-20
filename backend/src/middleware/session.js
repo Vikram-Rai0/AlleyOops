@@ -17,10 +17,12 @@ export const redisClient = createClient({
 
 const isProd = process.env.NODE_ENV === "production";
 
-redisClient.on("error",        (err) => logger.error("Redis error", { err: err.message }));
-redisClient.on("connect",      ()    => logger.info("Redis connected"));
-redisClient.on("reconnecting", ()    => logger.warn("Redis reconnecting..."));
-redisClient.on("ready",        ()    => logger.info("Redis ready"));
+redisClient.on("error", (err) =>
+  logger.error("Redis error", { err: err.message }),
+);
+redisClient.on("connect", () => logger.info("Redis connected"));
+redisClient.on("reconnecting", () => logger.warn("Redis reconnecting..."));
+redisClient.on("ready", () => logger.info("Redis ready"));
 
 try {
   await redisClient.connect();
@@ -30,25 +32,25 @@ try {
 
 export const sessionMiddleware = session({
   store: new RedisStore({
-    client:       redisClient,
-    prefix:       "sess:",
-    ttl:          7 * 24 * 60 * 60,
+    client: redisClient,
+    prefix: "sess:",
+    ttl: 7 * 24 * 60 * 60,
     disableTouch: false,
   }),
   secret: [
     process.env.SESSION_SECRET_CURRENT,
     process.env.SESSION_SECRET_PREVIOUS,
   ].filter(Boolean),
-  name:              "session_id",
-  resave:            false,
+  name: "session_id",
+  resave: false,
   saveUninitialized: false,
-  rolling:           true,
-  unset:             "destroy",
+  rolling: true,
+  unset: "destroy",
   cookie: {
     httpOnly: true,
-    secure:   isProd,
+    secure: isProd,
     sameSite: "lax",
-    maxAge:   7 * 24 * 60 * 60 * 1000,
-    path:     "/",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: "/",
   },
 });

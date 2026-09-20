@@ -15,7 +15,7 @@ import { attachCsrf, validateCsrf } from "./src/middleware/csrf.js";
 import publicRoutes from "./src/routes/publicRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import errorHandler from "./src/middleware/errorHandler.js";
-import { apiLimiter, authLimiter, bookingLimiter } from "./src/middleware/rateLimiter.js";
+import { apiLimiter } from "./src/middleware/rateLimiter.js";
 import { requestId } from "./src/middleware/requestId.js";
 import { sanitizeBody } from "./src/middleware/sanitize.js";
 import { testConnection } from "./src/config/database.js";
@@ -58,7 +58,7 @@ app.disable("x-powered-by");
 // ── Allowed Origins ───────────────────────────────────────────
 const allowedOrigins = isProd
   ? [process.env.FRONTEND_URL]
-  : ["http://localhost:5173", process.env.FRONTEND_URL].filter(Boolean);
+  : ["http://localhost:5174", process.env.FRONTEND_URL].filter(Boolean);
 
 // ── Request ID ────────────────────────────────────────────────
 app.use(requestId);
@@ -76,7 +76,6 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:"],
         mediaSrc: ["'self'", "https://res.cloudinary.com"],
-        connectSrc: ["'self'", ...allowedOrigins, "ws:", "wss:"],
         connectSrc: ["'self'", ...allowedOrigins, "ws:", "wss:"],
         frameSrc: ["'none'"],
         objectSrc: ["'none'"],
@@ -129,10 +128,10 @@ if (process.env.NODE_ENV !== "test") {
 }
 
 // ── Rate Limiting ─────────────────────────────────────────────
-// ── Rate Limiting ─────────────────────────────────────────────
+// authLimiter and bookingLimiter are applied at the route level
+// (adminRoutes.js POST /login, publicRoutes.js POST /bookings) —
+// do NOT also mount them here, or every request gets rate-limited twice.
 app.use("/api", apiLimiter);
-app.use("/api/admin/login", authLimiter);        // 5 attempts / 15 min per IP+username
-app.use("/api/bookings", bookingLimiter);        // 5 submissions / hour per phone
 
 // ── CSRF Protection ───────────────────────────────────────────
 app.use("/api", attachCsrf);
