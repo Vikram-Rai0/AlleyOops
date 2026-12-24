@@ -3,8 +3,28 @@ import express from "express";
 import { createBooking }   from "../controllers/bookingController.js";
 import { getActiveCourts } from "../controllers/courtController.js";
 import { getPublicSlots }  from "../controllers/slotController.js";
-import { validate, createBookingSchema } from "../validators/index.js";
-import { bookingLimiter }  from "../middleware/rateLimiter.js";
+import { esewaCallback, verifyEsewaPayment } from "../controllers/paymentController.js";
+import {
+  me as customerMe,
+  logout as customerLogout,
+  requestOtp,
+  verifyOtp,
+} from "../controllers/customerAuthController.js";
+import { requireCustomer } from "../middleware/requireCustomer.js";
+import {
+  validate,
+  createBookingSchema,
+  esewaVerifySchema,
+  customerOtpRequestSchema,
+  customerOtpVerifySchema,
+} from "../validators/index.js";
+import {
+  bookingLimiter,
+  customerOtpIpLimiter,
+  customerOtpRequestLimiter,
+  customerOtpVerifyIpLimiter,
+  customerOtpVerifyLimiter,
+} from "../middleware/rateLimiter.js";
 import galleryRoutes        from "./gallery.js";
 
 const router = express.Router();
@@ -20,9 +40,37 @@ router.get("/courts", getActiveCourts);
 // GET /api/slots
 router.get("/slots", getPublicSlots);
 
-// POST /api/bookings  (unauthenticated — public court booking)
-router.post("/bookings", bookingLimiter, validate(createBookingSchema), createBooking);
+router.get("/customer/me", customerMe);
+router.post(
+  "/customer/otp",
+  customerOtpIpLimiter,
+  customerOtpRequestLimiter,
+  validate(customerOtpRequestSchema),
+  requestOtp,
+);
+router.post(
+  "/customer/verify",
+  customerOtpVerifyIpLimiter,
+  customerOtpVerifyLimiter,
+  validate(customerOtpVerifySchema),
+  verifyOtp,
+);
+router.post("/customer/logout", requireCustomer, customerLogout);
 
+router.post(
+  "/bookings",
+  bookingLimiter,
+  validate(createBookingSchema),
+  createBooking,
+);
+
+// eSewa redirects here after payment. Transaction status is checked server-side.
+router.get("/payments/esewa/callback", esewaCallback);
+router.post(
+  "/payments/esewa/verify",
+  validate(esewaVerifySchema),
+  verifyEsewaPayment,
+);
 
 router.use("/gallery", galleryRoutes);
 export default router;

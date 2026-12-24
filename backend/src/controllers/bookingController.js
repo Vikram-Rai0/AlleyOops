@@ -69,7 +69,10 @@ const buildBookingNotification = (booking, result) => {
 // POST /api/bookings
 export const createBooking = async (req, res, next) => {
   try {
-    const result = await bookingService.createBooking(req.body);
+    const result = await bookingService.createBooking(
+      req.body,
+      req.user?.id ?? null,
+    );
 
     await invalidateBookingCaches();
 
@@ -98,13 +101,21 @@ export const createBooking = async (req, res, next) => {
       recordId: result.bookingId,
       action: "INSERT",
       changedBy: null,
-      newData: { status: "pending", bookingId: result.bookingId },
+      newData: {
+        status: "pending",
+        bookingId: result.bookingId,
+        paymentMethod: result.paymentMethod,
+        paymentStatus: result.paymentStatus,
+        totalAmount: result.totalAmount,
+      },
     });
 
     return R.created(
       res,
       result,
-      "Booking submitted. We'll confirm within 24 hours.",
+      result.paymentMethod === "esewa"
+        ? "Continue to eSewa to complete your payment."
+        : "Booking submitted. We'll confirm within 24 hours.",
     );
   } catch (err) {
     next(err);
@@ -291,6 +302,33 @@ export const completeBooking = async (req, res, next) => {
       newData: { status: result.status },
     });
     return R.ok(res, result, "Booking marked as completed.");
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PATCH /api/admin/bookings/:id/mark-paid
+export const markCashPaymentPaid = async (req, res, next) => {
+  try {
+    const before = await bookingService.getBookingById(req.params.id);
+    const result = await bookingService.markCashPaymentPaid(req.params.id);
+
+    await invalidateBookingCaches();
+    emitBookingUpdated(
+      result.id,
+      result.displayId,
+      result.status,
+      result.paymentStatus,
+    );
+    await writeAudit({
+      tableName: "bookings",
+      recordId: result.id,
+      action: "UPDATE",
+      changedBy: req.session?.username ?? null,
+      oldData: { payment_status: before?.payment_status },
+      newData: { payment_status: result.paymentStatus },
+    });
+    return R.ok(res, result, "Cash payment marked as paid.");
   } catch (err) {
     next(err);
   }

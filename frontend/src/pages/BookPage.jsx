@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../hooks/useSocket";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format } from "date-fns";
@@ -13,6 +13,10 @@ import { ensureCsrfToken } from "../api/client";
 import PublicLayout from "../layouts/PublicLayout";
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
+import {
+  clearBookingDraft,
+  readBookingDraft,
+} from "../utils/bookingDraft";
 
 /* ─── Date tabs hook ─────────────────────────────────────────── */
 function useDateTabs() {
@@ -44,7 +48,7 @@ function useDateTabs() {
 }
 
 /* ─── ALL_HOURS ──────────────────────────────────────────────── */
-const ALL_HOURS = Array.from({ length: 16 }, (_, i) => {
+const ALL_HOURS = Array.from({ length: 15 }, (_, i) => {
   const h = 7 + i;
   const pad = String(h).padStart(2, "0") + ":00";
   const period = h < 12 ? "AM" : "PM";
@@ -87,6 +91,7 @@ const step2Schema = z.object({
   sport_type: z.enum(["basketball", "pickleball"], {
     errorMap: () => ({ message: "Pick a sport to continue" }),
   }),
+  court_id: z.coerce.number().int().positive(),
   // FIX: max was 3 but UI shows buttons 1–5 and backend allows up to 5.
   duration: z.coerce.number().int().min(1).max(5),
   requested_date: z.string().min(1, "Choose a day"),
@@ -130,10 +135,10 @@ const getFieldClass = (name, { errors, dirtyFields, isSubmitted }, getValues, op
   const showValid = !hasError && isDirty && (!optional || hasContent);
 
   if (showError)
-    return `${base} border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/10`;
+    return `${base} border-red-400 bg-red-50/50`;
   if (showValid)
-    return `${base} border-green-500 bg-green-50/30 focus:border-green-600 focus:ring-2 focus:ring-green-500/10`;
-  return `${base} border-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10`;
+    return `${base} border-green-500 bg-green-50/30`;
+  return `${base} border-gray-200`;
 };
 
 /* ─── FieldError ─────────────────────────────────────────────── */
@@ -183,17 +188,17 @@ function StepIndicator({ step }) {
   );
 }
 
-/* ─── CashNotice ─────────────────────────────────────────────── */
-function CashNotice() {
+/* ─── PaymentNotice ──────────────────────────────────────────── */
+function PaymentNotice() {
   return (
-    <div className="bg-[#F9EFDE] border border-amber-100 rounded-lg p-4 flex gap-3">
-      <span className="text-amber-600 text-lg flex-shrink-0">🧾</span>
+    <div className="bg-[#F9F8F5] border border-gray-200 rounded-lg p-4 flex gap-3">
+      <span className="text-gray-500 text-lg flex-shrink-0" aria-hidden="true">i</span>
       <div>
-        <p className="text-sm font-semibold text-amber-800">
-          Cash payment only on arrival.
+        <p className="text-sm font-semibold text-gray-800">
+          Choose how you’d like to pay.
         </p>
-        <p className="text-xs text-amber-600 mt-0.5">
-          No deposit required to reserve.
+        <p className="text-xs text-gray-600 mt-0.5">
+          eSewa confirms after payment; cash bookings need staff approval.
         </p>
       </div>
     </div>
@@ -201,7 +206,7 @@ function CashNotice() {
 }
 
 /* ─── Step 1 ─────────────────────────────────────────────────── */
-function Step1({ onNext }) {
+function Step1({ onNext, initialData = {} }) {
   const {
     register,
     handleSubmit,
@@ -210,6 +215,11 @@ function Step1({ onNext }) {
   } = useForm({
     resolver: zodResolver(step1Schema),
     mode: "onChange",
+    defaultValues: {
+      name: initialData.name ?? "",
+      phone: initialData.phone ?? "",
+      email: initialData.email ?? "",
+    },
   });
 
   const fieldClass = (name, optional = false) =>
@@ -427,12 +437,12 @@ function SlotGrid({ slots, selectedTime, duration, onSelect, onBlockError }) {
 }
 
 /* ─── Step 2 ─────────────────────────────────────────────────── */
-function Step2({ onNext, onBack }) {
+function Step2({ onNext, onBack, courts, initialData = {} }) {
   const { TODAY_STR, TOMORROW_STR, DAY_TABS } = useDateTabs();
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     getValues,
     formState: { errors, dirtyFields, isSubmitted, submitCount },
@@ -440,18 +450,32 @@ function Step2({ onNext, onBack }) {
     resolver: zodResolver(step2Schema),
     mode: "onChange",
     defaultValues: {
-      duration: 1,
-      requested_date: TODAY_STR,
-      requested_time: "",
-      notes: "",
+      sport_type: initialData.sport_type ?? "",
+      duration: initialData.duration ?? 1,
+      court_id: initialData.court_id ?? courts[0]?.id ?? "",
+      requested_date: initialData.requested_date ?? TODAY_STR,
+      requested_time: initialData.requested_time ?? "",
+      notes: initialData.notes ?? "",
     },
   });
 
   const [blockError, setBlockError] = useState(null);
-  const selectedDate = watch("requested_date");
-  const duration = watch("duration") || 1;
-  const time = watch("requested_time");
-  const notes = watch("notes") ?? "";
+  const selectedDate = useWatch({ control, name: "requested_date" });
+  const courtId = useWatch({ control, name: "court_id" });
+  const duration = useWatch({ control, name: "duration" }) || 1;
+  const time = useWatch({ control, name: "requested_time" });
+  const notes = useWatch({ control, name: "notes" }) ?? "";
+  const sportType = useWatch({ control, name: "sport_type" });
+  const selectedCourt = courts.find((court) => court.id === Number(courtId));
+
+  useEffect(() => {
+    if (!courtId && courts.length) {
+      setValue("court_id", courts[0].id, {
+        shouldValidate: true,
+        shouldDirty: false,
+      });
+    }
+  }, [courtId, courts, setValue]);
 
   const pageVisible = usePageVisible();
   const qc = useQueryClient();
@@ -470,9 +494,10 @@ function Step2({ onNext, onBack }) {
     data: slotData = { today: [], tomorrow: [], day_after: [] },
     isLoading,
   } = useQuery({
-    queryKey: ["publicSlots"],
-    queryFn: () => publicApi.getSlots(),
+    queryKey: ["publicSlots", courtId],
+    queryFn: () => publicApi.getSlots({ court_id: courtId }),
     select: (r) => r.data.data || { today: [], tomorrow: [], day_after: [] },
+    enabled: Boolean(courtId),
     staleTime: 60_000,
     refetchInterval: pageVisible ? 120_000 : false,
   });
@@ -492,6 +517,15 @@ function Step2({ onNext, onBack }) {
 
   const handleDayChange = (value) => {
     setValue("requested_date", value, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    setValue("requested_time", "", { shouldValidate: false });
+    setBlockError(null);
+  };
+
+  const handleCourtChange = (value) => {
+    setValue("court_id", Number(value), {
       shouldValidate: true,
       shouldDirty: true,
     });
@@ -519,6 +553,31 @@ function Step2({ onNext, onBack }) {
   return (
     <form onSubmit={handleSubmit(onNext)}>
       <div className="space-y-6">
+        <div>
+          <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
+            Court <span className="text-red-600">*</span>
+          </label>
+          <select
+            {...register("court_id", { valueAsNumber: true })}
+            value={courtId || ""}
+            onChange={(event) => handleCourtChange(event.target.value)}
+            disabled={!courts.length}
+            className={fieldClass("court_id")}
+          >
+            {!courts.length && <option value="">No active courts available</option>}
+            {courts.map((court) => (
+              <option key={court.id} value={court.id}>
+                {court.court_name} — Rs. {Number(court.hourly_rate).toLocaleString()}/hr
+              </option>
+            ))}
+          </select>
+          {selectedCourt && (
+            <p className="mt-1.5 text-xs text-gray-500">
+              Current price: Rs. {Number(selectedCourt.hourly_rate).toLocaleString()} per hour
+            </p>
+          )}
+        </div>
+
         {/* ── Sport ──────────────────────────────────────────────── */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-600 mb-2">
@@ -535,7 +594,7 @@ function Step2({ onNext, onBack }) {
               <label
                 key={s.value}
                 className={`flex items-center gap-2.5 border rounded-lg px-4 py-3 cursor-pointer transition-all text-sm font-semibold
-                    ${watch("sport_type") === s.value
+                    ${sportType === s.value
                     ? "border-red-600 bg-red-50 text-red-700"
                     : "border-gray-200 hover:border-gray-300"
                   }`}
@@ -581,6 +640,12 @@ function Step2({ onNext, onBack }) {
             <p className="text-xs text-gray-400 mt-1.5">
               Pick a start time — we'll hold {duration} consecutive hours from
               there.
+            </p>
+          )}
+          {selectedCourt && (
+            <p className="mt-2 text-sm font-semibold text-gray-800">
+              Estimated total: Rs.{" "}
+              {(Number(selectedCourt.hourly_rate) * duration).toLocaleString()}
             </p>
           )}
         </div>
@@ -739,8 +804,21 @@ function Step2({ onNext, onBack }) {
 }
 
 /* ─── Step 3 ─────────────────────────────────────────────────── */
-function Step3({ data, onBack, onSubmit, loading }) {
+function Step3({
+  data,
+  courts,
+  onBack,
+  onSubmit,
+  onPaymentMethodChange,
+  loading,
+  checkoutValidation,
+  onRetryValidation,
+  onChangeTime,
+}) {
   const { getDayLabel } = useDateTabs();
+  const court = courts.find((item) => item.id === Number(data.court_id));
+  const estimatedTotal =
+    Number(court?.hourly_rate ?? 0) * Number(data.duration ?? 1);
 
   const startHour = Number(data.requested_time?.slice(0, 2));
   const endHour24 = startHour + data.duration;
@@ -756,6 +834,7 @@ function Step3({ data, onBack, onSubmit, loading }) {
     ["Phone", data.phone],
     ["Email", data.email || "—"],
     ["Sport", data.sport_type === "basketball" ? "Basketball" : "Pickleball"],
+    ["Court", court?.court_name ?? "—"],
     ["Day", getDayLabel(data.requested_date)],
     ["Date", data.requested_date],
     ["Time", `${to12(startHour)} – ${to12(endHour24)}`],
@@ -783,16 +862,111 @@ function Step3({ data, onBack, onSubmit, loading }) {
             </span>
           </div>
         ))}
+        <div className="flex items-center justify-between bg-[#F9F8F5] px-4 sm:px-5 py-3">
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-gray-600">
+            Estimated total
+          </span>
+          <span className="text-sm font-bold text-gray-900">
+            Rs. {estimatedTotal.toLocaleString()}
+          </span>
+        </div>
       </div>
 
+      {checkoutValidation?.status === "checking" && (
+        <p className="mb-5 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+          Rechecking current availability and court price…
+        </p>
+      )}
+      {checkoutValidation?.status === "unavailable" && (
+        <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p>
+            {checkoutValidation.reason === "court"
+              ? "This court is no longer available."
+              : "That time is no longer available. Choose another slot to continue."}
+          </p>
+          <button
+            type="button"
+            onClick={onChangeTime}
+            className="mt-2 font-semibold underline underline-offset-2"
+          >
+            Choose another time
+          </button>
+        </div>
+      )}
+      {checkoutValidation?.status === "error" && (
+        <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>We couldn’t refresh your booking details. Please try again.</p>
+          <button
+            type="button"
+            onClick={onRetryValidation}
+            className="mt-2 font-semibold underline underline-offset-2"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {checkoutValidation?.priceChanged && (
+        <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          The court price changed while you were signing in. Review the updated
+          total above before confirming.
+        </p>
+      )}
+
+      <fieldset className="mb-5">
+        <legend className="mb-2 text-[11px] font-bold uppercase tracking-widest text-gray-600">
+          Payment method
+        </legend>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[
+            {
+              value: "esewa",
+              title: "Pay with eSewa",
+              detail: "Secure online payment; booking confirms after verification.",
+            },
+            {
+              value: "cash",
+              title: "Cash in Hand",
+              detail: "Submit now; staff will approve the booking manually.",
+            },
+          ].map((method) => (
+            <label
+              key={method.value}
+              className={`flex gap-3 rounded-lg border p-3.5 cursor-pointer transition-colors ${
+                data.payment_method === method.value
+                  ? "border-red-600 bg-red-50/60"
+                  : "border-gray-200 hover:border-gray-300"
+              }`}
+            >
+              <input
+                type="radio"
+                name="payment_method"
+                value={method.value}
+                checked={data.payment_method === method.value}
+                onChange={() => onPaymentMethodChange(method.value)}
+                className="mt-1 accent-red-600"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-gray-900">
+                  {method.title}
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-gray-600">
+                  {method.detail}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-gray-500">
+          Final price is calculated by the server using the court’s current rate.
+        </p>
+      </fieldset>
+
       <div className="bg-amber-50/80 border border-amber-200 rounded-lg p-3 sm:p-4 mb-5 flex gap-2 text-xs sm:text-sm text-amber-800 shadow-sm">
-        <AlertCircle
-          size={14}
-          className="flex-shrink-0 mt-0.5 text-amber-600"
-        />
+        <AlertCircle size={14} className="flex-shrink-0 mt-0.5 text-amber-600" />
         <p className="leading-relaxed">
-          Your slot will be <strong>pending</strong> until we confirm it. Pay
-          cash when you arrive — no deposit needed.
+          {data.payment_method === "esewa"
+            ? "Your booking is confirmed only after eSewa verifies the payment."
+            : "Your booking remains pending until staff approves it. Pay cash when you arrive."}
         </p>
       </div>
 
@@ -808,17 +982,31 @@ function Step3({ data, onBack, onSubmit, loading }) {
         </button>
         <button
           type="button"
-          onClick={onSubmit}
-          disabled={loading}
+          onClick={() => onSubmit(data.payment_method)}
+          disabled={
+            loading ||
+            ["checking", "unavailable", "error"].includes(
+              checkoutValidation?.status,
+            )
+          }
           className="w-full sm:w-auto bg-red-600 hover:bg-red-700 disabled:opacity-60
               disabled:cursor-not-allowed text-white font-semibold px-6 py-2.5 rounded-lg
               text-sm transition-all duration-200 shadow-sm hover:shadow-md
               flex items-center justify-center gap-2"
         >
-          {loading && (
+          {(loading ||
+            checkoutValidation?.status === "checking") && (
             <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
           )}
-          Submit Booking
+          {loading
+            ? data.payment_method === "esewa"
+              ? "Preparing eSewa…"
+              : "Submitting…"
+            : checkoutValidation?.status === "checking"
+              ? "Checking availability…"
+              : data.payment_method === "esewa"
+                ? "Review and pay with eSewa"
+                : "Review and submit"}
         </button>
       </div>
     </div>
@@ -841,8 +1029,7 @@ function Success({ booking, onReset }) {
         Booking Received!
       </h2>
       <p className="text-gray-600 text-md leading-relaxed mb-5 max-w-md">
-        Thanks {booking.name} — we've got your request and will confirm it
-        shortly.
+        Thanks {booking.name} — your cash booking is awaiting staff approval.
       </p>
 
       <div className="bg-[#F9F8F5] rounded-md px-6 py-3 mb-8 w-full max-w-md border border-gray-100">
@@ -854,8 +1041,12 @@ function Success({ booking, onReset }) {
         </p>
         <p className="text-sm text-gray-600 mt-2">
           {booking.sport_type === "basketball" ? "Basketball" : "Pickleball"} ·{" "}
-          {booking.requested_date} · {booking.requested_time?.slice(0, 5)} –{" "}
+          {booking.court_name} · {booking.requested_date} ·{" "}
+          {booking.requested_time?.slice(0, 5)} –{" "}
           {endTime} · {booking.duration}h
+        </p>
+        <p className="text-sm font-semibold text-gray-800 mt-2">
+          Total: Rs. {Number(booking.totalAmount).toLocaleString()}
         </p>
         <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-wide border border-amber-100">
           Pending
@@ -880,12 +1071,130 @@ function Success({ booking, onReset }) {
   );
 }
 
+const isAvailableBlock = (slots, requestedTime, duration) => {
+  const requestedDuration = Number(duration);
+  if (
+    !Number.isInteger(requestedDuration) ||
+    requestedDuration < 1 ||
+    requestedDuration > 5 ||
+    !/^\d{2}:\d{2}/.test(String(requestedTime))
+  ) {
+    return false;
+  }
+  const slotByStart = new Map(
+    slots.map((slot) => [String(slot.start_time).slice(0, 5), slot]),
+  );
+  const [startHour, startMinute] = String(requestedTime)
+    .slice(0, 5)
+    .split(":")
+    .map(Number);
+  let startMinutes = startHour * 60 + startMinute;
+
+  for (let index = 0; index < requestedDuration; index += 1) {
+    const start = `${String(Math.floor(startMinutes / 60)).padStart(2, "0")}:${String(startMinutes % 60).padStart(2, "0")}`;
+    const slot = slotByStart.get(start);
+    if (!slot || slot.status !== "available") return false;
+
+    startMinutes += 60;
+    const expectedEnd = `${String(Math.floor(startMinutes / 60)).padStart(2, "0")}:${String(startMinutes % 60).padStart(2, "0")}`;
+    if (String(slot.end_time).slice(0, 5) !== expectedEnd) return false;
+  }
+
+  return true;
+};
+
+const refreshCheckoutDetails = async (data, queryClient) => {
+  const courtId = Number(data.court_id);
+  if (!Number.isSafeInteger(courtId) || courtId < 1) {
+    return { available: false, reason: "court" };
+  }
+
+  const [courtsResponse, slotsResponse] = await Promise.all([
+    publicApi.getCourts({ limit: 100 }),
+    publicApi.getSlots({ court_id: courtId, fresh: 1 }),
+  ]);
+  queryClient.setQueryData(["publicCourts"], courtsResponse);
+  queryClient.setQueryData(["publicSlots", courtId], slotsResponse);
+
+  const courts = courtsResponse.data?.data ?? [];
+  const court = courts.find((item) => item.id === courtId);
+  if (!court) return { available: false, reason: "court" };
+
+  const day = getDayOptions().find(
+    (option) => option.dateStr === data.requested_date,
+  );
+  const slots = slotsResponse.data?.data?.[day?.key] ?? [];
+  const available = isAvailableBlock(
+    slots,
+    data.requested_time,
+    data.duration,
+  );
+
+  return {
+    available,
+    reason: available ? null : "slot",
+    court,
+    total: Number(court.hourly_rate) * Number(data.duration),
+  };
+};
+
 /* ─── BookPage ───────────────────────────────────────────────── */
 export default function BookPage() {
-  const [step, setStep] = useState(1);
-  const [formData, setFormData] = useState({});
+  const [initialDraft, setInitialDraft] = useState(() => readBookingDraft());
+  const [step, setStep] = useState(() => (initialDraft ? 3 : 1));
+  const [formData, setFormData] = useState(() =>
+    initialDraft
+      ? {
+          ...initialDraft.formData,
+          payment_method: initialDraft.paymentMethod,
+        }
+      : {},
+  );
   const [success, setSuccess] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [validationRetry, setValidationRetry] = useState(0);
+  const [checkoutValidation, setCheckoutValidation] = useState(() =>
+    initialDraft ? { status: "checking" } : { status: "idle" },
+  );
+  const queryClient = useQueryClient();
+  const { data: courts = [] } = useQuery({
+    queryKey: ["publicCourts"],
+    queryFn: () => publicApi.getCourts({ limit: 100 }),
+    select: (response) => response.data.data || [],
+    staleTime: 60_000,
+  });
+
+  useEffect(() => {
+    if (!initialDraft) return undefined;
+    let active = true;
+
+    refreshCheckoutDetails(initialDraft.formData, queryClient)
+      .then((result) => {
+        if (!active) return;
+        if (!result.available) {
+          setCheckoutValidation({
+            status: "unavailable",
+            reason: result.reason,
+          });
+          return;
+        }
+        const oldTotal = Number(initialDraft.quotedTotal);
+        const priceChanged =
+          Number.isFinite(oldTotal) &&
+          Math.round(oldTotal * 100) !== Math.round(result.total * 100);
+        setCheckoutValidation({
+          status: "ready",
+          priceChanged,
+        });
+      })
+      .catch(() => {
+        if (active) setCheckoutValidation({ status: "error" });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialDraft, queryClient, validationRetry]);
 
   // Scroll to top on every step change
   useEffect(() => {
@@ -897,23 +1206,105 @@ export default function BookPage() {
   };
 
   const handleStep2 = (data) => {
-    setFormData((p) => ({ ...p, ...data }));
+    setFormData((p) => ({ ...p, ...data, payment_method: p.payment_method || "cash" }));
     setStep(3);
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (paymentMethod) => {
+    const submission = { ...formData, payment_method: paymentMethod };
+    const selectedCourt = courts.find(
+      (court) => court.id === Number(submission.court_id),
+    );
+    const quotedTotal =
+      Number(selectedCourt?.hourly_rate ?? 0) * Number(submission.duration ?? 1);
+    if (
+      ["checking", "unavailable", "error"].includes(
+        checkoutValidation.status,
+      )
+    ) {
+      return;
+    }
+
     setLoading(true);
+    setCheckoutValidation({ status: "checking" });
     try {
-      await ensureCsrfToken().catch(() => { });
-      const payload = { ...formData };
+      const currentDetails = await refreshCheckoutDetails(
+        submission,
+        queryClient,
+      );
+      if (!currentDetails.available) {
+        setCheckoutValidation({
+          status: "unavailable",
+          reason: currentDetails.reason,
+        });
+        return;
+      }
+      if (
+        Math.round(currentDetails.total * 100) !==
+        Math.round(quotedTotal * 100)
+      ) {
+        setCheckoutValidation({ status: "ready", priceChanged: true });
+        return;
+      }
+
+      await ensureCsrfToken();
+      const payload = { ...submission };
       if (!payload.email) delete payload.email;
+      payload.expected_total = quotedTotal.toFixed(2);
       const res = await publicApi.createBooking(payload);
+      const booking = res.data.data;
+      clearBookingDraft();
+      setInitialDraft(null);
+
+      if (paymentMethod === "esewa") {
+        const paymentForm = booking?.esewaForm;
+        if (!paymentForm?.action || !paymentForm?.fields) {
+          throw new Error("The eSewa payment form could not be prepared.");
+        }
+
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = paymentForm.action;
+        Object.entries(paymentForm.fields).forEach(([name, value]) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = name;
+          input.value = value;
+          form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
+        return;
+      }
+
       setSuccess({
         ...formData,
-        displayId: res.data.data?.displayId || res.data.data?.bookingId,
+        court_name: courts.find((court) => court.id === Number(formData.court_id))?.court_name,
+        displayId: booking?.displayId || booking?.bookingId,
+        totalAmount: booking?.totalAmount,
       });
       toast.success("Booking received!");
     } catch (err) {
+      if (err.response?.status === 409) {
+        try {
+          const currentDetails = await refreshCheckoutDetails(
+            submission,
+            queryClient,
+          );
+          setCheckoutValidation(
+            currentDetails.available
+              ? { status: "ready", priceChanged: true }
+              : {
+                  status: "unavailable",
+                  reason: currentDetails.reason,
+                },
+          );
+        } catch {
+          setCheckoutValidation({ status: "error" });
+        }
+      } else {
+        setCheckoutValidation({ status: "ready" });
+      }
       toast.error(
         err.response?.data?.message ||
         "Something went wrong — please try again.",
@@ -927,6 +1318,9 @@ export default function BookPage() {
     setStep(1);
     setFormData({});
     setSuccess(null);
+    setInitialDraft(null);
+    setCheckoutValidation({ status: "idle" });
+    clearBookingDraft();
   };
 
   return (
@@ -954,10 +1348,10 @@ export default function BookPage() {
               Book a Court.
             </h1>
             <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-              Three quick steps. We'll confirm within 24 hours.
+              Select a court, choose a time, and pick a payment method.
             </p>
             <StepIndicator step={step} />
-            <CashNotice />
+            <PaymentNotice />
           </div>
 
           {/* ── Main grid ─────────────────────────────────────────── */}
@@ -977,10 +1371,10 @@ export default function BookPage() {
                 Book a Court.
               </h1>
               <p className="text-md text-gray-600 mb-8 leading-relaxed">
-                Three quick steps. We'll confirm within 24 hours.
+                Select a court, choose a time, and pick a payment method.
               </p>
               <StepIndicator step={step} />
-              <CashNotice />
+              <PaymentNotice />
             </div>
 
             {/* Form panel */}
@@ -991,14 +1385,22 @@ export default function BookPage() {
                     <div
                       key="s1"
                     >
-                      <Step1 onNext={handleStep1} />
+                      <Step1
+                        initialData={formData}
+                        onNext={handleStep1}
+                      />
                     </div>
                   )}
                   {step === 2 && (
                     <div
                       key="s2"
                     >
-                      <Step2 onNext={handleStep2} onBack={() => setStep(1)} />
+                      <Step2
+                        courts={courts}
+                        initialData={formData}
+                        onNext={handleStep2}
+                        onBack={() => setStep(1)}
+                      />
                     </div>
                   )}
                   {step === 3 && (
@@ -1007,8 +1409,27 @@ export default function BookPage() {
                     >
                       <Step3
                         data={formData}
+                        courts={courts}
                         onBack={() => setStep(2)}
                         onSubmit={handleSubmit}
+                        checkoutValidation={checkoutValidation}
+                        onRetryValidation={() => {
+                          setCheckoutValidation({ status: "checking" });
+                          setValidationRetry((count) => count + 1);
+                        }}
+                        onChangeTime={() => {
+                          setInitialDraft(null);
+                          setFormData((current) => ({
+                            ...current,
+                            requested_time: "",
+                          }));
+                          setCheckoutValidation({ status: "idle" });
+                          clearBookingDraft();
+                          setStep(2);
+                        }}
+                        onPaymentMethodChange={(payment_method) =>
+                          setFormData((current) => ({ ...current, payment_method }))
+                        }
                         loading={loading}
                       />
                     </div>
