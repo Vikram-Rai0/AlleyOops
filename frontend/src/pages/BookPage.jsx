@@ -120,11 +120,11 @@ const step2Schema = z.object({
  * @param {string}  name       - react-hook-form field name
  * @param {object}  formState  - { errors, dirtyFields, isSubmitted }
  * @param {Function} getValues - react-hook-form getValues
- * @param {boolean} optional   - if true, an empty value won't show green
+ * @param {boolean} optional   - keeps optional fields neutral when empty
  */
 const getFieldClass = (name, { errors, dirtyFields, isSubmitted }, getValues, optional = false) => {
   const base =
-    "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-all duration-200";
+    "w-full px-4 py-3 border rounded-lg text-base sm:text-sm outline-none transition-colors duration-150 focus:border-gray-400 focus:ring-1 focus:ring-gray-200";
 
   const hasError = !!errors[name];
   const isDirty = !!dirtyFields[name];
@@ -134,10 +134,8 @@ const getFieldClass = (name, { errors, dirtyFields, isSubmitted }, getValues, op
   const hasContent = val != null && val !== "";
   const showValid = !hasError && isDirty && (!optional || hasContent);
 
-  if (showError)
-    return `${base} border-red-400 bg-red-50/50`;
-  if (showValid)
-    return `${base} border-green-500 bg-green-50/30`;
+  if (showError || showValid)
+    return `${base} border-gray-300 bg-white`;
   return `${base} border-gray-200`;
 };
 
@@ -164,7 +162,7 @@ function FieldError({ message, submitCount = 0 }) {
 function StepIndicator({ step }) {
   return (
     <div className="space-y-2.5 mb-8">
-      {["Details", "Sport & Time", "Confirm"].map((label, i) => {
+      {["Details", "Sport & Time", "Review", "Payment"].map((label, i) => {
         const n = i + 1;
         const done = step > n;
         const current = step === n;
@@ -584,7 +582,7 @@ function Step2({ onNext, onBack, courts, initialData = {} }) {
             Sport <span className="text-red-600">*</span>
           </label>
           <div
-            className={`grid grid-cols-2 gap-3 rounded-xl transition-all duration-200 ${sportHasError ? "ring-1 ring-red-400/50 p-1 -m-1" : ""
+            className={`grid grid-cols-2 gap-3 rounded-lg transition-colors duration-150 ${sportHasError ? "border border-gray-300 p-1 -m-1" : ""
               }`}
           >
             {[
@@ -808,9 +806,7 @@ function Step3({
   data,
   courts,
   onBack,
-  onSubmit,
-  onPaymentMethodChange,
-  loading,
+  onNext,
   checkoutValidation,
   onRetryValidation,
   onChangeTime,
@@ -912,64 +908,6 @@ function Step3({
         </p>
       )}
 
-      <fieldset className="mb-5">
-        <legend className="mb-2 text-[11px] font-bold uppercase tracking-widest text-gray-600">
-          Payment method
-        </legend>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {[
-            {
-              value: "esewa",
-              title: "Pay with eSewa",
-              detail: "Secure online payment; booking confirms after verification.",
-            },
-            {
-              value: "cash",
-              title: "Cash in Hand",
-              detail: "Submit now; staff will approve the booking manually.",
-            },
-          ].map((method) => (
-            <label
-              key={method.value}
-              className={`flex gap-3 rounded-lg border p-3.5 cursor-pointer transition-colors ${
-                data.payment_method === method.value
-                  ? "border-red-600 bg-red-50/60"
-                  : "border-gray-200 hover:border-gray-300"
-              }`}
-            >
-              <input
-                type="radio"
-                name="payment_method"
-                value={method.value}
-                checked={data.payment_method === method.value}
-                onChange={() => onPaymentMethodChange(method.value)}
-                className="mt-1 accent-red-600"
-              />
-              <span>
-                <span className="block text-sm font-semibold text-gray-900">
-                  {method.title}
-                </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-gray-600">
-                  {method.detail}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-gray-500">
-          Final price is calculated by the server using the court’s current rate.
-        </p>
-      </fieldset>
-
-      <div className="bg-amber-50/80 border border-amber-200 rounded-lg p-3 sm:p-4 mb-5 flex gap-2 text-xs sm:text-sm text-amber-800 shadow-sm">
-        <AlertCircle size={14} className="flex-shrink-0 mt-0.5 text-amber-600" />
-        <p className="leading-relaxed">
-          {data.payment_method === "esewa"
-            ? "Your booking is confirmed only after eSewa verifies the payment."
-            : "Your booking remains pending until staff approves it. Pay cash when you arrive."}
-        </p>
-      </div>
-
       <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-3">
         <button
           type="button"
@@ -982,9 +920,8 @@ function Step3({
         </button>
         <button
           type="button"
-          onClick={() => onSubmit(data.payment_method)}
+          onClick={onNext}
           disabled={
-            loading ||
             ["checking", "unavailable", "error"].includes(
               checkoutValidation?.status,
             )
@@ -994,19 +931,8 @@ function Step3({
               text-sm transition-all duration-200 shadow-sm hover:shadow-md
               flex items-center justify-center gap-2"
         >
-          {(loading ||
-            checkoutValidation?.status === "checking") && (
-            <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-          )}
-          {loading
-            ? data.payment_method === "esewa"
-              ? "Preparing eSewa…"
-              : "Submitting…"
-            : checkoutValidation?.status === "checking"
-              ? "Checking availability…"
-              : data.payment_method === "esewa"
-                ? "Review and pay with eSewa"
-                : "Review and submit"}
+          Continue to payment
+          <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>
@@ -1138,10 +1064,139 @@ const refreshCheckoutDetails = async (data, queryClient) => {
   };
 };
 
+/* ─── Step 4: Payment ────────────────────────────────────────── */
+function Step4({
+  data,
+  courts,
+  onBack,
+  onSubmit,
+  onPaymentMethodChange,
+  loading,
+  checkoutValidation,
+}) {
+  const court = courts.find((item) => item.id === Number(data.court_id));
+  const estimatedTotal =
+    Number(court?.hourly_rate ?? 0) * Number(data.duration ?? 1);
+
+  return (
+    <div className="w-full">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">
+        Step 4 of 4
+      </p>
+      <h3 className="mb-2 font-display text-xl font-black uppercase tracking-wide text-gray-900 sm:text-2xl">
+        Choose Payment
+      </h3>
+      <p className="mb-6 text-sm leading-6 text-gray-600">
+        Select how you want to complete this booking.
+      </p>
+
+      <div className="mb-5 flex items-center justify-between border-y border-gray-200 py-4">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">
+            Total
+          </p>
+          <p className="mt-1 text-sm font-medium text-gray-600">
+            {court?.court_name ?? "Selected court"} · {data.duration} hour
+            {data.duration > 1 ? "s" : ""}
+          </p>
+        </div>
+        <p className="text-xl font-bold text-gray-900">
+          Rs. {estimatedTotal.toLocaleString()}
+        </p>
+      </div>
+
+      <fieldset className="mb-5">
+        <legend className="sr-only">Payment method</legend>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {[
+            {
+              value: "esewa",
+              title: "Pay with eSewa",
+              detail: "Secure online payment. Confirmation follows payment verification.",
+            },
+            {
+              value: "cash",
+              title: "Cash in Hand",
+              detail: "Staff approval is required. Pay when you arrive.",
+            },
+          ].map((method) => {
+            const selected = data.payment_method === method.value;
+            return (
+              <label
+                key={method.value}
+                className={`relative cursor-pointer border p-4 transition-colors ${
+                  selected
+                    ? "border-red-600 bg-red-50/50"
+                    : "border-gray-200 bg-white hover:border-gray-400"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value={method.value}
+                  checked={selected}
+                  onChange={() => onPaymentMethodChange(method.value)}
+                  className="absolute right-4 top-4 accent-red-600"
+                />
+                <span className="block pr-8 text-sm font-semibold text-gray-900">
+                  {method.title}
+                </span>
+                <span className="mt-1.5 block text-xs leading-relaxed text-gray-600">
+                  {method.detail}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="mb-5 border-l-2 border-amber-400 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 sm:text-sm">
+        {data.payment_method === "esewa"
+          ? "Your booking is confirmed only after eSewa verifies the payment."
+          : "Your booking remains pending until staff approves it."}
+      </div>
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:border-gray-300 hover:text-gray-900 sm:w-auto"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          onClick={() => onSubmit(data.payment_method)}
+          disabled={
+            loading ||
+            ["checking", "unavailable", "error"].includes(
+              checkoutValidation?.status,
+            )
+          }
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        >
+          {(loading || checkoutValidation?.status === "checking") && (
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          )}
+          {loading
+            ? data.payment_method === "esewa"
+              ? "Preparing eSewa…"
+              : "Submitting…"
+            : checkoutValidation?.status === "checking"
+              ? "Checking availability…"
+              : data.payment_method === "esewa"
+                ? "Review and pay with eSewa"
+                : "Review and submit"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /* ─── BookPage ───────────────────────────────────────────────── */
 export default function BookPage() {
   const [initialDraft, setInitialDraft] = useState(() => readBookingDraft());
-  const [step, setStep] = useState(() => (initialDraft ? 3 : 1));
+  const [step, setStep] = useState(() => (initialDraft ? 4 : 1));
   const [formData, setFormData] = useState(() =>
     initialDraft
       ? {
@@ -1348,7 +1403,7 @@ export default function BookPage() {
               Book a Court.
             </h1>
             <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-              Select a court, choose a time, and pick a payment method.
+              Complete your reservation in four clear steps.
             </p>
             <StepIndicator step={step} />
             <PaymentNotice />
@@ -1371,7 +1426,7 @@ export default function BookPage() {
                 Book a Court.
               </h1>
               <p className="text-md text-gray-600 mb-8 leading-relaxed">
-                Select a court, choose a time, and pick a payment method.
+                Complete your reservation in four clear steps.
               </p>
               <StepIndicator step={step} />
               <PaymentNotice />
@@ -1379,7 +1434,7 @@ export default function BookPage() {
 
             {/* Form panel */}
             <div className="md:col-span-3 col-span-full w-full h-full max-w-5xl">
-              <div className="w-full min-h-96 rounded-lg border border-zinc-200/70 bg-white/90 backdrop-blur p-6 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+              <div className="w-full min-h-96 rounded-lg border border-zinc-200 bg-white p-6 md:p-10">
                 
                   {step === 1 && (
                     <div
@@ -1411,7 +1466,7 @@ export default function BookPage() {
                         data={formData}
                         courts={courts}
                         onBack={() => setStep(2)}
-                        onSubmit={handleSubmit}
+                        onNext={() => setStep(4)}
                         checkoutValidation={checkoutValidation}
                         onRetryValidation={() => {
                           setCheckoutValidation({ status: "checking" });
@@ -1427,10 +1482,21 @@ export default function BookPage() {
                           clearBookingDraft();
                           setStep(2);
                         }}
+                      />
+                    </div>
+                  )}
+                  {step === 4 && (
+                    <div key="s4">
+                      <Step4
+                        data={formData}
+                        courts={courts}
+                        onBack={() => setStep(3)}
+                        onSubmit={handleSubmit}
                         onPaymentMethodChange={(payment_method) =>
                           setFormData((current) => ({ ...current, payment_method }))
                         }
                         loading={loading}
+                        checkoutValidation={checkoutValidation}
                       />
                     </div>
                   )}

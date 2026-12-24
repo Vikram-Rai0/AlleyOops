@@ -351,7 +351,7 @@ export default function Navbar() {
         }}
         className={[
           "fixed inset-x-0 top-0 z-50 transition-all duration-300 ease-out",
-          "bg-[#0D0F14] border-b border-white/[0.08]",
+          "bg-[#101116]/95 backdrop-blur-xl border-b border-white/[0.07]",
           hidden ? "-translate-y-full md:translate-y-0" : "translate-y-0",
           scrolled
             ? "shadow-[0_4px_20px_rgba(0,0,0,0.5),0_12px_40px_rgba(0,0,0,0.25)]"
@@ -365,9 +365,9 @@ export default function Navbar() {
           <Link
             to="/"
             aria-label="AlleyOops home"
-            className="group flex-shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/40 md:flex"
+            className="group flex flex-shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
           >
-            <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.04] transition-colors group-hover:border-white/20">
+            <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.05] transition-colors group-hover:border-white/20 group-hover:bg-white/[0.08]">
               <AlleyOopsLogo width={28} height={28} />
             </span>
             <span className="hidden leading-none lg:block">

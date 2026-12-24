@@ -13,7 +13,7 @@ const footerNav = [
 
 function ColHead({ children }) {
   return (
-    <p className="mb-4 text-[10px] font-bold uppercase leading-none tracking-[0.2em] text-white/45">
+    <p className="mb-4 text-[10px] font-bold uppercase leading-none tracking-[0.22em] text-white/60">
       {children}
     </p>
   );
@@ -21,20 +21,20 @@ function ColHead({ children }) {
 
 export default function Footer() {
   return (
-    <footer className="bg-[#0d0f14] text-white/55">
+    <footer className="bg-[#101116] text-white/65">
       {/* ── Court-line accent ──────────────────────────────────── */}
       <div className="h-px bg-gradient-to-r from-transparent via-crimson/50 to-transparent" />
 
       {/* ── Main grid ──────────────────────────────────────────── */}
      <div
-  className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-10 lg:pt-16"
+  className="mx-auto max-w-7xl px-5 pt-12 sm:px-6 lg:px-10 lg:pt-16"
   style={{
     paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
     paddingLeft: "max(1rem, env(safe-area-inset-left))",
     paddingRight: "max(1rem, env(safe-area-inset-right))",
   }}
 >
-        <div className="mb-12 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_1fr_1.15fr]">
+        <div className="mb-12 grid grid-cols-1 gap-x-10 gap-y-10 border-b border-white/[0.07] pb-12 sm:grid-cols-2 lg:grid-cols-[1.45fr_0.75fr_1fr_1.15fr]">
 
           {/* Brand */}
           <div className="sm:col-span-2 lg:col-span-1">
@@ -44,7 +44,7 @@ export default function Footer() {
                 ALLEY OOPS
               </span>
             </div>
-            <p className="max-w-[250px] text-sm leading-6 text-white/45">
+            <p className="max-w-[280px] text-sm leading-6 text-white/55">
               Your neighborhood sports facility in Lazimpat, Kathmandu.
               Play, train, and book with ease.
             </p>
@@ -54,7 +54,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm text-white/50 transition-all duration-150 hover:border-crimson/50 hover:bg-crimson/10 hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-sm text-white/65 transition-colors duration-150 hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
               >
                 <FaFacebookF />
               </a>
@@ -63,7 +63,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm text-white/50 transition-all duration-150 hover:border-crimson/50 hover:bg-crimson/10 hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-sm text-white/65 transition-colors duration-150 hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
               >
                 <FaInstagram />
               </a>
@@ -78,7 +78,7 @@ export default function Footer() {
                 <li key={label}>
                   <Link
                     to={href}
-                    className="group inline-flex items-center gap-2 text-sm text-white/45 transition-colors duration-150 hover:text-white"
+                    className="group inline-flex min-h-8 items-center gap-2 text-sm text-white/55 transition-colors duration-150 hover:text-white"
                   >
                     {label}
                     <ArrowRight size={12} className="translate-x-[-4px] opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100" aria-hidden="true" />
@@ -95,7 +95,7 @@ export default function Footer() {
               href="https://maps.google.com/?q=Lazimpat+Kathmandu+Nepal"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-start gap-2.5 text-sm leading-6 text-white/45 transition-colors hover:text-white"
+              className="flex items-start gap-2.5 text-sm leading-6 text-white/55 transition-colors hover:text-white"
             >
               <MdOutlineLocationOn className="mt-1 shrink-0 text-base text-crimson" aria-hidden="true" />
               <address className="not-italic">
@@ -106,7 +106,7 @@ export default function Footer() {
                 Nepal
               </address>
             </a>
-            <div className="mt-4 flex items-start gap-2.5 text-sm leading-6 text-white/45">
+            <div className="mt-4 flex items-start gap-2.5 text-sm leading-6 text-white/55">
               <MdOutlineSchedule className="mt-1 shrink-0 text-base text-crimson" aria-hidden="true" />
               <p>
                 Open daily
@@ -122,14 +122,14 @@ export default function Footer() {
             <div className="space-y-2.5 mb-7">
               <a
                 href="tel:9769361113"
-                className="flex min-h-10 items-center gap-2.5 text-sm text-white/45 transition-colors duration-150 hover:text-white"
+                className="flex min-h-10 items-center gap-2.5 text-sm text-white/55 transition-colors duration-150 hover:text-white"
               >
                 <FaWhatsapp className="shrink-0 text-base text-[#25D366]" />
                 9769361113
               </a>
               <a
                 href="mailto:allyoops369@gmail.com"
-                className="flex min-h-10 items-center gap-2.5 break-all text-sm text-white/45 transition-colors duration-150 hover:text-white"
+                className="flex min-h-10 items-center gap-2.5 break-all text-sm text-white/55 transition-colors duration-150 hover:text-white"
               >
                 <MdOutlineMail className="shrink-0 text-base text-crimson" />
                 allyoops369@gmail.com
@@ -149,8 +149,8 @@ export default function Footer() {
         </div>
 
         {/* ── Bottom bar ───────────────────────────────────────── */}
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] py-6 xs:flex-row">
-          <p className="text-center text-[11px] tracking-wide text-white/30 xs:text-left">
+        <div className="flex flex-col items-center justify-between gap-2 py-5 xs:flex-row">
+          <p className="text-center text-[11px] tracking-wide text-white/40 xs:text-left">
             © {new Date().getFullYear()} AlleyOops Nepal. All rights reserved.
           </p>
           <Link

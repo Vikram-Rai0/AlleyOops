@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../hooks/useSocket";
 import { format } from "date-fns";
 import { publicApi } from "../api/index";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import PublicLayout from "../layouts/PublicLayout";
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
@@ -376,15 +376,40 @@ function HowItWorks() {
           </h2>
 
         {/* Steps */}
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-8">
             {steps.map((s, i) => (
-              <div key={s.n} className="relative border-t border-gray-200 pt-5">
+              <div key={s.n} className="relative pb-2 sm:pb-0">
                 {i < steps.length - 1 && (
-                  <div className="absolute left-[calc(100%+12px)] top-[-1px] hidden h-px w-[calc(100%-24px)] bg-gray-200 lg:block" />
+                  <div
+                    className="absolute bottom-[-18px] left-[7px] h-10 w-px bg-gray-300 sm:hidden"
+                    aria-hidden="true"
+                  >
+                    <ArrowDown
+                      className="absolute bottom-[-7px] left-[-7px] h-4 w-4 text-gray-400"
+                      strokeWidth={1.5}
+                    />
+                  </div>
                 )}
-                <p className="mb-4 text-xs font-semibold tracking-[0.12em] text-[#A52A1A]">
-                  {s.n}
-                </p>
+                <div className="mb-4 flex items-center pl-8 sm:pl-0">
+                  <p className="text-xs font-semibold tracking-[0.12em] text-[#A52A1A]">
+                    {s.n}
+                  </p>
+                  {i < steps.length - 1 && (
+                    <div
+                      className={[
+                        "ml-3 h-px flex-1 bg-gray-300",
+                        i % 2 === 0 ? "hidden sm:block" : "hidden",
+                        "lg:block",
+                      ].join(" ")}
+                      aria-hidden="true"
+                    >
+                      <ArrowRight
+                        className="float-right -mt-[7px] -mr-1 h-4 w-4 text-gray-400"
+                        strokeWidth={1.5}
+                      />
+                    </div>
+                  )}
+                </div>
                 <h3 className="mb-2 font-display text-xl font-bold uppercase tracking-wide text-gray-900">
                   {s.title}
                 </h3>
