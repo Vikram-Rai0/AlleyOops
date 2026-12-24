@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, ChevronDown } from "lucide-react";
+import { ArrowRight, Menu, X, ChevronDown } from "lucide-react";
 import AlleyOopsLogo from "../AlleyOopsLogo";
 
 const trainingLinks = [
@@ -8,19 +8,19 @@ const trainingLinks = [
     label: "Basketball",
     href: "/basketball",
     description: "Skills, drills & court time",
-    icon: "🏀",
+    icon: "",
   },
   {
     label: "Pickleball",
     href: "/pickleball",
     description: "Beginner to advanced play",
-    icon: "🏓",
+    icon: "",
   },
   {
     label: "Taekwondo",
     href: "/taekwondo",
     description: "Discipline, kicks & forms",
-    icon: "🥋",
+    icon: "",
   },
 ];
 
@@ -29,8 +29,20 @@ const navLinks = [
   { label: "Book", href: "/book" },
   { label: "Availability", href: "/", hash: "availability" },
   { label: "Gallery", href: "/gallery" },
-  { label: "About", href: "/about" },
 ];
+
+function navigateToSection(hash, location, navigate) {
+  const hashPath = `#${hash}`;
+  if (location.pathname === "/" && location.hash === hashPath) {
+    document.getElementById(hash)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+    return;
+  }
+
+  navigate(`/${hashPath}`, { replace: location.pathname === "/" });
+}
 
 /* ─── useHideOnScroll ─────────────────────────────────────────
    Hides the navbar while the user scrolls down, reveals it again
@@ -52,8 +64,8 @@ function useHideOnScroll({ threshold = 8, topOffset = 12, disabled = false } = {
 
   useEffect(() => {
     if (disabled) {
-      setHidden(false);
-      return;
+      const timeout = setTimeout(() => setHidden(false), 0);
+      return () => clearTimeout(timeout);
     }
 
     const onScroll = () => {
@@ -90,14 +102,7 @@ function NavLink({ label, href, hash, isActive }) {
   const handleClick = (e) => {
     if (!hash) return;
     e.preventDefault();
-    if (loc.pathname === "/") {
-      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
-    } else {
-      navigate("/");
-      setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
-      }, 300);
-    }
+    navigateToSection(hash, loc, navigate);
   };
 
   return (
@@ -266,9 +271,22 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    setOpen(false);
-    setMobileTrainingOpen(false);
+    const timeout = setTimeout(() => {
+      setOpen(false);
+      setMobileTrainingOpen(false);
+    }, 0);
+    return () => clearTimeout(timeout);
   }, [loc.pathname]);
+
+  useEffect(() => {
+    const hash = loc.hash.slice(1);
+    if (loc.pathname !== "/" || !hash) return;
+
+    document.getElementById(hash)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [loc.pathname, loc.hash]);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -293,14 +311,7 @@ export default function Navbar() {
     if (!l.hash) return;
     e.preventDefault();
     setOpen(false);
-    if (loc.pathname === "/") {
-      document.getElementById(l.hash)?.scrollIntoView({ behavior: "smooth" });
-    } else {
-      navigate("/");
-      setTimeout(() => {
-        document.getElementById(l.hash)?.scrollIntoView({ behavior: "smooth" });
-      }, 300);
-    }
+    navigateToSection(l.hash, loc, navigate);
   };
 
   return (
@@ -354,9 +365,19 @@ export default function Navbar() {
           <Link
             to="/"
             aria-label="AlleyOops home"
-            className="flex-shrink-0 rounded-lg transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/40"
+            className="group flex-shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/40 md:flex"
           >
-            <AlleyOopsLogo width={28} height={28} />
+            <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.04] transition-colors group-hover:border-white/20">
+              <AlleyOopsLogo width={28} height={28} />
+            </span>
+            <span className="hidden leading-none lg:block">
+              <span className="block font-display text-lg tracking-[0.08em] text-white">
+                ALLEY OOPS
+              </span>
+              <span className="mt-1 block text-[8px] font-bold uppercase tracking-[0.26em] text-white/40">
+                Sports Facility
+              </span>
+            </span>
           </Link>
 
           {/* Desktop nav */}
@@ -384,16 +405,17 @@ export default function Navbar() {
               to="/book"
               className={[
                 "hidden md:inline-flex items-center gap-2",
-                "whitespace-nowrap rounded-3xl bg-crimson",
-                "px-4 py-[9px] text-[13px] font-semibold text-white",
-                "shadow-[0_2px_12px_rgba(220,20,60,0.35)]",
+                "whitespace-nowrap rounded-lg bg-crimson",
+                "px-4 py-2.5 text-[13px] font-semibold text-white",
+                "shadow-[0_4px_16px_rgba(200,52,26,0.28)]",
                 "transition-all duration-150",
-                "hover:-translate-y-px hover:bg-crimson-dark hover:shadow-[0_4px_16px_rgba(220,20,60,0.45)]",
+                "hover:-translate-y-px hover:bg-crimson-dark hover:shadow-[0_6px_20px_rgba(200,52,26,0.38)]",
                 "active:translate-y-0 active:shadow-sm",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0d1c]",
               ].join(" ")}
             >
               Book a Court
+              <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
             </Link>
 
 

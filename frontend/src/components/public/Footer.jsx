@@ -1,19 +1,19 @@
 // src/components/public/Footer.jsx
 import { Link } from "react-router-dom";
 import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
-import { MdOutlineMail } from "react-icons/md";
+import { MdOutlineMail, MdOutlineLocationOn, MdOutlineSchedule } from "react-icons/md";
+import { ArrowRight } from "lucide-react";
 
 const footerNav = [
   { label: "Home", href: "/#home" },
   { label: "Book a Court", href: "/book" },
   { label: "Availability", href: "/#availability" },
-  { label: "Sports", href: "/#sports" },
-  { label: "Location", href: "/#location" },
+  { label: "Gallery", href: "/gallery" },
 ];
 
 function ColHead({ children }) {
   return (
-    <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-crimson mb-4 leading-none">
+    <p className="mb-4 text-[10px] font-bold uppercase leading-none tracking-[0.2em] text-white/45">
       {children}
     </p>
   );
@@ -21,37 +21,40 @@ function ColHead({ children }) {
 
 export default function Footer() {
   return (
-    <footer className="bg-[#0d0f14] text-white/50">
+    <footer className="bg-[#0d0f14] text-white/55">
       {/* ── Court-line accent ──────────────────────────────────── */}
       <div className="h-px bg-gradient-to-r from-transparent via-crimson/50 to-transparent" />
 
       {/* ── Main grid ──────────────────────────────────────────── */}
      <div
-  className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-14"
+  className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-10 lg:pt-16"
   style={{
     paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
     paddingLeft: "max(1rem, env(safe-area-inset-left))",
     paddingRight: "max(1rem, env(safe-area-inset-right))",
   }}
 >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 mb-12">
+        <div className="mb-12 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_1fr_1.15fr]">
 
           {/* Brand */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <span className="block font-['Bebas_Neue'] text-[2rem] tracking-widest text-white leading-none mb-3">
-              SportZone
-            </span>
-            <p className="text-sm leading-relaxed text-white/40 max-w-[220px]">
-              Kathmandu's premium sports facility — professional courts,
-              world-class surfaces, instant booking.
+            <div className="mb-4 flex items-center gap-3">
+              <span className="h-8 w-1 rounded-full bg-crimson" />
+              <span className="font-display text-2xl leading-none tracking-[0.08em] text-white">
+                ALLEY OOPS
+              </span>
+            </div>
+            <p className="max-w-[250px] text-sm leading-6 text-white/45">
+              Your neighborhood sports facility in Lazimpat, Kathmandu.
+              Play, train, and book with ease.
             </p>
-            <div className="flex gap-2.5 mt-5">
+            <div className="mt-5 flex gap-2.5">
               <a
                 href="https://www.facebook.com/AlleyOopsNepal"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-xs text-white/40 hover:text-white hover:border-white/30 transition-all duration-200"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm text-white/50 transition-all duration-150 hover:border-crimson/50 hover:bg-crimson/10 hover:text-white"
               >
                 <FaFacebookF />
               </a>
@@ -60,7 +63,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-xs text-white/40 hover:text-white hover:border-white/30 transition-all duration-200"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm text-white/50 transition-all duration-150 hover:border-crimson/50 hover:bg-crimson/10 hover:text-white"
               >
                 <FaInstagram />
               </a>
@@ -75,9 +78,10 @@ export default function Footer() {
                 <li key={label}>
                   <Link
                     to={href}
-                    className="text-sm text-white/40 hover:text-white transition-colors duration-150"
+                    className="group inline-flex items-center gap-2 text-sm text-white/45 transition-colors duration-150 hover:text-white"
                   >
                     {label}
+                    <ArrowRight size={12} className="translate-x-[-4px] opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100" aria-hidden="true" />
                   </Link>
                 </li>
               ))}
@@ -87,18 +91,29 @@ export default function Footer() {
           {/* Visit */}
           <div>
             <ColHead>Visit</ColHead>
-            <address className="not-italic text-sm leading-relaxed text-white/40">
-              Lazimpat Marg
-              <br />
-              Kathmandu 44600
-              <br />
-              Nepal
-            </address>
-            <p className="text-sm text-white/40 mt-4 leading-relaxed">
-              Open daily
-              <br />
-              7:00 AM – 10:00 PM
-            </p>
+            <a
+              href="https://maps.google.com/?q=Lazimpat+Kathmandu+Nepal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-2.5 text-sm leading-6 text-white/45 transition-colors hover:text-white"
+            >
+              <MdOutlineLocationOn className="mt-1 shrink-0 text-base text-crimson" aria-hidden="true" />
+              <address className="not-italic">
+                Lazimpat Marg
+                <br />
+                Kathmandu 44600
+                <br />
+                Nepal
+              </address>
+            </a>
+            <div className="mt-4 flex items-start gap-2.5 text-sm leading-6 text-white/45">
+              <MdOutlineSchedule className="mt-1 shrink-0 text-base text-crimson" aria-hidden="true" />
+              <p>
+                Open daily
+                <br />
+                7:00 AM – 10:00 PM
+              </p>
+            </div>
           </div>
 
           {/* Contact + Payment */}
@@ -107,36 +122,40 @@ export default function Footer() {
             <div className="space-y-2.5 mb-7">
               <a
                 href="tel:9769361113"
-                className="flex items-center gap-2 text-sm text-white/40 hover:text-white transition-colors duration-150"
+                className="flex min-h-10 items-center gap-2.5 text-sm text-white/45 transition-colors duration-150 hover:text-white"
               >
-                <FaWhatsapp className="text-base shrink-0" />
+                <FaWhatsapp className="shrink-0 text-base text-[#25D366]" />
                 9769361113
               </a>
               <a
                 href="mailto:allyoops369@gmail.com"
-                className="flex items-center gap-2 text-sm text-white/40 hover:text-white transition-colors duration-150"
+                className="flex min-h-10 items-center gap-2.5 break-all text-sm text-white/45 transition-colors duration-150 hover:text-white"
               >
-                <MdOutlineMail className="text-base shrink-0" />
+                <MdOutlineMail className="shrink-0 text-base text-crimson" />
                 allyoops369@gmail.com
               </a>
             </div>
 
             <ColHead>Payment</ColHead>
-            <div className="inline-flex items-center gap-2 border border-white/[0.07] rounded-md px-3 py-1.5">
-              <span className="text-sm leading-none" aria-hidden="true">🧾</span>
-              <span className="text-xs text-white/35 leading-none">Cash on arrival</span>
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-white/55">
+                eSewa
+              </span>
+              <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-white/55">
+                Cash
+              </span>
             </div>
           </div>
         </div>
 
         {/* ── Bottom bar ───────────────────────────────────────── */}
-        <div className="border-t border-white/[0.05] pt-6 flex flex-col xs:flex-row items-center justify-between gap-2">
-          <p className="text-[11px] text-white/25 tracking-wide">
-            © {new Date().getFullYear()} SportZone Nepal. All rights reserved.
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] py-6 xs:flex-row">
+          <p className="text-center text-[11px] tracking-wide text-white/30 xs:text-left">
+            © {new Date().getFullYear()} AlleyOops Nepal. All rights reserved.
           </p>
           <Link
             to="/admin/login"
-            className="text-[11px] text-white/15 hover:text-white/40 transition-colors duration-150"
+            className="min-h-11 inline-flex items-center text-[11px] text-white/25 transition-colors duration-150 hover:text-white/55"
           >
             Admin →
           </Link>
