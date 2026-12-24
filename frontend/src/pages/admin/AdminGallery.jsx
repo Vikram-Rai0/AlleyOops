@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { Upload, Trash2, ImageIcon, Video, ChevronDown } from "lucide-react";
 import { galleryApi } from "../../api/index";
-import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { useConfirm } from "../../hooks/useConfirm";
 import { CRIMSON } from "../../constants/brand";
 
 import { CategoryFilter } from "../../components/ui/CategoryFilter";

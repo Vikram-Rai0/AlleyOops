@@ -148,8 +148,9 @@ export const destroySession = async (req, res) => {
   });
   res.clearCookie("csrf_token", {
     secure:   isProd,
-    sameSite: "lax",
+    sameSite: isProd ? "none" : "lax",
     path:     "/",
+    domain:   process.env.COOKIE_DOMAIN || undefined,
   });
 };
 

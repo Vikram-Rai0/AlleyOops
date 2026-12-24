@@ -12,7 +12,7 @@ const CATEGORIES = [
   {
     value: "basketball",
     label: "Basketball",
-    emoji: "🏀",
+    emoji: "",
     color: "#C8341A",
     ring: "#C8341A",
     img: "/basketballTrng.webp",
@@ -122,7 +122,7 @@ function StoryBubble({ cat, isActive, onClick }) {
 }
 
 /* ─── Event poster card ──────────────────────────────────────── */
-function EventCard({ item, index, onClick }) {
+function EventCard({ item, onClick }) {
   const dateLabel = item.event_at
     ? new Date(item.event_at).toLocaleDateString("en-NP", {
         day: "numeric",
@@ -216,7 +216,7 @@ function EventsGrid({ items, isLoading, onItemClick }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
       {items.map((item, i) => (
-        <EventCard key={item.id} item={item} index={i} onClick={() => onItemClick(i)} />
+        <EventCard key={item.id} item={item} onClick={() => onItemClick(i)} />
       ))}
     </div>
   );
@@ -258,8 +258,6 @@ export default function Gallery() {
     select: (r) => r.data.data || [],
     staleTime: 1000 * 60 * 5,
   });
-
-  const activeItems = isSport ? sportItems : eventItems;
 
   // Inject the first event's media as the "Events" bubble thumbnail
   const firstEvent = eventItems[0];

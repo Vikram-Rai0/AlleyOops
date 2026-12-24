@@ -26,15 +26,25 @@ const currentTimeStr = () => nstTimeStr();
 
 // ── Public: today + tomorrow + day-after slots ─────────────────
 
-export const getPublicSlots = async () => {
+export const getPublicSlots = async (rawCourtId) => {
   const today   = todayStr();
   const tomorrow = tomorrowStr();
   const dayAfter = dayAfterStr();
+  const requestedCourtId = rawCourtId ? safeId(rawCourtId) : null;
 
-  const [[court]] = await pool.execute(
-    "SELECT id FROM courts WHERE status = 'active' AND deleted_at IS NULL LIMIT 1",
-  );
-  if (!court) return { today: [], tomorrow: [], day_after: [] };
+  const courtQuery = requestedCourtId
+    ? pool.execute(
+        "SELECT id FROM courts WHERE id = ? AND status = 'active' AND deleted_at IS NULL",
+        [requestedCourtId],
+      )
+    : pool.execute(
+        "SELECT id FROM courts WHERE status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1",
+      );
+  const [[court]] = await courtQuery;
+  if (!court) {
+    if (requestedCourtId) throw error("The selected court is not available.", 404);
+    return { today: [], tomorrow: [], day_after: [] };
+  }
 
   await Promise.all([
     ensureInstances(today,    court.id),
@@ -153,7 +163,7 @@ export const deleteSlot = async (rawId) => {
         `UPDATE time_slots ts
          JOIN booking_slots bs ON bs.slot_id = ts.id
          WHERE bs.booking_id IN (${ph}) AND ts.id != ? AND ts.status = 'pending'
-         SET ts.status = 'available'`,
+         SET ts.status = 'available', ts.locked_until = NULL`,
         [...bookingIds, id],
       );
     }

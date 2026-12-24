@@ -1,5 +1,5 @@
 // src/api/index.js
-import api from "./client";
+import api, { ensureCsrfToken } from "./client";
 
 export const adminApi = {
   login: (data) => api.post("/admin/login", data),
@@ -11,6 +11,7 @@ export const adminApi = {
   unrejectBooking: (id) => api.patch(`/admin/bookings/${id}/unreject`),
   unconfirmBooking: (id) => api.patch(`/admin/bookings/${id}/unconfirm`),
   completeBooking: (id) => api.patch(`/admin/bookings/${id}/complete`),
+  markCashPaymentPaid: (id) => api.patch(`/admin/bookings/${id}/mark-paid`),
   dashboard: (params) => api.get("/admin/dashboard", { params }),
 };
 
@@ -31,8 +32,19 @@ export const slotApi = {
 
 export const publicApi = {
   getCourts: (params) => api.get("/courts", { params }),
-  getSlots: () => api.get("/slots"),
+  getSlots: (params) => api.get("/slots", { params }),
   createBooking: (data) => api.post("/bookings", data),
+  verifyEsewaPayment: async (transaction_uuid) => {
+    await ensureCsrfToken();
+    return api.post("/payments/esewa/verify", { transaction_uuid });
+  },
+};
+
+export const customerApi = {
+  me: () => api.get("/customer/me"),
+  requestOtp: (data) => api.post("/customer/otp", data),
+  verifyOtp: (data) => api.post("/customer/verify", data),
+  logout: () => api.post("/customer/logout"),
 };
 
 export const notificationApi = {

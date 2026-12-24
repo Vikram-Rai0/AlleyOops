@@ -122,7 +122,7 @@ function SportBadge({ sport }) {
       }
     >
       <span className="text-[11px]" aria-hidden="true">
-        {isBasketball ? "🏀" : "🏓"}
+        {isBasketball ? "" : ""}
       </span>
       <span className="capitalize">{sport}</span>
     </span>
@@ -212,11 +212,11 @@ export default function Dashboard() {
     throwOnError: false,
   });
 
-  const kpis = data?.kpis || {};
-  const trend = data?.bookingTrend || [];
-  const breakdown = data?.sportBreakdown || {};
-  const statusSum = data?.statusSummary || {};
-  const recent = data?.recentBookings || [];
+  const kpis = useMemo(() => data?.kpis || {}, [data?.kpis]);
+  const trend = useMemo(() => data?.bookingTrend || [], [data?.bookingTrend]);
+  const breakdown = useMemo(() => data?.sportBreakdown || {}, [data?.sportBreakdown]);
+  const statusSum = useMemo(() => data?.statusSummary || {}, [data?.statusSummary]);
+  const recent = useMemo(() => data?.recentBookings || [], [data?.recentBookings]);
 
   const pieData = useMemo(
     () =>
@@ -509,8 +509,8 @@ export default function Dashboard() {
 
               <div className="mt-4 space-y-2">
                 {[
-                  ["basketball", "Basketball", "🏀"],
-                  ["pickleball", "Pickleball", "🏓"],
+                  ["basketball", "Basketball", ""],
+                  ["pickleball", "Pickleball", ""],
                 ].map(([k, label, emoji]) => (
                   <div
                     key={k}

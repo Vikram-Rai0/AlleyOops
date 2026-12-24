@@ -1,9 +1,15 @@
 // src/services/bookingService.js
+import { randomUUID } from "node:crypto";
 import pool from "../config/database.js";
 import logger from "../utils/logger.js";
 import { paginate } from "../utils/pagination.js";
 import { DISPLAY_OFFSET, toDisplayId } from "../utils/displayId.js";
 import { ensureInstances } from "./slotTemplateService.js";
+import {
+  assertEsewaConfigured,
+  createEsewaForm,
+  fetchEsewaTransactionStatus,
+} from "./esewaService.js";
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -23,6 +29,28 @@ const safeId = (id) => {
   const n = toInt(id, null);
   if (!n) throw appError("Invalid ID.", 400);
   return n;
+};
+
+const moneyFromCents = (cents) => (cents / 100).toFixed(2);
+
+const toCents = (amount) => {
+  const [whole, fraction = ""] = String(amount).split(".");
+  if (!/^\d+$/.test(whole) || !/^\d{0,2}$/.test(fraction)) {
+    throw appError("Court price is invalid.", 500);
+  }
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+};
+
+const safeTransactionUuid = (value) => {
+  if (
+    typeof value !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  ) {
+    throw appError("Invalid payment transaction.", 400);
+  }
+  return value;
 };
 
 // FIX B6: Nepal is UTC+05:45. Using NOW() directly in SQL compares UTC
@@ -72,11 +100,17 @@ export const getBookingById = async (rawId) => {
        MAX(c.court_name)   AS court_name,
        MAX(c.hourly_rate)  AS hourly_rate,
        b.requested_date, b.requested_time, b.duration,
-       b.status, b.notes, b.created_at, b.updated_at,
+       b.status, b.payment_method, b.payment_status, b.total_amount,
+       MAX(bp.transaction_uuid) AS transaction_uuid,
+       MAX(bp.transaction_code) AS transaction_code,
+       MAX(bp.reference_id) AS reference_id,
+       MAX(bp.gateway_status) AS gateway_status,
+       b.notes, b.created_at, b.updated_at,
        GROUP_CONCAT(bs.slot_id ORDER BY bs.slot_id SEPARATOR ',') AS slot_ids
      FROM bookings b
      LEFT JOIN courts        c  ON c.id  = b.court_id
      LEFT JOIN booking_slots bs ON bs.booking_id = b.id
+     LEFT JOIN booking_payments bp ON bp.booking_id = b.id
      WHERE b.id = ?
      GROUP BY b.id`,
     [id],
@@ -89,8 +123,7 @@ export const getBookingById = async (rawId) => {
  * Supports filtering by status, sport_type, and free-text search
  * (name / phone / email).
  *
- * Valid status values (mirrors DB enum):
- *   pending | confirmed | rejected | completed | auto_completed
+ * Booking rows have one payment row; aggregates keep the slot join one row per booking.
  */
 export const listBookings = async ({
   status,
@@ -139,12 +172,19 @@ export const listBookings = async ({
        b.name, b.email, b.phone, b.sport_type,
        b.court_id,
        MAX(c.court_name)  AS court_name,
+       MAX(c.hourly_rate) AS hourly_rate,
        b.requested_date, b.requested_time, b.duration,
-       b.status, b.notes, b.created_at, b.updated_at,
+       b.status, b.payment_method, b.payment_status, b.total_amount,
+       MAX(bp.transaction_uuid) AS transaction_uuid,
+       MAX(bp.transaction_code) AS transaction_code,
+       MAX(bp.reference_id) AS reference_id,
+       MAX(bp.gateway_status) AS gateway_status,
+       b.notes, b.created_at, b.updated_at,
        GROUP_CONCAT(bs.slot_id ORDER BY bs.slot_id SEPARATOR ',') AS slot_ids
      FROM bookings b
      LEFT JOIN courts        c  ON c.id  = b.court_id
      LEFT JOIN booking_slots bs ON bs.booking_id = b.id
+     LEFT JOIN booking_payments bp ON bp.booking_id = b.id
      ${where}
      GROUP BY b.id
      ORDER BY b.created_at DESC
@@ -160,39 +200,75 @@ export const listBookings = async ({
 /**
  * Create a new booking.
  *
- * Slot selection strategy: find `duration` available slots starting at or
- * after requested_time on requested_date, ordered by start_time.  This
- * matches the observed data: a 2-hour booking at 09:00 grabs slots at
- * 09:00–10:00 and 10:00–11:00.
+ * The selected start time must match the first available slot exactly; the
+ * remaining slots must form one contiguous block.
  *
  * ensureInstances is called BEFORE the transaction — it uses INSERT IGNORE
  * so it is idempotent under concurrent calls and safe outside a transaction.
  */
-export const createBooking = async (body) => {
+export const createBooking = async (body, rawCustomerId) => {
+  const customerId = rawCustomerId == null ? null : safeId(rawCustomerId);
   const {
-    name, phone, email, sport_type,
-    requested_date, requested_time, duration, notes,
+    name, phone, email, sport_type, court_id, payment_method = "cash",
+    requested_date, requested_time, duration, notes, expected_total,
   } = body;
 
   const safeDuration = toInt(duration, null);
   if (!safeDuration || safeDuration < 1 || safeDuration > 5) {
     throw appError("Invalid duration.", 400);
   }
+  if (!["cash", "esewa"].includes(payment_method)) {
+    throw appError("Invalid payment method.", 400);
+  }
 
-  // Revert to sport-agnostic court lookup
-  const [[court]] = await pool.execute(
-    "SELECT id FROM courts WHERE status = 'active' AND deleted_at IS NULL LIMIT 1",
-  );
+  if (payment_method === "esewa") assertEsewaConfigured();
+
+  const requestedCourtId = court_id ? safeId(court_id) : null;
+  const courtLookup = requestedCourtId
+    ? pool.execute(
+        "SELECT id FROM courts WHERE id = ? AND status = 'active' AND deleted_at IS NULL",
+        [requestedCourtId],
+      )
+    : pool.execute(
+        "SELECT id FROM courts WHERE status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1",
+      );
+  const [[court]] = await courtLookup;
   if (!court) throw appError("No active court is currently available.", 503);
 
   await ensureInstances(requested_date, court.id);
 
   const conn = await pool.getConnection();
+  const transactionUuid =
+    payment_method === "esewa" ? randomUUID() : null;
   try {
     await conn.beginTransaction();
 
-    // 1. Lock exactly `safeDuration` available slots from requested_time.
-    //    ORDER BY start_time ASC so we get the earliest contiguous block.
+    const [[lockedCourt]] = await conn.execute(
+      `SELECT id, hourly_rate
+       FROM courts
+       WHERE id = ? AND status = 'active' AND deleted_at IS NULL
+       FOR SHARE`,
+      [court.id],
+    );
+    if (!lockedCourt) {
+      throw appError("The selected court is no longer available.", 409);
+    }
+
+    const totalAmount = moneyFromCents(
+      toCents(lockedCourt.hourly_rate) * safeDuration,
+    );
+    if (toCents(expected_total) !== toCents(totalAmount)) {
+      throw appError(
+        "The court price changed. Review the updated total before confirming.",
+        409,
+      );
+    }
+    const esewaForm =
+      payment_method === "esewa"
+        ? createEsewaForm({ transactionUuid, amount: totalAmount })
+        : null;
+
+    // Lock the selected start and the following available slots.
     const [candidateSlots] = await conn.execute(
       `SELECT id, start_time, end_time
        FROM time_slots
@@ -208,12 +284,18 @@ export const createBooking = async (body) => {
     );
 
     if (candidateSlots.length < safeDuration) {
-      await conn.rollback();
       throw appError(
         `Only ${candidateSlots.length} slot(s) available from ${requested_time}. ` +
         `${safeDuration} needed.`,
         409,
       );
+    }
+
+    if (
+      String(candidateSlots[0].start_time).slice(0, 5) !==
+      String(requested_time).slice(0, 5)
+    ) {
+      throw appError(`The selected time ${requested_time} is no longer available.`, 409);
     }
 
     // FIX B4: Validate contiguity — each slot's start_time must equal the
@@ -224,7 +306,6 @@ export const createBooking = async (body) => {
       const prevEnd   = String(candidateSlots[i - 1].end_time).slice(0, 5);
       const currStart = String(candidateSlots[i].start_time).slice(0, 5);
       if (prevEnd !== currStart) {
-        await conn.rollback();
         throw appError(
           `No contiguous ${safeDuration}-hour block available from ${requested_time}. ` +
           `A gap exists between ${prevEnd} and ${currStart}.`,
@@ -238,27 +319,47 @@ export const createBooking = async (body) => {
     // 2. Insert booking row
     const [insertResult] = await conn.execute(
       `INSERT INTO bookings
-         (name, phone, email, sport_type, court_id,
-          requested_date, requested_time, duration, notes, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+         (customer_id, name, phone, email, sport_type, court_id,
+          requested_date, requested_time, duration, notes, status,
+          payment_method, payment_status, total_amount)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
       [
+        customerId,
         name,
         phone,
-        email ?? null,
+        email || null,
         sport_type,
         court.id,
         requested_date,
         requested_time,
         safeDuration,
         notes ?? null,
+        payment_method,
+        payment_method === "esewa" ? "pending" : "unpaid",
+        totalAmount,
       ],
     );
 
     const bookingId = insertResult?.insertId;
     if (!bookingId) {
-      await conn.rollback();
       throw appError("Booking could not be created — insert returned no ID.", 500);
     }
+
+    await conn.execute(
+      `INSERT INTO booking_payments
+         (booking_id, transaction_uuid, amount, status, expires_at)
+       VALUES (?, ?, ?, ?, ${
+         payment_method === "esewa"
+           ? "DATE_ADD(NOW(), INTERVAL 5 MINUTE)"
+           : "NULL"
+       })`,
+      [
+        bookingId,
+        transactionUuid,
+        totalAmount,
+        payment_method === "esewa" ? "pending" : "unpaid",
+      ],
+    );
 
     // 3. Create booking_slots pivot rows
     for (const slotId of slotIds) {
@@ -268,16 +369,35 @@ export const createBooking = async (body) => {
       );
     }
 
-    // 4. Mark slots as pending (held, awaiting admin approval)
+    // Cash holds wait for staff approval; eSewa holds wait for verification.
     const ph = slotIds.map(() => "?").join(",");
-    await conn.execute(
-      `UPDATE time_slots SET status = 'pending' WHERE id IN (${ph})`,
+    const lockUntil =
+      payment_method === "esewa"
+        ? "DATE_ADD(NOW(), INTERVAL 5 MINUTE)"
+        : "NULL";
+    const [heldSlots] = await conn.execute(
+      `UPDATE time_slots
+       SET status = 'pending',
+           locked_until = ${lockUntil}
+       WHERE id IN (${ph}) AND status = 'available'`,
       slotIds,
     );
+    if (heldSlots.affectedRows !== slotIds.length) {
+      throw appError("One or more selected slots are no longer available.", 409);
+    }
 
     await conn.commit();
     logger.info({ message: "booking:created", bookingId, slotIds });
-    return { bookingId, displayId: toDisplayId(bookingId), slotIds };
+    return {
+      bookingId,
+      displayId: toDisplayId(bookingId),
+      slotIds,
+      paymentMethod: payment_method,
+      paymentStatus: payment_method === "esewa" ? "pending" : "unpaid",
+      totalAmount,
+      transactionUuid,
+      esewaForm,
+    };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -299,7 +419,7 @@ export const approveBooking = async (rawId, rawCourtId) => {
     await conn.beginTransaction();
 
     const [[booking]] = await conn.execute(
-      "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE",
+      "SELECT id, status, payment_method, payment_status, court_id FROM bookings WHERE id = ? FOR UPDATE",
       [id],
     );
     if (!booking) {
@@ -309,6 +429,17 @@ export const approveBooking = async (rawId, rawCourtId) => {
     if (booking.status !== "pending") {
       await conn.rollback();
       throw appError(`Cannot approve a '${booking.status}' booking.`, 409);
+    }
+    if (
+      booking.payment_method !== "cash" ||
+      !["unpaid", "unknown"].includes(booking.payment_status)
+    ) {
+      await conn.rollback();
+      throw appError("Only unpaid cash bookings can be approved manually.", 409);
+    }
+    if (booking.court_id && booking.court_id !== courtId) {
+      await conn.rollback();
+      throw appError("A booking cannot be assigned to a different court.", 409);
     }
 
     const [bsRows] = await conn.execute(
@@ -320,18 +451,25 @@ export const approveBooking = async (rawId, rawCourtId) => {
     if (slotIds.length) {
       const ph = slotIds.map(() => "?").join(",");
       // Re-lock slots before mutating
-      await conn.execute(
-        `SELECT id FROM time_slots WHERE id IN (${ph}) FOR UPDATE`,
+      const [lockedSlots] = await conn.execute(
+        `SELECT id, status FROM time_slots WHERE id IN (${ph}) FOR UPDATE`,
         slotIds,
       );
+      if (
+        lockedSlots.length !== slotIds.length ||
+        lockedSlots.some((slot) => slot.status !== "pending")
+      ) {
+        await conn.rollback();
+        throw appError("One or more booking slots are no longer held.", 409);
+      }
       await conn.execute(
-        `UPDATE time_slots SET status = 'booked' WHERE id IN (${ph})`,
+        `UPDATE time_slots SET status = 'booked', locked_until = NULL WHERE id IN (${ph})`,
         slotIds,
       );
     }
 
     await conn.execute(
-      "UPDATE bookings SET status = 'confirmed', court_id = ? WHERE id = ?",
+      "UPDATE bookings SET status = 'confirmed', court_id = COALESCE(court_id, ?) WHERE id = ?",
       [courtId, id],
     );
 
@@ -356,7 +494,7 @@ export const rejectBooking = async (rawId) => {
     await conn.beginTransaction();
 
     const [[booking]] = await conn.execute(
-      "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE",
+      "SELECT id, status, payment_method FROM bookings WHERE id = ? FOR UPDATE",
       [id],
     );
     if (!booking) {
@@ -366,6 +504,10 @@ export const rejectBooking = async (rawId) => {
     if (booking.status !== "pending") {
       await conn.rollback();
       throw appError(`Cannot reject a '${booking.status}' booking.`, 409);
+    }
+    if (booking.payment_method !== "cash") {
+      await conn.rollback();
+      throw appError("Online bookings cannot be rejected before payment verification.", 409);
     }
 
     const [bsRows] = await conn.execute(
@@ -420,7 +562,7 @@ export const unrejectBooking = async (rawId) => {
     await conn.beginTransaction();
 
     const [[booking]] = await conn.execute(
-      "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE",
+      "SELECT id, status, payment_method FROM bookings WHERE id = ? FOR UPDATE",
       [id],
     );
     if (!booking) {
@@ -430,6 +572,10 @@ export const unrejectBooking = async (rawId) => {
     if (booking.status !== "rejected") {
       await conn.rollback();
       throw appError(`Cannot unreject a '${booking.status}' booking.`, 409);
+    }
+    if (booking.payment_method !== "cash") {
+      await conn.rollback();
+      throw appError("Only cash bookings can be restored manually.", 409);
     }
 
     const [bsRows] = await conn.execute(
@@ -490,7 +636,7 @@ export const unconfirmBooking = async (rawId) => {
     await conn.beginTransaction();
 
     const [[booking]] = await conn.execute(
-      "SELECT id, status FROM bookings WHERE id = ? FOR UPDATE",
+      "SELECT id, status, payment_method, payment_status FROM bookings WHERE id = ? FOR UPDATE",
       [id],
     );
     if (!booking) {
@@ -500,6 +646,13 @@ export const unconfirmBooking = async (rawId) => {
     if (booking.status !== "confirmed") {
       await conn.rollback();
       throw appError(`Cannot unconfirm a '${booking.status}' booking.`, 409);
+    }
+    if (
+      booking.payment_method !== "cash" ||
+      booking.payment_status === "paid"
+    ) {
+      await conn.rollback();
+      throw appError("Paid or online bookings cannot be moved back to pending.", 409);
     }
 
     const [bsRows] = await conn.execute(
@@ -572,6 +725,359 @@ export const completeBooking = async (rawId) => {
   }
 };
 
+export const markCashPaymentPaid = async (rawId) => {
+  const id = safeId(rawId);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [[booking]] = await conn.execute(
+      `SELECT id, status, payment_method, payment_status, total_amount
+       FROM bookings WHERE id = ? FOR UPDATE`,
+      [id],
+    );
+    if (!booking) throw appError("Booking not found.", 404);
+    if (booking.payment_method !== "cash") {
+      throw appError("Only cash bookings can be marked as paid.", 409);
+    }
+    if (!["confirmed", "completed"].includes(booking.status)) {
+      throw appError("Approve the cash booking before marking it paid.", 409);
+    }
+
+    if (booking.payment_status !== "paid") {
+      await conn.execute(
+        "UPDATE bookings SET payment_status = 'paid' WHERE id = ?",
+        [id],
+      );
+      const [updated] = await conn.execute(
+        `UPDATE booking_payments
+         SET status = 'paid', gateway_status = 'CASH_RECEIVED'
+         WHERE booking_id = ?`,
+        [id],
+      );
+      if (!updated.affectedRows) {
+        await conn.execute(
+          `INSERT INTO booking_payments
+             (booking_id, amount, status, gateway_status)
+           VALUES (?, ?, 'paid', 'CASH_RECEIVED')`,
+          [id, booking.total_amount],
+        );
+      }
+    }
+
+    await conn.commit();
+    return {
+      id,
+      displayId: toDisplayId(id),
+      status: booking.status,
+      paymentStatus: "paid",
+    };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+};
+
+export const getEsewaPayment = async (rawUuid, rawCustomerId = null) => {
+  const transactionUuid = safeTransactionUuid(rawUuid);
+  const customerId =
+    rawCustomerId === null ? null : safeId(rawCustomerId);
+  const [[payment]] = await pool.execute(
+    `SELECT bp.booking_id, bp.transaction_uuid, bp.amount, bp.status AS transaction_status,
+            bp.expires_at, bp.transaction_code, bp.reference_id,
+            b.status AS booking_status, b.payment_status, b.customer_id
+     FROM booking_payments bp
+     JOIN bookings b ON b.id = bp.booking_id
+     WHERE bp.transaction_uuid = ? AND b.payment_method = 'esewa'
+       ${customerId === null ? "" : "AND b.customer_id = ?"}`,
+    customerId === null ? [transactionUuid] : [transactionUuid, customerId],
+  );
+  return payment ?? null;
+};
+
+export const applyEsewaPaymentStatus = async (
+  rawUuid,
+  providerResult,
+  callbackData,
+  rawCustomerId = null,
+) => {
+  const transactionUuid = safeTransactionUuid(rawUuid);
+  const customerId =
+    rawCustomerId === null ? null : safeId(rawCustomerId);
+  const providerStatus = String(providerResult.status || "").toUpperCase();
+  const conn = await pool.getConnection();
+
+  try {
+    await conn.beginTransaction();
+
+    const [[payment]] = await conn.execute(
+      `SELECT bp.booking_id, bp.transaction_uuid, bp.amount, bp.status AS transaction_status,
+              b.status AS booking_status, b.payment_method, b.payment_status,
+              TIMESTAMP(b.requested_date, b.requested_time) >
+                CONVERT_TZ(NOW(), '+00:00', '${NST_OFFSET}') AS booking_not_started
+       FROM booking_payments bp
+       JOIN bookings b ON b.id = bp.booking_id
+       WHERE bp.transaction_uuid = ?
+         ${customerId === null ? "" : "AND b.customer_id = ?"}
+       FOR UPDATE`,
+      customerId === null ? [transactionUuid] : [transactionUuid, customerId],
+    );
+    if (!payment || payment.payment_method !== "esewa") {
+      throw appError("Payment transaction not found.", 404);
+    }
+
+    const [[expiry]] = await conn.execute(
+      `SELECT expires_at IS NOT NULL AND expires_at <= NOW() AS expired
+       FROM booking_payments WHERE booking_id = ?`,
+      [payment.booking_id],
+    );
+    const isExpired = Boolean(expiry.expired);
+    let paymentStatus = payment.transaction_status;
+    let bookingStatus = payment.booking_status;
+    let releaseSlots = false;
+    let confirmBooking = false;
+
+    const isRefundStatus = ["FULL_REFUND", "PARTIAL_REFUND"].includes(
+      providerStatus,
+    );
+    const isTerminalStatus = [
+      "paid",
+      "failed",
+      "cancelled",
+      "expired",
+      "review_required",
+    ].includes(payment.transaction_status);
+    if (
+      isTerminalStatus &&
+      !(payment.transaction_status === "paid" && isRefundStatus) &&
+      !(providerStatus === "COMPLETE" && payment.transaction_status !== "paid")
+    ) {
+      await conn.commit();
+      return {
+        id: payment.booking_id,
+        displayId: toDisplayId(payment.booking_id),
+        status: bookingStatus,
+        paymentStatus: payment.payment_status,
+        transactionStatus: paymentStatus,
+        gatewayStatus: providerStatus,
+        transactionCode: payment.transaction_code,
+        referenceId: payment.reference_id,
+      };
+    }
+
+    if (providerStatus === "COMPLETE") {
+      const canConfirm =
+        payment.transaction_status === "pending" &&
+        payment.booking_status === "pending" &&
+        payment.payment_status === "pending" &&
+        !isExpired &&
+        Boolean(payment.booking_not_started);
+
+      if (canConfirm) {
+        const [slotRows] = await conn.execute(
+          `SELECT ts.id, ts.status, ts.locked_until,
+                  ts.locked_until > NOW() AS lock_valid
+           FROM booking_slots bs
+           JOIN time_slots ts ON ts.id = bs.slot_id
+           WHERE bs.booking_id = ?
+           FOR UPDATE`,
+          [payment.booking_id],
+        );
+        const hasValidHold =
+          slotRows.length > 0 &&
+          slotRows.every(
+            (slot) =>
+              slot.status === "pending" &&
+              Boolean(slot.lock_valid),
+          );
+
+        if (hasValidHold) {
+          const slotIds = slotRows.map((slot) => slot.id);
+          const placeholders = slotIds.map(() => "?").join(",");
+          const [bookedSlots] = await conn.execute(
+            `UPDATE time_slots SET status = 'booked', locked_until = NULL
+             WHERE id IN (${placeholders}) AND status = 'pending'`,
+            slotIds,
+          );
+          if (bookedSlots.affectedRows !== slotRows.length) {
+            throw appError("Unable to confirm every paid booking slot.", 409);
+          }
+          bookingStatus = "confirmed";
+          paymentStatus = "paid";
+          confirmBooking = true;
+        } else {
+          paymentStatus = "review_required";
+          if (bookingStatus === "pending") {
+            bookingStatus = "rejected";
+            releaseSlots = true;
+          }
+        }
+      } else {
+        paymentStatus = "review_required";
+        if (bookingStatus === "pending") {
+          bookingStatus = "rejected";
+          releaseSlots = true;
+        }
+      }
+    } else if (isRefundStatus) {
+      paymentStatus = "review_required";
+      if (bookingStatus === "pending") {
+        bookingStatus = "rejected";
+        releaseSlots = true;
+      }
+    } else if (providerStatus === "FAILED") {
+      paymentStatus = "failed";
+      if (bookingStatus === "pending") {
+        bookingStatus = "rejected";
+        releaseSlots = true;
+      }
+    } else if (["CANCELED", "CANCELLED"].includes(providerStatus)) {
+      paymentStatus = "cancelled";
+      if (bookingStatus === "pending") {
+        bookingStatus = "rejected";
+        releaseSlots = true;
+      }
+    } else if (isExpired) {
+      paymentStatus =
+        providerStatus === "AMBIGUOUS" ? "review_required" : "expired";
+      if (bookingStatus === "pending") {
+        bookingStatus = "rejected";
+        releaseSlots = true;
+      }
+    } else {
+      paymentStatus = "pending";
+    }
+
+    if (releaseSlots) {
+      const [slots] = await conn.execute(
+        `SELECT ts.id
+         FROM booking_slots bs
+         JOIN time_slots ts ON ts.id = bs.slot_id
+         WHERE bs.booking_id = ? AND ts.status = 'pending'
+         FOR UPDATE`,
+        [payment.booking_id],
+      );
+      if (slots.length) {
+        const slotIds = slots.map((slot) => slot.id);
+        const placeholders = slotIds.map(() => "?").join(",");
+        await conn.execute(
+          `UPDATE time_slots SET status = 'available', locked_until = NULL
+           WHERE id IN (${placeholders}) AND status = 'pending'`,
+          slotIds,
+        );
+      }
+    }
+
+    await conn.execute(
+      `UPDATE booking_payments
+       SET status = ?, gateway_status = ?, transaction_code = COALESCE(?, transaction_code),
+           reference_id = COALESCE(?, reference_id)
+       WHERE booking_id = ?`,
+      [
+        paymentStatus,
+        providerStatus || null,
+        callbackData?.transaction_code ?? null,
+        providerResult.ref_id ?? null,
+        payment.booking_id,
+      ],
+    );
+    await conn.execute(
+      "UPDATE bookings SET status = ?, payment_status = ? WHERE id = ?",
+      [
+        bookingStatus,
+        paymentStatus,
+        payment.booking_id,
+      ],
+    );
+
+    const [slotRows] = await conn.execute(
+      "SELECT slot_id FROM booking_slots WHERE booking_id = ?",
+      [payment.booking_id],
+    );
+    await conn.commit();
+
+    return {
+      id: payment.booking_id,
+      displayId: toDisplayId(payment.booking_id),
+      status: bookingStatus,
+      paymentStatus,
+      transactionStatus: paymentStatus,
+      gatewayStatus: providerStatus,
+      transactionCode: callbackData?.transaction_code ?? payment.transaction_code,
+      referenceId: providerResult.ref_id ?? payment.reference_id,
+      slotIds: slotRows.map((row) => row.slot_id),
+      changed:
+        confirmBooking ||
+        bookingStatus !== payment.booking_status ||
+        paymentStatus !== payment.payment_status ||
+        paymentStatus !== payment.transaction_status,
+    };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+};
+
+export const verifyEsewaPayment = async (
+  rawUuid,
+  callbackData,
+  rawCustomerId = null,
+) => {
+  const transactionUuid = safeTransactionUuid(rawUuid);
+  const payment = await getEsewaPayment(transactionUuid, rawCustomerId);
+  if (!payment) throw appError("Payment transaction not found.", 404);
+
+  const providerResult = await fetchEsewaTransactionStatus({
+    transactionUuid,
+    amount: payment.amount,
+  });
+  return applyEsewaPaymentStatus(
+    transactionUuid,
+    providerResult,
+    callbackData,
+    rawCustomerId,
+  );
+};
+
+export const reconcileExpiringEsewaPayments = async () => {
+  const [payments] = await pool.execute(
+    `SELECT transaction_uuid
+     FROM booking_payments
+     WHERE status = 'pending'
+       AND expires_at > NOW()
+       AND expires_at <= DATE_ADD(NOW(), INTERVAL 1 MINUTE)
+     ORDER BY expires_at ASC
+     LIMIT 10`,
+  );
+  const changed = [];
+
+  for (let index = 0; index < payments.length; index += 3) {
+    const batch = payments.slice(index, index + 3);
+    const results = await Promise.all(
+      batch.map(async ({ transaction_uuid }) => {
+        try {
+          const result = await verifyEsewaPayment(transaction_uuid);
+          return result.changed ? result : null;
+        } catch (err) {
+          logger.warn({
+            message: "eSewa payment reconciliation failed",
+            transactionUuid: transaction_uuid,
+            error: err.message,
+          });
+          return null;
+        }
+      }),
+    );
+    changed.push(...results.filter(Boolean));
+  }
+
+  return changed;
+};
+
 /**
  * Auto-complete expired bookings.  Called by the cron job every 60 seconds.
  *
@@ -625,6 +1131,54 @@ export const autoCompleteBookings = async () => {
       });
     }
 
+    // Payment holds expire after eSewa's five-minute checkout window.
+    const [expiredPayments] = await conn.execute(
+      `SELECT b.id, b.status
+       FROM bookings b
+       JOIN booking_payments bp ON bp.booking_id = b.id
+       WHERE b.status IN ('pending', 'auto_completed', 'rejected')
+         AND b.payment_method = 'esewa'
+         AND bp.status = 'pending'
+         AND bp.expires_at <= NOW()
+       FOR UPDATE`,
+    );
+
+    for (const row of expiredPayments) {
+      const [bsRows] = await conn.execute(
+        "SELECT slot_id FROM booking_slots WHERE booking_id = ?",
+        [row.id],
+      );
+      const slotIds = bsRows.map((slot) => slot.slot_id);
+
+      if (slotIds.length && row.status === "pending") {
+        const placeholders = slotIds.map(() => "?").join(",");
+        await conn.execute(
+          `UPDATE time_slots SET status = 'available', locked_until = NULL
+           WHERE id IN (${placeholders}) AND status = 'pending'`,
+          slotIds,
+        );
+      }
+
+      await conn.execute(
+        "UPDATE booking_payments SET status = 'expired', gateway_status = 'EXPIRED' WHERE booking_id = ?",
+        [row.id],
+      );
+      await conn.execute(
+        `UPDATE bookings
+         SET status = IF(status = 'pending', 'rejected', status),
+             payment_status = 'expired'
+         WHERE id = ?`,
+        [row.id],
+      );
+      completedList.push({
+        id: row.id,
+        displayId: toDisplayId(row.id),
+        status: row.status === "pending" ? "rejected" : row.status,
+        paymentStatus: "expired",
+        slotIds,
+      });
+    }
+
     // ── 2. pending bookings whose start-time has passed → auto_completed ─
     const [pendingExpired] = await conn.execute(
       `SELECT id FROM bookings
@@ -644,7 +1198,7 @@ export const autoCompleteBookings = async () => {
         const ph = slotIds.map(() => "?").join(",");
         // Free the slots so the date can be reused/archived cleanly
         await conn.execute(
-          `UPDATE time_slots SET status = 'available'
+          `UPDATE time_slots SET status = 'available', locked_until = NULL
            WHERE id IN (${ph}) AND status = 'pending'`,
           slotIds,
         );

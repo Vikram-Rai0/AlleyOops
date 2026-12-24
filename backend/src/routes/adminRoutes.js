@@ -19,7 +19,7 @@ import { getDashboard }                             from "../controllers/dashboa
 import {
   getAllBookings, getBooking,
   approveBooking, rejectBooking, unrejectBooking,
-  unconfirmBooking, completeBooking,
+  unconfirmBooking, completeBooking, markCashPaymentPaid,
 }                                                   from "../controllers/bookingController.js";
 import {
   getAllCourts, updateCourt, toggleCourtStatus,
@@ -34,7 +34,6 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 }                                                   from "../controllers/notificationController.js";
-// ADD to existing controller imports
 import { getVapidKey, subscribePush, unsubscribePush } from "../controllers/pushController.js";
 const router = express.Router();
 
@@ -51,7 +50,6 @@ router.post(
 );
 router.post("/login",  authLimiter, validate(loginSchema), login);
 router.post("/logout", requireAuth, logout);
-
 // ── Protected ──────────────────────────────────────────────────
 router.use(requireAuth);
 
@@ -81,6 +79,7 @@ router.patch("/bookings/:id/reject",     validateIntId,            rejectBooking
 router.patch("/bookings/:id/unreject",   validateIntId,            unrejectBooking);
 router.patch("/bookings/:id/unconfirm",  validateIntId,            unconfirmBooking);
 router.patch("/bookings/:id/complete",   validateIntId,            completeBooking);
+router.patch("/bookings/:id/mark-paid",  validateIntId,            markCashPaymentPaid);
 
 // ── Notifications ─────────────────────────────────────────────
 // ROUTE ORDER IS CRITICAL — all literal-segment routes must come before

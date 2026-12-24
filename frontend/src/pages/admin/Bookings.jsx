@@ -16,7 +16,7 @@ import Badge from "../../components/ui/Badge";
 import Modal from "../../components/ui/Modal";
 import Pagination from "../../components/ui/Pagination";
 import { TableSkeleton } from "../../components/ui/Skeleton";
-import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { useConfirm } from "../../hooks/useConfirm";
 import { useSocket } from "../../hooks/useSocket";
 import { nstDateStr, nstDate } from "../../utils/nst.js";
 
@@ -32,6 +32,16 @@ const STATUSES = Object.keys(STATUS_CONFIG);
 const LOCKED = new Set(["completed", "auto_completed"]);
 
 const MIN_SEARCH_CHARS = 2;
+const PAYMENT_LABELS = {
+  unpaid: "Unpaid",
+  pending: "Awaiting payment",
+  paid: "Paid",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  expired: "Expired",
+  review_required: "Review required",
+  unknown: "Not recorded",
+};
 
 // ── Date filter constants & helpers ─────────────────────────
 const DATE_FILTER_OPTIONS = [
@@ -100,6 +110,42 @@ function StatusBadge({ status }) {
     );
   }
   return <Badge status={status} />;
+}
+
+function PaymentSummary({ booking }) {
+  const method = booking.payment_method === "esewa" ? "eSewa" : "Cash in Hand";
+  const paymentStatus =
+    PAYMENT_LABELS[booking.payment_status] || "Not recorded";
+
+  return (
+    <div className="min-w-[150px] text-xs">
+      <p className="font-semibold text-foreground">{method}</p>
+      <p className="mt-0.5 text-muted-foreground">{paymentStatus}</p>
+      <p className="mt-0.5 font-medium text-foreground">
+        Rs. {Number(booking.total_amount || 0).toLocaleString()}
+      </p>
+      {booking.gateway_status && booking.payment_method === "esewa" && (
+        <p className="mt-0.5 text-[10px] text-muted-foreground">
+          eSewa: {booking.gateway_status}
+        </p>
+      )}
+      {booking.transaction_code && booking.payment_method === "esewa" && (
+        <p className="mt-0.5 text-[10px] text-muted-foreground">
+          Code: {booking.transaction_code}
+        </p>
+      )}
+      {booking.reference_id && (
+        <p className="mt-0.5 break-all font-mono text-[10px] text-muted-foreground">
+          Ref: {booking.reference_id}
+        </p>
+      )}
+      {booking.transaction_uuid && (
+        <p className="mt-0.5 break-all font-mono text-[10px] text-muted-foreground">
+          Txn: {booking.transaction_uuid}
+        </p>
+      )}
+    </div>
+  );
 }
 
 // ── StatusTabs ────────────────────────────────────────────────
@@ -228,8 +274,8 @@ function isBookingPast(booking) {
 // ── RowMenu ───────────────────────────────────────────────────
 function RowMenu({
   booking,
-  onApprove, onReject, onUnreject, onUnconfirm, onComplete,
-  rejectPending, unrejectPending, unconfirmPending, completePending,
+  onApprove, onReject, onUnreject, onUnconfirm, onComplete, onMarkPaid,
+  rejectPending, unrejectPending, unconfirmPending, completePending, markPaidPending,
 }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
@@ -249,21 +295,28 @@ function RowMenu({
     return () => document.removeEventListener("keydown", h);
   }, [open]);
 
-  if (LOCKED.has(status)) {
+  const canMarkCashPaid =
+    booking.payment_method === "cash" &&
+    ["unpaid", "unknown"].includes(booking.payment_status) &&
+    ["confirmed", "completed"].includes(status);
+
+  if (LOCKED.has(status) && !canMarkCashPaid) {
     return <span className="inline-block px-2 text-xs italic text-muted-foreground">—</span>;
   }
 
   const items = [];
   if (status === "pending") {
-    items.push({
-      label: "Approve", icon: <CheckCircle2 className="h-3.5 w-3.5" />, color: GREEN,
-      onClick: () => { setOpen(false); onApprove(); },
-    });
-    items.push({
-      label: "Reject", icon: <XCircle className="h-3.5 w-3.5" />, color: CRIMSON,
-      danger: true, disabled: rejectPending,
-      onClick: () => { setOpen(false); onReject(); },
-    });
+    if (booking.payment_method === "cash") {
+      items.push({
+        label: "Approve", icon: <CheckCircle2 className="h-3.5 w-3.5" />, color: GREEN,
+        onClick: () => { setOpen(false); onApprove(); },
+      });
+      items.push({
+        label: "Reject", icon: <XCircle className="h-3.5 w-3.5" />, color: CRIMSON,
+        danger: true, disabled: rejectPending,
+        onClick: () => { setOpen(false); onReject(); },
+      });
+    }
   }
   if (status === "confirmed") {
     items.push({
@@ -271,13 +324,15 @@ function RowMenu({
       disabled: completePending,
       onClick: () => { setOpen(false); onComplete(); },
     });
-    items.push({
-      label: "Revert to Pending", icon: <Undo2 className="h-3.5 w-3.5" />, color: AMBER,
-      disabled: unconfirmPending,
-      onClick: () => { setOpen(false); onUnconfirm(); },
-    });
+    if (booking.payment_method === "cash" && booking.payment_status !== "paid") {
+      items.push({
+        label: "Revert to Pending", icon: <Undo2 className="h-3.5 w-3.5" />, color: AMBER,
+        disabled: unconfirmPending,
+        onClick: () => { setOpen(false); onUnconfirm(); },
+      });
+    }
   }
-  if (status === "rejected") {
+  if (status === "rejected" && booking.payment_method === "cash") {
     const isPast = isBookingPast(booking);
     items.push({
       label: "Restore to Pending",
@@ -287,6 +342,19 @@ function RowMenu({
       title: isPast ? "Cannot restore — booking time has already passed" : undefined,
       onClick: () => { setOpen(false); onUnreject(); },
     });
+  }
+  if (canMarkCashPaid) {
+    items.push({
+      label: "Mark Cash Paid",
+      icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+      color: GREEN,
+      disabled: markPaidPending,
+      onClick: () => { setOpen(false); onMarkPaid(); },
+    });
+  }
+
+  if (!items.length) {
+    return <span className="inline-block px-2 text-xs italic text-muted-foreground">—</span>;
   }
 
   return (
@@ -348,8 +416,8 @@ function RowMenu({
 function MobileBookingCard({
   b, search,
   expandedId, onToggle,
-  onApprove, onReject, onUnreject, onUnconfirm, onComplete,
-  rejectPending, unrejectPending, unconfirmPending, completePending,
+  onApprove, onReject, onUnreject, onUnconfirm, onComplete, onMarkPaid,
+  rejectPending, unrejectPending, unconfirmPending, completePending, markPaidPending,
 }) {
   const isExpanded = expandedId === b.id;
   // Only show expand arrow if the booking has email or notes
@@ -397,10 +465,12 @@ function MobileBookingCard({
             onUnreject={onUnreject}
             onUnconfirm={onUnconfirm}
             onComplete={onComplete}
+            onMarkPaid={onMarkPaid}
             rejectPending={rejectPending}
             unrejectPending={unrejectPending}
             unconfirmPending={unconfirmPending}
             completePending={completePending}
+            markPaidPending={markPaidPending}
           />
         </div>
 
@@ -418,7 +488,7 @@ function MobileBookingCard({
                 : { background: `${GREEN}15`, color: GREEN }
             }
           >
-            {b.sport_type === "basketball" ? "🏀" : "🏓"}
+            {b.sport_type === "basketball" ? "" : ""}
             <span className="capitalize">{b.sport_type}</span>
           </span>
 
@@ -433,6 +503,9 @@ function MobileBookingCard({
             <Clock className="h-3 w-3 flex-none" aria-hidden="true" />
             {formatTimeRange(b.requested_time, b.duration)}
           </span>
+        </div>
+        <div className="border-t border-border pt-2">
+          <PaymentSummary booking={b} />
         </div>
       </div>
 
@@ -636,7 +709,11 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
     select: (r) => r.data.data || [],
     enabled: open,
   });
-  const court = courts.find((c) => c.status === "active") ?? courts[0] ?? null;
+  const court =
+    courts.find((c) => Number(c.id) === Number(booking?.court_id)) ??
+    courts.find((c) => c.status === "active") ??
+    courts[0] ??
+    null;
 
   return (
     <Modal
@@ -675,7 +752,7 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
                 <User className="h-3.5 w-3.5" />{booking.name}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                {booking.sport_type === "basketball" ? "🏀" : "🏓"}
+                {booking.sport_type === "basketball" ? "" : ""}
                 <span className="capitalize">{booking.sport_type}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -746,10 +823,16 @@ export default function Bookings() {
   const { confirm, ConfirmUI } = useConfirm();
 
   // Reset to page 1 whenever any filter changes
-  useEffect(() => { setPage(1); }, [status, search, dateFilter]);
+  useEffect(() => {
+    const timeout = setTimeout(() => setPage(1), 0);
+    return () => clearTimeout(timeout);
+  }, [status, search, dateFilter]);
 
   // Collapse any open card when the list changes (tab/search/date/page)
-  useEffect(() => { setExpandedCardId(null); }, [status, search, page, dateFilter]);
+  useEffect(() => {
+    const timeout = setTimeout(() => setExpandedCardId(null), 0);
+    return () => clearTimeout(timeout);
+  }, [status, search, page, dateFilter]);
 
   // '/' keyboard shortcut → focus search
   useEffect(() => {
@@ -779,7 +862,7 @@ export default function Bookings() {
       invalidate();
       toast("New booking received!", { icon: "🔔" });
     }, [invalidate]),
-    onBookingUpdated: useCallback(({ id, status: newStatus }) => {
+    onBookingUpdated: useCallback(({ id, status: newStatus, paymentStatus }) => {
       qc.setQueriesData({ queryKey: ["adminBookings"] }, (old) => {
         if (!old?.data) return old;
         return {
@@ -787,7 +870,13 @@ export default function Bookings() {
           data: {
             ...old.data,
             data: old.data.data?.map((b) =>
-              b.id === id ? { ...b, status: newStatus } : b,
+              b.id === id
+                ? {
+                    ...b,
+                    status: newStatus,
+                    ...(paymentStatus ? { payment_status: paymentStatus } : {}),
+                  }
+                : b,
             ),
           },
         };
@@ -804,7 +893,7 @@ export default function Bookings() {
   // dateFilter is included in the query key so React Query re-fetches on change.
   // getDateForFilter runs inside queryFn so the date string is computed at
   // fetch-time (correct for midnight edge cases).
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["adminBookings", status, page, search, dateFilter],
     queryFn: () =>
       adminApi.getBookings({
@@ -872,6 +961,16 @@ export default function Bookings() {
     onError: (e) => toast.error(e.response?.data?.message || "Failed to complete."),
   });
 
+  const markPaidMut = useMutation({
+    mutationFn: (id) => adminApi.markCashPaymentPaid(id),
+    onSuccess: () => {
+      toast.success("Cash payment marked as paid.");
+      invalidate();
+    },
+    onError: (e) =>
+      toast.error(e.response?.data?.message || "Failed to update payment."),
+  });
+
   const handleReject = async (b) => {
     const ok = await confirm({
       title: "Reject Booking",
@@ -908,7 +1007,16 @@ export default function Bookings() {
     if (ok) completeMut.mutate(b.id);
   };
 
-  const COLS = ["ID", "Customer", "Phone", "Sport", "Date & Time", "Status", "Actions"];
+  const handleMarkPaid = async (b) => {
+    const ok = await confirm({
+      title: "Mark Cash Payment as Paid",
+      message: `Confirm that you received Rs. ${Number(b.total_amount || 0).toLocaleString()} in cash from ${b.name}?`,
+      confirmLabel: "Mark Paid",
+    });
+    if (ok) markPaidMut.mutate(b.id);
+  };
+
+  const COLS = ["ID", "Customer", "Phone", "Sport", "Date & Time", "Status", "Payment", "Actions"];
 
   // Shared action props for both table RowMenu and mobile cards
   const rowActionProps = (b) => ({
@@ -917,10 +1025,12 @@ export default function Bookings() {
     onUnreject: () => handleUnreject(b),
     onUnconfirm: () => handleUnconfirm(b),
     onComplete: () => handleComplete(b),
+    onMarkPaid: () => handleMarkPaid(b),
     rejectPending: rejectMut.isPending,
     unrejectPending: unrejectMut.isPending,
     unconfirmPending: unconfirmMut.isPending,
     completePending: completeMut.isPending,
+    markPaidPending: markPaidMut.isPending,
   });
 
   // Contextual empty-state copy that reflects both active filters
@@ -1108,7 +1218,7 @@ export default function Bookings() {
                                 : { background: `${GREEN}15`, color: GREEN }
                             }
                           >
-                            {b.sport_type === "basketball" ? "🏀" : "🏓"}
+                            {b.sport_type === "basketball" ? "" : ""}
                             <span className="capitalize">{b.sport_type}</span>
                           </span>
                         </td>
@@ -1122,6 +1232,9 @@ export default function Bookings() {
                         </td>
                         <td className="px-5 py-3.5">
                           <StatusBadge status={b.status} />
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <PaymentSummary booking={b} />
                         </td>
                         <td className="px-3 py-3.5 text-center">
                           <RowMenu booking={b} {...rowActionProps(b)} />

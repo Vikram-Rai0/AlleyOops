@@ -11,6 +11,8 @@ import { useNavigate } from "react-router-dom";
 import { nstDate, parseNST, NST_OFFSET_MS } from "../../utils/nst";
 
 const CRIMSON = "#C8341A";
+const LIST_KEY = ["notifications"];
+const COUNT_KEY = ["notifications-count"];
 
 // ─────────────────────────────────────────────────────────────
 // Helpers
@@ -146,11 +148,7 @@ function NotifToast({ notif, onClose, onView }) {
 // Single notification row
 // ─────────────────────────────────────────────────────────────
 function NotifRow({ notif, onMarkRead, onNavigate, isNew }) {
-  const ageSec = (Date.now() - parseNST(notif.created_at).getTime()) / 1000;
-
-  // Tick every 5s if <2min old, every 30s if <1hr, else every minute
-  const interval = ageSec < 120 ? 5_000 : ageSec < 3600 ? 30_000 : 60_000;
-  useTick(interval);
+  useTick(30_000);
 
   const unread = !notif.is_read;
 
@@ -242,8 +240,6 @@ export default function NotificationBell() {
   const listRef = useRef(null);
 
   const PAGE_SIZE = 15;
-  const LIST_KEY = ["notifications"];
-  const COUNT_KEY = ["notifications-count"];
 
   // ── Request browser notification permission on mount ────────
   useEffect(() => { if (isAuth) requestBrowserPermission(); }, [isAuth]);
@@ -413,7 +409,11 @@ export default function NotificationBell() {
   }, [hasMore, isFetching]);
 
   // Reset page when panel closes
-  useEffect(() => { if (!open) setPage(1); }, [open]);
+  useEffect(() => {
+    if (open) return;
+    const timeout = setTimeout(() => setPage(1), 0);
+    return () => clearTimeout(timeout);
+  }, [open]);
 
   // ── Close on outside click / Escape ─────────────────────────
   useEffect(() => {

@@ -35,8 +35,12 @@ export const testConnection = async () => {
     logger.info({ message: "Database connected" });
     conn.release();
   } catch (err) {
-    logger.error({ message: "DB connection failed", error: err.message });
-    process.exit(1);
+    logger.error({
+      message: "DB connection failed",
+      error: err.message,
+      code: err.code,
+    });
+    throw err;
   }
 };
 

@@ -2,10 +2,10 @@
 import { useRef, useEffect, useCallback, useState } from "react";
 
 const TABS = [
-  { value: "basketball",      label: "Basketball", emoji: "🏀" },
-  { value: "pickleball",      label: "Pickleball", emoji: "🏓" },
-  { value: "taekwondo",       label: "Taekwondo",  emoji: "🥋" },
-  { value: "upcoming-events", label: "Events",     emoji: "📅" },
+  { value: "basketball",      label: "Basketball", emoji: "" },
+  { value: "pickleball",      label: "Pickleball", emoji: "" },
+  { value: "taekwondo",       label: "Taekwondo",  emoji: "" },
+  { value: "upcoming-events", label: "Events",     emoji: "" },
 ];
 
 export default function GalleryTabs({ active, onChange }) {
@@ -18,7 +18,7 @@ export default function GalleryTabs({ active, onChange }) {
     btnRefs.current[active]?.scrollIntoView?.({
       block: "nearest",
       inline: "center",
-      behavior: "smooth",
+      behavior: "auto",
     });
   }, [active]);
 

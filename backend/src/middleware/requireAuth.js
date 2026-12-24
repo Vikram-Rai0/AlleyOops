@@ -7,6 +7,10 @@ export const requireAuth = (req, res, next) => {
     return unauthorized(res, "Access denied. Please login.");
   }
 
+  if (session.role && session.role !== "admin") {
+    return unauthorized(res, "Admin access is required.");
+  }
+
   // Enforce the 24 h absolute expiry set in createSession.
   // The session cookie itself lasts 7 days (rolling), so this is the only
   // thing preventing indefinite sessions after a single login.
@@ -19,7 +23,9 @@ export const requireAuth = (req, res, next) => {
     });
     res.clearCookie("csrf_token", {
       secure:   process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      path: "/",
+      domain: process.env.COOKIE_DOMAIN || undefined,
     });
     return unauthorized(res, "Session expired. Please login again.");
   }

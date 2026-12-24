@@ -3,6 +3,7 @@ import { Suspense, useEffect, lazy } from "react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useAuth } from "./context/AuthContext.js";
 import { AuthProvider } from "./context/AuthProvider.jsx";
+import { CustomerAuthProvider } from "./context/CustomerAuthProvider.jsx";
 import { PageLoader } from "./components/ui/Spinner";
 
 // ── Chunk-retry wrapper ───────────────────────────────────────
@@ -20,6 +21,8 @@ const lazyWithRetry = (fn) =>
 // ── Public pages ──────────────────────────────────────────────
 const HomePage       = lazyWithRetry(() => import("./pages/HomePage"));
 const BookPage       = lazyWithRetry(() => import("./pages/BookPage"));
+const PaymentResult  = lazyWithRetry(() => import("./pages/PaymentResult"));
+const CustomerLogin = lazyWithRetry(() => import("./pages/CustomerLogin"));
 const Taekwondo      = lazyWithRetry(() => import("./pages/Taekwondo"));
 const BasketballPage = lazyWithRetry(() => import("./pages/BasketballPage"));
 const PickleballPage = lazyWithRetry(() => import("./pages/PickleballPage"));
@@ -55,8 +58,8 @@ function AppRoutes() {
   const location = useLocation();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash]);
 
   return (
       <Suspense fallback={<PageLoader />}>
@@ -64,6 +67,8 @@ function AppRoutes() {
           {/* Public */}
           <Route path="/" element={<ErrorBoundary><HomePage /></ErrorBoundary>} />
           <Route path="/book" element={<ErrorBoundary><BookPage /></ErrorBoundary>} />
+          <Route path="/payment/result" element={<ErrorBoundary><PaymentResult /></ErrorBoundary>} />
+          <Route path="/login" element={<ErrorBoundary><CustomerLogin /></ErrorBoundary>} />
           <Route path="/taekwondo" element={<ErrorBoundary><Taekwondo /></ErrorBoundary>} />
           <Route path="/basketball" element={<ErrorBoundary><BasketballPage /></ErrorBoundary>} />
           <Route path="/pickleball" element={<ErrorBoundary><PickleballPage /></ErrorBoundary>} />
@@ -107,7 +112,9 @@ function AppRoutes() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppRoutes />
+      <CustomerAuthProvider>
+        <AppRoutes />
+      </CustomerAuthProvider>
     </AuthProvider>
   );
 }

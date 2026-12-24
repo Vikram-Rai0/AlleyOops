@@ -21,7 +21,7 @@ import Modal from "../../components/ui/Modal";
 import { FormGroup, Input } from "../../components/ui/Input";
 import { PageLoader } from "../../components/ui/Spinner";
 import Spinner from "../../components/ui/Spinner";
-import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { useConfirm } from "../../hooks/useConfirm";
 import { errMsg } from "../../utils/helpers";
 import { usePageVisible } from "../../hooks/usePageVisible";
 import { useSocket } from "../../hooks/useSocket";
@@ -540,7 +540,6 @@ export default function TimeSlots() {
     onSuccess: (_, vars) => {
       // Use server date strings from the current cache for the toast label
       // so the message matches what was actually toggled.
-      const cached = qc.getQueryData(["admin-templates"]);
       const serverToday    = nstDateStr(0);
       const serverTomorrow = nstDateStr(1);
 

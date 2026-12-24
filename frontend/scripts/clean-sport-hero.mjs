@@ -10,8 +10,7 @@ const pages = ["BasketballPage.jsx", "PickleballPage.jsx", "Taekwondo.jsx"].map(
   (f) => path.join(__dirname, "..", "src", "pages", f),
 );
 
-const HERO_STYLE_RE =
-  /\{\/\* Ken-Burns keyframes[\s\S]*?<\/style>\s*\n\s*/g;
+const HERO_STYLE_RE = /\{\/\* Ken-Burns keyframes[\s\S]*?<\/style>\s*\n\s*/g;
 
 const HERO_HEIGHT_STYLE = `{/* Hero height */}
       <style>{\`
@@ -54,10 +53,7 @@ for (const file of pages) {
   );
 
   src = src.replace(/,\s*Sparkles,?\n/g, "\n");
-  src = src.replace(
-    /<Sparkles[\s\S]*?\/>\s*\n\s*/g,
-    "",
-  );
+  src = src.replace(/<Sparkles[\s\S]*?\/>\s*\n\s*/g, "");
 
   src = src.replace(/rounded-3xl sm:rounded-3xl/g, "rounded-md");
   src = src.replace(/backdrop-blur-sm /g, "");
@@ -71,10 +67,7 @@ for (const file of pages) {
     "transition-colors duration-200",
   );
   src = src.replace(/ hover:scale-\[1\.02\]/g, "");
-  src = src.replace(
-    /bg-\[#191825\] backdrop-blur/g,
-    "bg-[#191825]",
-  );
+  src = src.replace(/bg-\[#191825\] backdrop-blur/g, "bg-[#191825]");
 
   if (src !== before) {
     fs.writeFileSync(file, src);

@@ -56,8 +56,13 @@ export const emitBookingNew = (booking) => {
   emit("admin", "dashboard:refresh", {});
 };
 
-export const emitBookingUpdated = (id, displayId, status) => {
-  emit("admin", "booking:updated", { id, displayId, status });
+export const emitBookingUpdated = (id, displayId, status, paymentStatus) => {
+  emit("admin", "booking:updated", {
+    id,
+    displayId,
+    status,
+    ...(paymentStatus ? { paymentStatus } : {}),
+  });
   emit("admin", "dashboard:refresh", {});
 };
 

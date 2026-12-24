@@ -18,7 +18,12 @@ export const redisClient = createClient({
 const isProd = process.env.NODE_ENV === "production";
 
 redisClient.on("error", (err) =>
-  logger.error("Redis error", { err: err.message }),
+  logger.error({
+    message: "Redis error",
+    error: err.message,
+    code: err.code,
+    name: err.name,
+  }),
 );
 redisClient.on("connect", () => logger.info("Redis connected"));
 redisClient.on("reconnecting", () => logger.warn("Redis reconnecting..."));
@@ -27,7 +32,12 @@ redisClient.on("ready", () => logger.info("Redis ready"));
 try {
   await redisClient.connect();
 } catch (err) {
-  logger.error("Redis initial connection failed", { err: err.message });
+  logger.error({
+    message: "Redis initial connection failed",
+    error: err.message,
+    code: err.code,
+  });
+  throw err;
 }
 
 export const sessionMiddleware = session({

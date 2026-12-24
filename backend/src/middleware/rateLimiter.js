@@ -1,6 +1,8 @@
+import crypto from "node:crypto";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
 import { redisClient } from "./session.js";
+import { normalizeCustomerPhone } from "../utils/customerPhone.js";
 
 const makeStore = (prefix) =>
   new RedisStore({ sendCommand: (...args) => redisClient.sendCommand(args), prefix });
@@ -15,10 +17,10 @@ export const apiLimiter = rateLimit({
   message: { success: false, message: "Too many requests. Slow down.", data: null, error: "RATE_LIMIT" },
 });
 
-// Login limiter — 5 attempts per 15 min keyed on IP + username
+// Admin auth limiter — 10 attempts per 15 min keyed on IP + username
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   store: makeStore("rl:login:"),
@@ -32,6 +34,79 @@ export const authLimiter = rateLimit({
     }),
 });
 
+const phoneRateKey = (phone) =>
+  crypto
+    .createHmac("sha256", process.env.SESSION_SECRET_CURRENT)
+    .update(phone)
+    .digest("hex");
+
+const customerPhoneRateKey = (req) => {
+  const phone = normalizeCustomerPhone(req.body?.phone);
+  return `${ipKeyGenerator(req.ip)}:${phoneRateKey(
+    phone || "invalid-phone",
+  )}`;
+};
+
+export const customerOtpRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: makeStore("rl:customer-otp-request:"),
+  keyGenerator: customerPhoneRateKey,
+  message: {
+    success: false,
+    message: "Too many verification codes requested. Try again later.",
+    data: null,
+    error: "RATE_LIMIT",
+  },
+});
+
+export const customerOtpIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: makeStore("rl:customer-otp-ip:"),
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  message: {
+    success: false,
+    message: "Too many verification requests. Try again later.",
+    data: null,
+    error: "RATE_LIMIT",
+  },
+});
+
+export const customerOtpVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: makeStore("rl:customer-otp-verify:"),
+  keyGenerator: customerPhoneRateKey,
+  message: {
+    success: false,
+    message: "Too many verification attempts. Try again later.",
+    data: null,
+    error: "RATE_LIMIT",
+  },
+});
+
+export const customerOtpVerifyIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: makeStore("rl:customer-otp-verify-ip:"),
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  message: {
+    success: false,
+    message: "Too many verification attempts. Try again later.",
+    data: null,
+    error: "RATE_LIMIT",
+  },
+});
+
 // Public booking submissions — 5 per hour keyed on phone number, fallback to IP
 export const bookingLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -40,8 +115,10 @@ export const bookingLimiter = rateLimit({
   legacyHeaders: false,
   store: makeStore("rl:booking:"),
   keyGenerator: (req) => {
-    const phone = (req.body?.phone || "").replace(/\D/g, "");
-    return phone.length >= 7 ? `phone:${phone}` : `ip:${ipKeyGenerator(req)}`;
+    const phone = normalizeCustomerPhone(req.body?.phone);
+    return phone
+      ? `phone:${phoneRateKey(phone)}`
+      : `ip:${ipKeyGenerator(req.ip)}`;
   },
   handler: (req, res) => {
     const retryAfter = Math.ceil(req.rateLimit.resetTime / 1000 - Date.now() / 1000);

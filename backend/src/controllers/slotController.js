@@ -18,13 +18,25 @@ import { withDeadlockRetry } from "../utils/withDeadlockRetry.js";
 // ── Public ─────────────────────────────────────────────────────
 export const getPublicSlots = async (req, res, next) => {
   try {
-    // getOrSetCache: coalesces concurrent misses (fixes double-reload)
-    // withDeadlockRetry: retries on ER_LOCK_DEADLOCK (fixes 500s)
-    const data = await getOrSetCache(
-      cacheKey.publicSlots(),
-      () => withDeadlockRetry(() => slotService.getPublicSlots()),
-      SLOTS_TTL_SEC,
-    );
+    const rawCourtId = req.query.court_id;
+    const courtId = rawCourtId ? Number(rawCourtId) : null;
+    if (
+      courtId !== null &&
+      (!Number.isSafeInteger(courtId) || courtId < 1)
+    ) {
+      return R.badRequest(res, "Invalid court ID.");
+    }
+    // Checkout revalidation bypasses the short slot cache after authentication.
+    const fetchSlots = () =>
+      withDeadlockRetry(() => slotService.getPublicSlots(courtId));
+    const data =
+      req.query.fresh === "1"
+        ? await fetchSlots()
+        : await getOrSetCache(
+            cacheKey.publicSlots(courtId || "default"),
+            fetchSlots,
+            SLOTS_TTL_SEC,
+          );
     return R.ok(res, data, "Slots fetched.");
   } catch (err) { next(err); }
 };

@@ -12,7 +12,7 @@ import Modal                                         from "../../components/ui/M
 import { FormGroup, Input, Select }                  from "../../components/ui/Input";
 import { PageLoader }                                from "../../components/ui/Spinner";
 import Spinner                                       from "../../components/ui/Spinner";
-import { useConfirm }                                from "../../components/ui/ConfirmDialog";
+import { useConfirm }                                from "../../hooks/useConfirm";
 import {
   Pencil, Search, X, Building2, Zap,
   CheckCircle2, AlertCircle, DollarSign,
@@ -422,7 +422,7 @@ export default function Courts() {
                                 : { background: `${GREEN}15`,   color: GREEN   }
                             }
                           >
-                            {c.sport_type === "basketball" ? "🏀" : "🏓"}
+                            {c.sport_type === "basketball" ? "" : ""}
                             <Highlight text={c.sport_type} query={searchRaw} />
                           </span>
                           {c.sport_type === "basketball" && (

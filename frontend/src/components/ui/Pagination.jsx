@@ -1,4 +1,4 @@
-export default function Pagination({ page, totalPages, total, limit, onPage }) {
+export default function Pagination({ page, totalPages, total, onPage }) {
   if (!totalPages || totalPages <= 1) return null;
   return (
     <div className="flex items-center justify-between pt-4 text-sm text-gray-500">

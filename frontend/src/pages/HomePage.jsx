@@ -3,28 +3,22 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../hooks/useSocket";
-import { format, addDays } from "date-fns";
+import { format } from "date-fns";
 import { publicApi } from "../api/index";
 import { ArrowRight } from "lucide-react";
 import PublicLayout from "../layouts/PublicLayout";
 import { getDayOptions } from "../utils/dateOptions";
 import { usePageVisible } from "../hooks/usePageVisible";
-import {
-  BasketballIcon,
-  PickleballIcon,
-  TaekwondoIcon,
-} from "../components/ui/SportIcons";
 
 // All hero images are served from /public/ as plain string paths.
 // This lets the <link rel="preload"> in index.html and loading="lazy"
 // on slides 2-5 work correctly. JS imports would bypass both.
 const HERO_SLIDES = [
+  { img: "/hero5.webp" }, // 75 KB — LCP image, matched by preload in index.html
   { img: "/hero1.webp" }, // 37 KB
   { img: "/hero2.webp" }, // 174 KB
   { img: "/hero3.webp" }, // 105 KB
   { img: "/hero4.webp" }, // 281 KB 
-  { img: "/hero5.webp" }, // 75 KB  — LCP image, matched by preload in index.html
-
 ];
 
 function Hero() {
@@ -36,32 +30,15 @@ function Hero() {
     [total],
   );
 
-  const pageVisible = usePageVisible();
-
-  useEffect(() => {
-    if (!pageVisible) return;
-    const id = setInterval(() => setCurrent((c) => (c + 1) % total), 5000);
-    return () => clearInterval(id);
-  }, [total, pageVisible]);
-
   return (
-    <section className="relative isolate overflow-hidden text-white w-full">
-      <style>{`
-        .hero-wrap {
-          height: 100vh;
-          height: 100svh;
-          min-height: 580px;
-          max-height: 920px;
-        }
-      `}</style>
-
+    <section className="relative isolate w-full overflow-hidden bg-[#17171B] text-white">
       {/* Slide stack */}
-      <div className="hero-wrap relative">
+      <div className="relative h-[min(82svh,740px)] min-h-[520px] sm:min-h-[580px]">
         {HERO_SLIDES.map((slide, i) => (
           <div
             key={i}
             aria-hidden={i !== current}
-            className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
+            className="absolute inset-0 transition-opacity duration-200 ease-out"
             style={{ opacity: i === current ? 1 : 0 }}
           >
             <img
@@ -79,50 +56,53 @@ function Hero() {
         ))}
 
         <div
-          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#191825]/90 via-[#191825]/35 to-[#191825]/20"
+          className="pointer-events-none absolute inset-0 z-10 bg-[#111114]/55"
           aria-hidden="true"
         />
 
         {/* Static text content */}
-        <div className="absolute inset-0 z-20 flex items-center mt-10">
+        <div className="absolute inset-0 z-20 flex items-center">
           <div className="container-page w-full">
-            <div className="max-w-2xl mx-auto sm:mx-0">
+            <div className="max-w-3xl">
               <span
-                className="block  text-[10px] sm:text-[11px] font-bold
-                 tracking-[0.26em] uppercase text-white/70 mb-3 text-center sm:text-left"
+                className="mb-4 block text-[11px] font-semibold uppercase
+                 tracking-[0.18em] text-white/75"
               >
-                SPORTZONE KATHMANDU · EST. 2018
+                AlleyOops · Lazimpat, Kathmandu
               </span>
               <h1
-                className="font-display uppercase font-semibold leading-[0.88]
-             tracking-wide text-white mb-5 whitespace-pre-line text-center sm:text-left"
-                style={{ fontSize: "clamp(3.2rem, 6vw, 5.5rem)" }}
+                className="mb-5 max-w-3xl whitespace-pre-line font-display
+                 text-white uppercase font-semibold leading-[0.92] tracking-wide"
+                style={{ fontSize: "clamp(3rem, 6.5vw, 5rem)" }}
               >
                 {"BOOK YOUR\nCOURT TODAY"}
               </h1>
-              <p className="text-white/70 text-sm sm:text-[15px] max-w-md mb-8 leading-relaxed text-center sm:text-left mx-auto sm:mx-0">
-                Open every day 6AM–8PM. Instant booking, confirmed within 24
-                hours.
+              <p className="mb-8 max-w-lg text-sm leading-6 text-white/80 sm:text-base">
+                Choose a court time and send a booking request. Our team will
+                confirm within 24 hours.
               </p>
 
-              <div className="flex flex-col xs:flex-row flex-wrap gap-3 justify-center sm:justify-start">
-                
-                  <Link
-                    to="/book"
-                    className="inline-flex items-center justify-center gap-2 rounded-md bg-[#C8341A]
-       w-full xs:w-auto px-8 md:px-10 py-[14px] text-sm font-semibold shadow-cta
-       transition-colors hover:bg-[#b02e17]"
-                  >
-                    Book a Court →
-                  </Link>
-                
+              <div className="flex flex-col gap-3 xs:flex-row">
+                <Link
+                  to="/book"
+                  className="inline-flex min-h-12 items-center justify-center gap-3
+                    rounded-md bg-[#C8341A] px-6 text-sm font-semibold text-white
+                    transition-colors duration-150 hover:bg-[#ad2b17]
+                    focus-visible:outline-none focus-visible:ring-2
+                    focus-visible:ring-white focus-visible:ring-offset-2
+                    focus-visible:ring-offset-[#17171B]"
+                >
+                  Book a court <ArrowRight size={16} aria-hidden="true" />
+                </Link>
                 <a
                   href="#availability"
-                  className="inline-flex items-center justify-center gap-2 rounded-md border
-     border-white/25 bg-[#191825]/40 w-full xs:w-auto px-8 md:px-10 py-[14px] text-sm
-     font-semibold text-white transition-colors hover:bg-white/10"
+                  className="inline-flex min-h-12 items-center justify-center
+                    rounded-md border border-white/35 px-6 text-sm font-semibold
+                    text-white transition-colors duration-150 hover:bg-white/10
+                    focus-visible:outline-none focus-visible:ring-2
+                    focus-visible:ring-white"
                 >
-                  View live availability
+                  Check availability
                 </a>
               </div>
             </div>
@@ -137,7 +117,8 @@ function Hero() {
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
                      bg-black/35 hover:bg-black/50 border border-white/20
                      flex items-center justify-center text-white
-                     transition-colors duration-200"
+                     transition-colors duration-150
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <svg
             width="18"
@@ -164,7 +145,8 @@ function Hero() {
                      w-10 h-10 sm:w-11 sm:h-11 rounded-full
                      bg-black/35 hover:bg-black/50 border border-white/20
                      flex items-center justify-center text-white
-                     transition-colors duration-200"
+                     transition-colors duration-150
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <svg
             width="18"
@@ -217,17 +199,20 @@ function Hero() {
       </div>
 
       {/* Stats bar */}
-      <div className="relative border-t border-white/10 bg-[#191825]">
+      <div className="relative grid grid-cols-1 border-t border-white/10 bg-[#191825] sm:grid-cols-3">
         
           {[
-            ["1", "Courts"],
-            ["6AM–8PM", "Open Daily"],
-            ["2h", "Confirmation"],
+            ["1", "Shared court"],
+            ["7am–10pm", "Open daily"],
+            ["24 hours", "Typical confirmation"],
           ].map(([val, label]) => (
             
-              <div className="flex items-center gap-4 px-4 py-6 md:px-8">
+              <div
+                key={label}
+                className="flex items-center gap-4 border-white/10 px-5 py-5 sm:border-r sm:px-8 sm:py-6 last:border-r-0"
+              >
                 <div>
-                  <div className="font-display text-3xl font-semibold md:text-4xl">
+                  <div className="font-display text-2xl font-semibold tracking-wide sm:text-3xl">
                     {val}
                   </div>
                   <div className="text-xs uppercase tracking-widest text-white/75">
@@ -243,113 +228,108 @@ function Hero() {
   );
 }
 function Sports() {
-  const navigate = useNavigate();
   const sports = [
     {
       name: "Basketball",
       img: "/hero5.webp",
-      tag: "Half_court_3x3",
-      desc: "Modern 3x3 Half basketball court, professional hoop setup, LED lighting, and a tournament-ready playing surface.",
-      rate: "Rs. 1,000/hr",
-      color: "#1D7245",
+      tag: "3×3 half court",
+      desc: "An outdoor 3×3 court with LED lighting and a tournament-ready playing surface.",
+      rate: "Rs. 1,000 per hour",
     },
     {
       name: "Pickleball",
       img: "/hero3.webp",
-      tag: "TRENDING",
-      desc: "Same premium surface, lined for pickleball with regulation nets and paddles on request.",
-      rate: "Rs. 1,000/hr",
-      color: "#1D7245",
+      tag: "Pickleball court",
+      desc: "A shared court lined for pickleball, with a regulation net and paddles available on request.",
+      rate: "Rs. 1,000 per hour",
     },
   ];
 
   return (
     <section
       id="sports"
-      className="py-20 sm:py-27 bg-[#FCFCFA] px-5 sm:px-8 lg:px-10"
+      className="scroll-mt-[var(--navbar-h)] bg-[#F7F6F2] px-5 py-16 sm:px-8 sm:py-20 lg:px-10"
     >
       <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
         
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12">
             <div>
-              <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A52A1A]">
                 What we offer
               </p>
               <h2
-                className="font-display font-bold uppercase leading-[0.88] text-gray-900 scale-y-110"
-                style={{ fontSize: "clamp(28px,5vw,52px)" }}
+                className="font-display font-bold uppercase leading-[0.95] text-gray-900"
+                style={{ fontSize: "clamp(2rem,4vw,3rem)" }}
               >
-                Two Sports - One Best-Class Court.
+                Two sports. One court.
               </h2>
             </div>
             
-              <button
-                onClick={() => navigate("/book")}
-                className="self-start sm:self-auto text-[#C8341A] font-bold text-sm flex items-center gap-1.5 group"
+              <Link
+                to="/book"
+                className="group inline-flex min-h-11 items-center gap-2 self-start
+                  text-sm font-semibold text-[#A52A1A] hover:text-[#7E2014]
+                  focus-visible:outline-none focus-visible:ring-2
+                  focus-visible:ring-[#A52A1A] sm:self-auto"
               >
-                Book now{" "}
-                <span className="group-hover:translate-x-1 transition-transform">
-                  →
-                </span>
-              </button>
+                Book a court <ArrowRight size={16} aria-hidden="true" />
+              </Link>
             
           </div>
         
 
         {/* Sport cards */}
         
-          {sports.map((s) => (
-            
-              <div
-                onClick={() => navigate("/book")}
-                className="group bg-white border border-gray-200 shadow-sm rounded-lg cursor-pointer hover:border-gray-300 hover:shadow-md transition-shadow duration-200 overflow-hidden"
+          <div className="grid gap-5 sm:grid-cols-2">
+            {sports.map((s) => (
+              <Link
+                key={s.name}
+                to="/book"
+                className="group overflow-hidden rounded-lg border border-[#deddd7] bg-white
+                  transition-colors duration-150 hover:border-[#A52A1A]/60
+                  focus-visible:outline-none focus-visible:ring-2
+                  focus-visible:ring-[#A52A1A]"
               >
                 {/* Image header */}
-                <div className="h-40 sm:h-48 relative overflow-hidden">
+                <div className="relative h-44 overflow-hidden sm:h-52">
                   <img
                     src={s.img}
                     alt={s.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                   />
                   <div
-                    className="absolute inset-0 opacity-5"
-                    style={{ background: s.color }}
+                    className="pointer-events-none absolute inset-0 bg-black/5"
                   />
-                  <span className="absolute top-3 left-3.5 text-[9px] font-semibold tracking-[0.15em] uppercase px-2.5 py-1 rounded bg-black/45 text-white">
+                  <span className="absolute left-4 top-4 bg-[#17171B]/85 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
                     {s.tag}
                   </span>
                 </div>
 
                 {/* Content + button */}
                 <div className="p-5 sm:p-6">
-                  <h3 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide mb-2 text-gray-900">
-                    {s.name}
-                  </h3>
-                  <p className="text-gray-600 text-sm leading-relaxed mb-5">
-                    {s.desc}
-                  </p>
-                  <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-                    <span
-                      className="font-display font-semibold text-lg sm:text-xl"
-                      style={{ color: s.color }}
-                    >
-                      {s.rate}
-                    </span>
-                    <span
-                      className="text-sm font-bold border px-3 py-1.5 rounded-md transition-colors group-hover:text-white"
-                      style={{
-                        color: s.color,
-                        borderColor: s.color,
-                      }}
-                    >
-                      Book now →
-                    </span>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="mb-2 font-display text-2xl font-bold uppercase tracking-wide text-gray-900">
+                        {s.name}
+                      </h3>
+                      <p className="max-w-xl text-sm leading-6 text-gray-600">
+                        {s.desc}
+                      </p>
+                    </div>
+                    <ArrowRight
+                      size={18}
+                      className="mt-1 shrink-0 text-[#A52A1A]"
+                      aria-hidden="true"
+                    />
                   </div>
+                  <p className="mt-5 border-t border-gray-200 pt-4 text-sm font-semibold text-gray-900">
+                    {s.rate}
+                  </p>
                 </div>
-              </div>
-            
-          ))}
+              </Link>
+            ))}
+          </div>
         
       </div>
     </section>
@@ -382,42 +362,39 @@ function HowItWorks() {
   ];
 
   return (
-    <section className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10">
+    <section className="bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
       <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
-        
-          <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A52A1A]">
             How it works
           </p>
           <h2
-            className="font-display uppercase scale-y-110 font-bold text-gray-900 leading-[0.9]"
-            style={{ fontSize: "clamp(26px,4vw,48px)" }}
+            className="mb-9 font-display font-bold uppercase leading-[0.95] text-gray-900"
+            style={{ fontSize: "clamp(2rem,4vw,3rem)" }}
           >
-            Booking in Four Simple Steps.
+            From schedule to court.
           </h2>
-        
 
         {/* Steps */}
-        
-          {steps.map((s, i) => (
-            
-              <div className="relative">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((s, i) => (
+              <div key={s.n} className="relative border-t border-gray-200 pt-5">
                 {i < steps.length - 1 && (
-                  <div className="hidden md:block absolute top-6 left-[calc(100%+8px)] h-[1px] w-[calc(100%-16px)] bg-gray-100" />
+                  <div className="absolute left-[calc(100%+12px)] top-[-1px] hidden h-px w-[calc(100%-24px)] bg-gray-200 lg:block" />
                 )}
-                <p className="font-display font-black text-4xl sm:text-5xl text-[#C8341A]/20 leading-none mb-4">
+                <p className="mb-4 text-xs font-semibold tracking-[0.12em] text-[#A52A1A]">
                   {s.n}
                 </p>
-                <div className="w-6 h-[2px] bg-[#C8341A] mb-4" />
-                <h3 className="font-display font-black uppercase text-lg lg:text-base tracking-wide mb-2 text-gray-900 leading-tight">
+                <h3 className="mb-2 font-display text-xl font-bold uppercase tracking-wide text-gray-900">
                   {s.title}
                 </h3>
-                <p className="text-md md:text-md text-gray-600 leading-relaxed">
+                <p className="max-w-xs text-sm leading-6 text-gray-600">
                   {s.desc}
                 </p>
               </div>
             
-          ))}
+            ))}
+          </div>
         
       </div>
     </section>
@@ -501,39 +478,37 @@ function Availability() {
   return (
     <section
       id="availability"
-      className="py-20 sm:py-28 bg-white px-5 sm:px-8 lg:px-10"
+      className="scroll-mt-[var(--navbar-h)] bg-[#F7F6F2] px-5 py-16 sm:px-8 sm:py-20 lg:px-10"
     >
       <div className="max-w-[77rem] mx-auto min-w-0">
         {/* Section header */}
         
-          <div className="flex items-center gap-2.5 mb-3">
-            <span className="w-2 h-2 rounded-full bg-[#C8341A] animate-pulse" />
-            <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-[#C8341A]">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="h-2 w-2 rounded-full bg-[#A52A1A]" />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A52A1A]">
               Live Availability
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-4">
-            <h2
-              className="font-display uppercase text-gray-900 font-bold scale-y-110 leading-[0.88]"
-              style={{ fontSize: "clamp(26px,4.5vw,52px)" }}
-            >
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="font-display font-bold uppercase leading-[0.95] text-gray-900"
+              style={{ fontSize: "clamp(2rem,4vw,3rem)" }}>
               Real-Time Court Schedule.
             </h2>
           </div>
-          <p className="text-gray-600 text-md max-w-lg mb-8 sm:mb-10 leading-relaxed">
+          <p className="mb-8 max-w-xl text-sm leading-6 text-gray-600 sm:mb-10">
             One court, both sports. If a slot is taken it's unavailable for all
             sports.
           </p>
         
 
         {/* Day picker + counts */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex gap-3">
             {dayOptions.map((d) => (
               <button
                 key={d.key}
                 onClick={() => setActiveDay(d.key)}
-                className={`flex flex-col items-center justify-center w-16 sm:w-18 h-[74px] sm:h-[82px] rounded-md border-2 transition-all ${activeDay === d.key
+                className={`flex h-[74px] w-16 flex-col items-center justify-center rounded-md border ${activeDay === d.key
                   ? "border-[#C8341A] bg-[#C8341A] shadow-sm"
                   : "border-gray-200 bg-white/60 hover:border-gray-300"
                   }`}
@@ -585,7 +560,7 @@ function Availability() {
 
         {/* Slots grid */}
         
-          <div className="bg-[#FAF9F7] rounded-lg border border-gray-200 p-5 sm:p-7">
+          <div className="border border-gray-200 bg-white p-4 sm:p-6">
             {isLoading ? (
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5">
                 {Array.from({ length: 16 }).map((_, i) => (
@@ -597,7 +572,7 @@ function Availability() {
               </div>
             ) : slots.length === 0 ? (
               <div className="text-center py-14">
-                <p className="text-3xl mb-3">🏀</p>
+                <p className="text-3xl mb-3"></p>
                 <p className="text-sm text-gray-400 font-medium">
                   No slots scheduled for this day yet.
                 </p>
@@ -617,13 +592,13 @@ function Availability() {
                       disabled={!available}
                       className={`
                         flex flex-col items-center justify-between min-h-[82px]
-                        px-2 py-2.5 rounded-[10px] border transition-all duration-150 gap-1.5
+                        px-2 py-2.5 rounded-md border transition-colors duration-150 gap-1.5
                         ${booked
                           ? "border-red-100 bg-red-50/60 text-[#D33422] cursor-not-allowed"
                           : pending
                             ? "border-amber-100 bg-amber-50/40 text-[#b97106] cursor-not-allowed"
                             : available
-                              ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:bg-[#1D7245] hover:text-white hover:border-[#1D7245] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(29,114,69,0.18)] active:scale-95"
+                              ? "border-[#a8c1b4] bg-[#f6fbf8] text-[#1D7245] cursor-pointer hover:border-[#1D7245] hover:bg-[#1D7245] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D7245]"
                               : "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed"
                         }
                       `}
@@ -670,19 +645,19 @@ function Location() {
   return (
     <section
       id="location"
-      className="py-20 sm:py-28 bg-[#F9F8F5] px-5 sm:px-8 lg:px-10 overflow-hidden"
+      className="scroll-mt-[var(--navbar-h)] overflow-hidden bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-10"
     >
 
       <div className="max-w-[77rem] mx-auto min-w-0">
-        <div className="grid md:grid-cols-2 gap-8 sm:gap-14 lg:gap-10 items-start">
+        <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-14">
           
             <div>
-              <p className="text-[12px] font-bold tracking-[0.2em] uppercase text-gray-600 mb-3">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A52A1A]">
                 Find us
               </p>
               <h2
-                className="font-display uppercase text-gray-900 font-bold scale-y-110 mb-7 sm:mb-8 leading-[0.88]"
-                style={{ fontSize: "clamp(34px,5vw,64px)" }}
+                className="mb-6 font-display font-bold uppercase leading-[0.95] text-gray-900"
+                style={{ fontSize: "clamp(2rem,4vw,3rem)" }}
               >
                 Lazimpat, Kathmandu.
               </h2>
@@ -690,7 +665,7 @@ function Location() {
                 Centrally located, walking distance from Lazimpat hotels. Free
                 on-site parking, lockers and showers.
               </p>
-              <div className="space-y-4 mb-8 md:mb-10">
+              <div className="mb-8 space-y-4">
                 {[
                   [
                     "📍",
@@ -718,7 +693,7 @@ function Location() {
                   (a) => (
                     <span
                       key={a}
-                      className="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full"
+                      className="border border-gray-200 px-3 py-1.5 text-[11px] font-medium text-gray-600"
                     >
                       {a}
                     </span>
@@ -730,7 +705,7 @@ function Location() {
                   href="https://www.google.com/maps/place/Alley+Oops/@27.7302572,85.3473209,17z"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2.5 bg-[#0d0d0d] hover:bg-[#1a1a1a] text-white text-sm font-bold px-5 py-3 rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                  className="inline-flex min-h-11 items-center gap-2.5 rounded-md bg-[#17171B] px-5 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#303036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A52A1A] focus-visible:ring-offset-2"
                 >
                   ↗ Get Directions
                 </a>
@@ -742,7 +717,7 @@ function Location() {
             <iframe
               title="Map"
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3531.5798060102366!2d85.3473209!3d27.7302572!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb197f8d0e1c59%3A0x4548d978b797fbfc!2sAlley%20Oops!5e0!3m2!1sen!2snp!4v1778132232355!5m2!1sen!2snp"
-              className="w-full h-full border-0"
+              className="aspect-[4/3] min-h-[300px] w-full border border-gray-200 md:aspect-auto md:h-[420px]"
               allowFullScreen
               loading="lazy"
             />
@@ -758,7 +733,6 @@ function Training() {
   const offerings = [
     {
       name: "Basketball",
-      icon: "fa-solid fa-basketball",
       color: "#C8341A",
       img: "/b1.webp",
       desc: "NBA-spec court, pro coaching, and structured programs for all ages.",
@@ -766,7 +740,6 @@ function Training() {
     },
     {
       name: "Pickleball",
-      icon: "fa-solid fa-table-tennis",
       color: "#16a34a",
       img: "/p1.webp",
       desc: "Fastest-growing racquet sport. Beginner to competitive — all welcome.",
@@ -774,7 +747,6 @@ function Training() {
     },
     {
       name: "Taekwondo",
-      icon: "fa-solid fa-person-walking",
       color: "#C8341A",
       img: "/t1.webp",
       desc: "Kukkiwon-certified masters. Belt progression for kids, teens & adults.",
@@ -782,47 +754,54 @@ function Training() {
     },
   ];
   return (
-    <section className="relative isolate overflow-hidden bg-[#191825] text-white">
+    <section className="relative isolate overflow-hidden bg-[#17171B] text-white">
       <div className="container-page py-20 md:py-28">
         {/* Header */}
-        
-          <span className="label-eyebrow text-white/60">
-            Three Sports One Destination
+        <div className="mb-9 max-w-2xl">
+          <span className="label-eyebrow text-[#E78672]">
+            Coaching & classes
           </span>
-          <h2 className="mt-2 font-display text-4xl md:text-5xl lg:text-6xl uppercase leading-[0.92] tracking-wide">
-            Training by <span className="text-[#C8341A]">AlleyOops</span>
+          <h2 className="mt-2 font-display text-4xl font-semibold uppercase leading-[0.95] tracking-wide sm:text-5xl">
+            Learn your next sport.
           </h2>
           <p className="mt-4 max-w-xl text-white/70 text-sm leading-relaxed">
-            Whether you're on the court, at the net, or on the mat — we have a
-            best program for you.
+            Explore coaching in basketball, pickleball, and taekwondo, with
+            programmes for beginners and experienced players.
           </p>
-        
+        </div>
 
         {/* Offering cards */}
-        
-          {offerings.map((o) => (
+        <div
+          role="list"
+          aria-label="Training programmes"
+          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3
+            sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0
+            lg:grid-cols-3"
+        >
+            {offerings.map((o) => (
             
               <Link
+                key={o.name}
+                role="listitem"
                 to={o.href}
-                className="group rounded-xl border border-white/10 overflow-hidden
-                           hover:-translate-y-1.5 transition-all duration-300 block"
+                className="group block min-w-[82%] max-w-[360px] snap-start overflow-hidden
+                  rounded-lg border border-white/15 bg-white/[0.03]
+                  transition-colors duration-150 hover:border-white/35 hover:bg-white/[0.06]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E78672]
+                  sm:min-w-0 sm:max-w-none"
               >
 
                 {/* Image header */}
-                <div className="h-36 sm:h-40 relative overflow-hidden">
+                <div className="relative h-40 overflow-hidden sm:h-44">
                   <img
                     src={o.img}
                     alt={o.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div
-                    className="absolute inset-0 opacity-10"
-                    style={{ background: `linear-gradient(to top, ${o.color}66, transparent)` }}
+                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                   />
                 </div>
                 {/* Content + button */}
-                <div className="p-6 bg-white/5 group-hover:bg-white/10 transition-colors duration-300">
-                  <h3 className="font-display text-xl uppercase tracking-wide mb-2 text-white">
+                <div className="p-5 sm:p-6">
+                  <h3 className="mb-2 font-display text-xl font-semibold uppercase tracking-wide text-white">
                     {o.name}
                   </h3>
                   <p className="text-white/60 text-sm leading-relaxed mb-5">
@@ -830,17 +809,17 @@ function Training() {
                   </p>
                   <div className="border-t border-white/10 pt-4">
                     <span
-                      className="text-sm font-bold flex items-center gap-1.5 group-hover:gap-3 transition-all"
+                      className="flex items-center gap-2 text-sm font-semibold"
                       style={{ color: o.color }}
                     >
-                      Learn more →
+                      Learn more <ArrowRight size={15} aria-hidden="true" />
                     </span>
                   </div>
                 </div>
               </Link>
             
-          ))}
-        
+            ))}
+        </div>
       </div>
     </section>
   );
@@ -849,39 +828,29 @@ function Training() {
 /* --- CTA --- */
 function CTA() {
   return (
-    <section className="bg-[#C8341A] py-20 sm:py-24 px-5 sm:px-8 lg:px-10 relative overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-[0.06]"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 1px,transparent 40px)",
-        }}
-      />
-      <div className="relative z-10 text-center max-w-4xl mx-auto">
-        
-          <h2
-            className="font-display font-black uppercase text-white leading-[0.88] mb-4 sm:mb-5"
-            style={{ fontSize: "clamp(34px,6vw,76px)" }}
-          >
-            Ready to Play? Lock in
-            <br />
-            Your Court Now.
-          </h2>
-        
-
-        
-          <p className="text-white/65 text-sm sm:text-[15px] mb-8 sm:mb-10 font-light">
-            No deposit required. Pay cash on arrival.
+    <section className="border-t border-gray-200 bg-[#F7F6F2] px-5 py-14 sm:px-8 lg:px-10">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A52A1A]">
+            Ready when you are
           </p>
-          
-            <Link
-              to="/book"
-              className="inline-flex items-center gap-2.5 rounded-md bg-white text-[#C8341A] font-black px-8 sm:px-10 py-3.5 sm:py-4 text-sm sm:text-[15px] hover:bg-red-50 transition-colors shadow-elevated"
-            >
-              Book a Court →
-            </Link>
-          
-        
+          <h2 className="font-display text-3xl font-semibold uppercase leading-tight text-gray-900 sm:text-4xl">
+            Find your time on court.
+          </h2>
+          <p className="mt-2 text-sm text-gray-600">
+            Send a request online; pay when you arrive.
+          </p>
+        </div>
+        <Link
+          to="/book"
+          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-md
+            bg-[#A52A1A] px-6 text-sm font-semibold text-white
+            transition-colors duration-150 hover:bg-[#7E2014]
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A52A1A]
+            focus-visible:ring-offset-2"
+        >
+          Book a court <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     </section>
   );

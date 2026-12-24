@@ -25,10 +25,10 @@ export const validate = (schema, data) => {
 export const bookingSchema = z.object({
   name: z
     .string().min(2).max(80)
-    .regex(/^[a-zA-Z\s'\-]+$/, "Name must contain only letters"),
+    .regex(/^[a-zA-Z\s'-]+$/, "Name must contain only letters"),
   phone: z
     .string()
-    .regex(/^\+?[\d\s\-]{7,20}$/, "Phone must be 7–20 digits"),
+    .regex(/^\+?[\d\s-]{7,20}$/, "Phone must be 7–20 digits"),
   email: z.string().email(),
   sport_type: z.enum(VALID_SPORTS),
   requested_date: z.string().refine(

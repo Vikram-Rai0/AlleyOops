@@ -1,5 +1,4 @@
-import dotenv from "dotenv";
-dotenv.config();
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -58,7 +57,13 @@ app.disable("x-powered-by");
 // ── Allowed Origins ───────────────────────────────────────────
 const allowedOrigins = isProd
   ? [process.env.FRONTEND_URL]
-  : ["http://localhost:5174", process.env.FRONTEND_URL].filter(Boolean);
+  : [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "http://localhost:5174",
+      "http://127.0.0.1:5174",
+      process.env.FRONTEND_URL,
+    ].filter(Boolean);
 
 // ── Request ID ────────────────────────────────────────────────
 app.use(requestId);
@@ -79,7 +84,11 @@ app.use(
         connectSrc: ["'self'", ...allowedOrigins, "ws:", "wss:"],
         frameSrc: ["'none'"],
         objectSrc: ["'none'"],
-        formAction: ["'self'"],
+        formAction: [
+          "'self'",
+          "https://rc-epay.esewa.com.np",
+          "https://epay.esewa.com.np",
+        ],
         workerSrc: ["'self'"],
       },
     },
@@ -128,17 +137,18 @@ if (process.env.NODE_ENV !== "test") {
 }
 
 // ── Rate Limiting ─────────────────────────────────────────────
-// authLimiter and bookingLimiter are applied at the route level
-// (adminRoutes.js POST /login, publicRoutes.js POST /bookings) —
+// auth and booking limiters are applied at the route level
+// (admin/customer auth endpoints and publicRoutes.js POST /bookings) —
 // do NOT also mount them here, or every request gets rate-limited twice.
 app.use("/api", apiLimiter);
 
 // ── CSRF Protection ───────────────────────────────────────────
 app.use("/api", attachCsrf);
 
-app.use("/api/admin", (req, res, next) => {
-  const exempt = ["/login", "/register"];
-  if (req.method === "GET" || exempt.includes(req.path)) return next();
+app.use("/api", (req, res, next) => {
+  const isSafeMethod = ["GET", "HEAD", "OPTIONS"].includes(req.method);
+  const isAdminLogin = ["/admin/login", "/admin/register"].includes(req.path);
+  if (isSafeMethod || isAdminLogin) return next();
   return validateCsrf(req, res, next);
 });
 
@@ -254,6 +264,11 @@ const start = async () => {
 };
 
 start().catch((err) => {
-  logger.error({ message: 'Startup failed', error: err.message, stack: err.stack });
+  logger.error({
+    message: "Startup failed",
+    error: err.message,
+    code: err.code,
+    stack: err.stack,
+  });
   process.exit(1);
 });

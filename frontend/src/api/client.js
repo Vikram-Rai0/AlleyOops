@@ -69,12 +69,18 @@ api.interceptors.response.use(
     if (error.response) extractCsrfFromResponse(error.response);
 
     const status      = error.response?.status;
-    const isAuthCheck = error.config?.url?.includes("/admin/me");
-    if (status === 401 && !isAuthCheck) {
-      const onLoginPage = window.location.pathname.includes("/admin/login");
-      if (!onLoginPage) {
-        window.dispatchEvent(new Event("auth:expired"));
-      }
+    const requestUrl = error.config?.url ?? "";
+    const isAdminRequest = requestUrl.startsWith("/admin/");
+    const isAdminAuthCheck = requestUrl === "/admin/me";
+    const isAdminLogin =
+      requestUrl === "/admin/login" || requestUrl === "/admin/register";
+    if (
+      status === 401 &&
+      isAdminRequest &&
+      !isAdminAuthCheck &&
+      !isAdminLogin
+    ) {
+      window.dispatchEvent(new Event("auth:expired"));
     }
     return Promise.reject(error);
   },

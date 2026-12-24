@@ -9,7 +9,7 @@ const VALID_RANGES = ["week", "month", "year"];
 export const cacheKey = {
   dashboard: (sport, range = "week") =>
     `cache:dashboard:${sport || "all"}:${VALID_RANGES.includes(range) ? range : "week"}`,
-  publicSlots: () => "cache:slots:public",
+  publicSlots: (courtId = "default") => `cache:slots:public:${courtId}`,
   bookingTabCounts: () => "cache:bookings:status-counts",
 };
 
@@ -52,8 +52,24 @@ export const invalidateBookingCaches = async () => {
     ranges.map((r) => cacheKey.dashboard(s, r))
   );
 
+  const slotKeys = [];
+  try {
+    for await (const key of redisClient.scanIterator({
+      MATCH: "cache:slots:public:*",
+      COUNT: 100,
+    })) {
+      slotKeys.push(key);
+    }
+  } catch (err) {
+    logger.warn({
+      message: "cache:slot_keys_scan_failed",
+      error: err.message,
+    });
+  }
+
   await invalidateCache(
     ...dashboardKeys,
+    ...slotKeys,
     cacheKey.publicSlots(),
     cacheKey.bookingTabCounts(),
   );

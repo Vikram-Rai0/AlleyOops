@@ -10,7 +10,6 @@ export const NAVBAR_HEIGHT = 70; // px — keep in sync with Navbar.jsx h-[70px]
 export default function PublicLayout({
   children,
   bgColor = "#ffffff",
-  darkHero = false,
   padTop = false,
   className = "",
 }) {

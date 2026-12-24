@@ -116,10 +116,12 @@ function SidebarContent({ onClose }) {
           Manage
         </p>
         <ul className="space-y-0.5" role="list">
-          {NAV.map(({ to, icon: Icon, label }) => (
-            <li key={to}>
+          {NAV.map((item) => {
+            const NavIcon = item.icon;
+            return (
+            <li key={item.to}>
               <NavLink
-                to={to}
+                to={item.to}
                 onClick={onClose}
                 end
                 className={({ isActive }) =>
@@ -134,11 +136,12 @@ function SidebarContent({ onClose }) {
                   ].join(" ")
                 }
               >
-                <Icon size={16} className="flex-shrink-0" aria-hidden="true" />
-                {label}
+                <NavIcon size={16} className="flex-shrink-0" aria-hidden="true" />
+                {item.label}
               </NavLink>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </nav>
 
@@ -187,7 +190,8 @@ export default function AdminSidebar() {
 
   // Close drawer on every route change
   useEffect(() => {
-    setMobileOpen(false);
+    const timeout = setTimeout(() => setMobileOpen(false), 0);
+    return () => clearTimeout(timeout);
   }, [location.pathname]);
 
   // Close on Escape

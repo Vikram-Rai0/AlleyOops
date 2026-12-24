@@ -6,9 +6,10 @@ export default function VideoPlayer({ src, autoPlay = true }) {
 
   // Pause when unmounted (e.g. lightbox closes)
   useEffect(() => {
+    const video = videoRef.current;
     return () => {
-      if (videoRef.current) {
-        videoRef.current.pause();
+      if (video) {
+        video.pause();
       }
     };
   }, []);

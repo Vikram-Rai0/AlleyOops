@@ -68,6 +68,28 @@ export const loginSchema = Joi.object({
   password: Joi.string().max(200).required(), // max prevents bcrypt DoS on huge strings
 });
 
+const customerPhone = Joi.string()
+  .trim()
+  .pattern(/^(?:\+?977[-\s]?)?9[6-9]\d{8}$/)
+  .required()
+  .messages({
+    "string.pattern.base": "Enter a valid Nepali mobile number.",
+  });
+
+export const customerOtpRequestSchema = Joi.object({
+  phone: customerPhone,
+});
+
+export const customerOtpVerifySchema = Joi.object({
+  phone: customerPhone,
+  code: Joi.string()
+    .pattern(/^\d{6}$/)
+    .required()
+    .messages({
+      "string.pattern.base": "Enter the 6-digit verification code.",
+    }),
+});
+
 // ── Public booking ────────────────────────────────────────────
 export const createBookingSchema = Joi.object({
   name: Joi.string()
@@ -93,6 +115,11 @@ export const createBookingSchema = Joi.object({
     .optional(),
 
   sport_type: sport.required(),
+  court_id: id.optional(),
+  expected_total: Joi.number().precision(2).min(0).max(500_000).required(),
+  payment_method: Joi.string()
+    .valid("esewa", "cash")
+    .default("cash"),
   requested_date: calendarDate.required(),
 
   requested_time: Joi.string()
@@ -135,9 +162,15 @@ export const createBookingSchema = Joi.object({
 // ── Court ─────────────────────────────────────────────────────
 export const updateCourtSchema = Joi.object({
   court_name: Joi.string().trim().min(2).max(100),
-  hourly_rate: Joi.number().min(0).max(100_000),
+  hourly_rate: Joi.number().precision(2).min(0).max(100_000),
   status: status(["active", "inactive"]),
 }).min(1).messages({ "object.min": "At least one field must be provided." });
+
+export const esewaVerifySchema = Joi.object({
+  transaction_uuid: Joi.string()
+    .guid({ version: ["uuidv4"] })
+    .required(),
+});
 
 // ── Slot template ─────────────────────────────────────────────
 export const slotTemplateSchema = Joi.object({

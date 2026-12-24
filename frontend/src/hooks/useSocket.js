@@ -149,5 +149,7 @@ export const useSocket = ({
       clearTimeout(timer);
       cleanup();
     };
+  // Handler functions are stored in handlersRef and intentionally excluded.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, publicSlotEvents]);
 };  

@@ -29,7 +29,7 @@ export function AuthProvider({ children }) {
       setAdmin((prev) => {
         if (!prev) return prev; // already logged out — skip navigation
         disconnectSocket();
-        try { sessionStorage.removeItem(LOCKOUT_KEY); } catch {}
+        try { sessionStorage.removeItem(LOCKOUT_KEY); } catch { /* Storage can be unavailable. */ }
         // Schedule navigation after the current render cycle
         setTimeout(() => navigate("/admin/login", { replace: true }), 0);
         return null;
@@ -56,7 +56,7 @@ export function AuthProvider({ children }) {
       .finally(() => {
         if (mountedRef.current) setLoading(false);
       });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── login ─────────────────────────────────────────────────────
   const login = useCallback(async (creds) => {
@@ -84,11 +84,11 @@ export function AuthProvider({ children }) {
     // Disconnect before the session is destroyed on the server so the
     // socket's final disconnect event is clean.
     disconnectSocket();
-    try { await adminApi.logout(); } catch {}
+    try { await adminApi.logout(); } catch { /* Clear local auth state even if the server call fails. */ }
     clearCsrfToken();
     if (mountedRef.current) {
       setAdmin(null);
-      try { sessionStorage.removeItem(LOCKOUT_KEY); } catch {}
+      try { sessionStorage.removeItem(LOCKOUT_KEY); } catch { /* Storage can be unavailable. */ }
       navigate("/admin/login", { replace: true });
     }
   }, [navigate]);

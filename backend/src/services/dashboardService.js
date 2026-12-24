@@ -76,9 +76,8 @@ export const getDashboardStats = async (sportFilter = null, range = "week") => {
        WHERE deleted_at IS NULL`,
     ),
     pool.execute(
-      `SELECT COALESCE(SUM(c.hourly_rate * b.duration), 0) AS revenue
+      `SELECT COALESCE(SUM(b.total_amount), 0) AS revenue
        FROM bookings b
-       LEFT JOIN courts c ON b.court_id = c.id AND c.deleted_at IS NULL
        WHERE b.status IN ('confirmed', 'completed') ${sw}`,
       sp,
     ),

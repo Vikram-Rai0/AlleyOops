@@ -1,3 +1,3 @@
-export default function BlurReveal({ children, className = "", delay: _delay = 0 }) {
+export default function BlurReveal({ children, className = "" }) {
   return <div className={className}>{children}</div>;
 }
