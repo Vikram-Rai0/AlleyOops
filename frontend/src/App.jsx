@@ -5,6 +5,7 @@ import { useAuth } from "./context/AuthContext.js";
 import { AuthProvider } from "./context/AuthProvider.jsx";
 import { CustomerAuthProvider } from "./context/CustomerAuthProvider.jsx";
 import { PageLoader } from "./components/ui/Spinner";
+import IosInstallPrompt from "./components/pwa/IosInstallPrompt";
 
 // ── Chunk-retry wrapper ───────────────────────────────────────
 const lazyWithRetry = (fn) =>
@@ -114,6 +115,7 @@ export default function App() {
     <AuthProvider>
       <CustomerAuthProvider>
         <AppRoutes />
+        <IosInstallPrompt />
       </CustomerAuthProvider>
     </AuthProvider>
   );

@@ -1,6 +1,6 @@
-import { precacheAndRoute, cleanupOutdatedCaches } from "workbox-precaching";
+import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from "workbox-precaching";
 import { clientsClaim } from "workbox-core";
-import { registerRoute } from "workbox-routing";
+import { registerRoute, NavigationRoute } from "workbox-routing";
 import { CacheFirst } from "workbox-strategies";
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
 import { ExpirationPlugin } from "workbox-expiration";
@@ -11,6 +11,11 @@ import { ExpirationPlugin } from "workbox-expiration";
 
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
+
+// SPA routes must fall back to the precached app shell on iOS PWA launches.
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL("/index.html"))
+);
 
 // ── Claim tabs immediately on activation ──────────────────────
 // Must be called at module scope — clientsClaim() returns undefined,

@@ -1,10 +1,14 @@
 {
+  "id": "/",
   "name": "AlleyOops",
   "short_name": "AlleyOops",
   "description": "Basketball & Pickleball Court Booking – Kathmandu",
+  "lang": "en",
+  "dir": "ltr",
   "theme_color": "#C8341A",
   "background_color": "#111111",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "start_url": "/",
   "scope": "/",
   "icons": [
