@@ -178,6 +178,26 @@ export const createAdmin = async (username, password) => {
   return { id: result.insertId, username: norm };
 };
 
+export const createFirstAdmin = async (username, password) => {
+  const norm = username.trim().toLowerCase();
+  const [[existing]] = await pool.execute(
+    "SELECT id FROM admins LIMIT 1",
+  );
+
+  if (existing) {
+    throw appError("An admin account already exists.", 409);
+  }
+
+  const hash = await argon2.hash(password, ARGON2_OPTS);
+  const [result] = await pool.execute(
+    "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+    [norm, hash],
+  );
+
+  logger.info({ message: "admin:first-created", id: result.insertId, username: norm });
+  return { id: result.insertId, username: norm };
+};
+
 /**
  * Fetch an admin row by primary key.
  * Used by the /me endpoint as a fallback if session data is insufficient.
