@@ -12,11 +12,13 @@ export default function AdminRegister() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [bootstrapToken, setBootstrapToken] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = useCallback(async (event) => {
     event.prevent.preventDefault();
     setError("");
+    setSuccess("");
 
     if (!username.trim()) {
       setError("Username is required.");
@@ -41,7 +43,13 @@ export default function AdminRegister() {
         { username: username.trim(), password },
         bootstrapToken,
       );
-      navigate("/admin/login", { replace: true });
+      setSuccess("Admin created successfully. Redirecting to login...");
+      setPassword("");
+      setConfirmPassword("");
+      setBootstrapToken("");
+      window.setTimeout(() => {
+        navigate("/admin/login", { replace: true });
+      }, 1500);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -112,6 +120,12 @@ export default function AdminRegister() {
           {error && (
             <p className="text-sm text-destructive" role="alert">
               {error}
+            </p>
+          )}
+
+          {success && (
+            <p className="text-sm text-success" role="status">
+              {success}
             </p>
           )}
 
