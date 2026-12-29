@@ -11,10 +11,10 @@ export const requireAuth = (req, res, next) => {
     return unauthorized(res, "Admin access is required.");
   }
 
-  // Enforce the 24 h absolute expiry set in createSession.
-  // The session cookie itself lasts 7 days (rolling), so this is the only
-  // thing preventing indefinite sessions after a single login.
-  if (session.absoluteExpiry && Date.now() > session.absoluteExpiry) {
+  if (
+    session.absoluteExpiry &&
+    Date.now() > session.absoluteExpiry
+  ) {
     req.session.destroy(() => {});
     res.clearCookie("session_id", {
       httpOnly: true,
