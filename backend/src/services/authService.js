@@ -4,6 +4,7 @@ import crypto  from "crypto";
 import pool    from "../config/database.js";
 import logger  from "../utils/logger.js";
 import { rotateCsrf } from "../middleware/csrf.js";
+import { ADMIN_SESSION_MAX_AGE_MS } from "../utils/sessionLimits.js";
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -123,8 +124,7 @@ export const createSession = (req, res, admin) =>
       req.session.userId         = admin.id;
       req.session.username       = admin.username;
       req.session.role           = "admin";
-      // Hard 24-hour absolute ceiling regardless of the 7-day rolling maxAge.
-      req.session.absoluteExpiry = Date.now() + 24 * 60 * 60 * 1000;
+      req.session.absoluteExpiry = Date.now() + ADMIN_SESSION_MAX_AGE_MS;
 
       req.session.save((saveErr) => {
         if (saveErr) return reject(saveErr);
