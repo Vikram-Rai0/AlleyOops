@@ -109,7 +109,12 @@ app.use(
       return cb(new Error(`CORS: origin ${origin} not allowed`));
     },
     credentials: true,
-    allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Request-Id"],
+    allowedHeaders: [
+      "Content-Type",
+      "X-CSRF-Token",
+      "X-Request-Id",
+      "X-Admin-Bootstrap-Token",
+    ],
     exposedHeaders: ["X-Request-Id", "X-CSRF-Token"],
     maxAge: 86400,
   }),
