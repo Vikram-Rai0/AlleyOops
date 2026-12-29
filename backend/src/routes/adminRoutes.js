@@ -1,5 +1,6 @@
 // src/routes/adminRoutes.js
 import express from "express";
+import crypto from "crypto";
 import { requireAuth }   from "../middleware/requireAuth.js";
 import { authLimiter }   from "../middleware/rateLimiter.js";
 import adminGalleryRoutes from "./adminGallery.js";
@@ -37,12 +38,44 @@ import {
 import { getVapidKey, subscribePush, unsubscribePush } from "../controllers/pushController.js";
 const router = express.Router();
 
+const requireBootstrapToken = (req, res, next) => {
+  const configuredToken = process.env.ADMIN_BOOTSTRAP_TOKEN;
+  const suppliedToken = req.headers["x-admin-bootstrap-token"];
+
+  if (
+    !configuredToken ||
+    typeof suppliedToken !== "string" ||
+    configuredToken.length !== suppliedToken.length
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "Admin registration is disabled.",
+      data: null,
+      error: "BOOTSTRAP_DISABLED",
+    });
+  }
+
+  const configuredBuffer = Buffer.from(configuredToken);
+  const suppliedBuffer = Buffer.from(suppliedToken);
+
+  if (!crypto.timingSafeEqual(configuredBuffer, suppliedBuffer)) {
+    return res.status(403).json({
+      success: false,
+      message: "Admin registration is disabled.",
+      data: null,
+      error: "BOOTSTRAP_DISABLED",
+    });
+  }
+
+  next();
+};
+
 // ── Auth (public) ─────────────────────────────────────────────
 router.post(
   "/register",
   (req, res, next) => {
     if (process.env.NODE_ENV === "production") {
-      return res.status(403).json({ success: false, message: "Registration disabled in production." });
+      return requireBootstrapToken(req, res, next);
     }
     next();
   },
