@@ -32,6 +32,7 @@ const Gallery        = lazyWithRetry(() => import("./pages/Gallery"));
 // ── Admin pages ───────────────────────────────────────────────
 const AdminLayout  = lazyWithRetry(() => import("./layouts/AdminLayout.jsx"));
 const AdminLogin   = lazyWithRetry(() => import("./pages/admin/AdminLogin"));
+const AdminRegister = lazyWithRetry(() => import("./pages/admin/AdminRegister"));
 const Dashboard    = lazyWithRetry(() => import("./pages/admin/Dashboard"));
 const Bookings     = lazyWithRetry(() => import("./pages/admin/Bookings"));
 const Courts       = lazyWithRetry(() => import("./pages/admin/Courts"));
@@ -81,6 +82,15 @@ function AppRoutes() {
             element={
               <LoginGuard>
                 <AdminLogin />
+              </LoginGuard>
+            }
+          />
+
+          <Route
+            path="/admin/register"
+            element={
+              <LoginGuard>
+                <AdminRegister />
               </LoginGuard>
             }
           />
