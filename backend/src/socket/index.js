@@ -5,6 +5,15 @@ import logger from "../utils/logger.js";
 
 let _io = null;
 
+const isExpiredSession = (session) =>
+  !!session?.absoluteExpiry &&
+  Date.now() > session.absoluteExpiry;
+
+const isAdminSession = (session) =>
+  !!session?.userId &&
+  session?.role === "admin" &&
+  !isExpiredSession(session);
+
 export const initSocket = (httpServer, corsOrigins) => {
   _io = new Server(httpServer, {
     cors: {
@@ -28,11 +37,40 @@ export const initSocket = (httpServer, corsOrigins) => {
   _io.on("connection", (socket) => {
     const session = socket.request.session;
     const sessionId = session?.id ?? socket.id;
-    const isAdmin = !!session?.userId && session?.role === "admin";
+    const isAdmin = isAdminSession(session);
+
+    if (session?.userId && isExpiredSession(session)) {
+      socket.disconnect(true);
+      return;
+    }
 
     socket.join("public:slots");
     if (isAdmin) socket.join("admin");
     socket.join(`user:${sessionId}`);
+
+    let sessionCheckTimer = null;
+
+    if (isAdmin) {
+      sessionCheckTimer = setInterval(() => {
+        socket.request.session.reload((err) => {
+          if (!socket.connected) return;
+
+          const reloadedAdmin = isAdminSession(socket.request.session);
+
+          if (err || !reloadedAdmin) {
+            socket.disconnect(true);
+            return;
+          }
+        });
+      }, 60_000);
+    }
+
+    socket.on("disconnect", () => {
+      if (sessionCheckTimer) {
+        clearInterval(sessionCheckTimer);
+        sessionCheckTimer = null;
+      }
+    });
 
     logger.info({
       message: "socket:connected",
