@@ -50,6 +50,28 @@ export const emitSlotsUpdated = (slots) => {
   emit("public:slots", "slots:batch", payload);
 };
 
+export const emitSlotsRefresh = () => {
+  emit("public:slots", "slots:refresh", { reason: "slots_changed" });
+  emit("admin", "dashboard:refresh", {});
+};
+
+export const emitCourtUpdated = (court) => {
+  const payload = {
+    id: court.id,
+    courtName: court.court_name,
+    sportType: court.sport_type,
+    hourlyRate: court.hourly_rate,
+    status: court.status,
+  };
+  emit("public:slots", "court:updated", payload);
+  emit("admin", "court:updated", payload);
+  emit("admin", "dashboard:refresh", {});
+};
+
+export const emitDashboardRefresh = () => {
+  emit("admin", "dashboard:refresh", {});
+};
+
 // ── Booking events ────────────────────────────────────────────
 export const emitBookingNew = (booking) => {
   emit("admin", "booking:new", booking);
@@ -57,12 +79,14 @@ export const emitBookingNew = (booking) => {
 };
 
 export const emitBookingUpdated = (id, displayId, status, paymentStatus) => {
-  emit("admin", "booking:updated", {
+  const payload = {
     id,
     displayId,
     status,
     ...(paymentStatus ? { paymentStatus } : {}),
-  });
+  };
+  emit("admin", "booking:updated", payload);
+  emit("public:slots", "booking:updated", payload);
   emit("admin", "dashboard:refresh", {});
 };
 

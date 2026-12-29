@@ -2,6 +2,7 @@
 import pool from "../config/database.js";
 import { paginate } from "../utils/pagination.js";
 import { nstTimeStr } from "../utils/nst.js";
+import { toDisplayId } from "../utils/displayId.js";
 import { ensureInstances, todayStr, tomorrowStr, dayAfterStr } from "./slotTemplateService.js";
 
 const error = (msg, code = 400) => {
@@ -179,7 +180,16 @@ export const deleteSlot = async (rawId) => {
     }
 
     await conn.commit();
-    return { id, deleted: true, rejectedBookings: pendingBookings.length };
+    return {
+      id,
+      deleted: true,
+      rejectedBookingCount: pendingBookings.length,
+      rejectedBookings: pendingBookings.length,
+      rejectedBookingDetails: pendingBookings.map((booking) => ({
+        id: booking.id,
+        displayId: toDisplayId(booking.id),
+      })),
+    };
   } catch (err) {
     await conn.rollback();
     throw err;

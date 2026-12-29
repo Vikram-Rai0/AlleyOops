@@ -1,6 +1,7 @@
 // src/controllers/courtController.js
 import * as courtService from "../services/courtService.js";
 import * as R from "../utils/response.js";
+import { emitCourtUpdated, emitSlotsRefresh } from "../utils/socketEmitter.js";
 
 // GET /api/courts  (public — active courts only)
 export const getActiveCourts = async (req, res, next) => {
@@ -28,6 +29,8 @@ export const getAllCourts = async (req, res, next) => {
 export const updateCourt = async (req, res, next) => {
   try {
     const court = await courtService.updateCourt(req.params.id, req.body);
+    emitCourtUpdated(court);
+    emitSlotsRefresh();
     return R.ok(res, court, "Court updated successfully.");
   } catch (err) {
     next(err);
@@ -38,6 +41,8 @@ export const updateCourt = async (req, res, next) => {
 export const toggleCourtStatus = async (req, res, next) => {
   try {
     const result = await courtService.toggleCourtStatus(req.params.id);
+    emitCourtUpdated(result);
+    emitSlotsRefresh();
     return R.ok(
       res,
       result,

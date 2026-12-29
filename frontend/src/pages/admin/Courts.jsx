@@ -1,4 +1,4 @@
-import { useState, useMemo }                         from "react";
+import { useState, useMemo, useCallback }             from "react";
 import { useQuery, useMutation, useQueryClient }      from "@tanstack/react-query";
 import { useForm }                                    from "react-hook-form";
 import { z }                                         from "zod";
@@ -18,6 +18,9 @@ import {
   CheckCircle2, AlertCircle, DollarSign,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { useAuth } from "../../context/AuthContext";
+import { useSocket } from "../../hooks/useSocket";
+import { usePageVisible } from "../../hooks/usePageVisible";
 
 // ── Schema ─────────────────────────────────────────────────────
 const editSchema = z
@@ -167,18 +170,38 @@ function CourtCard({ court, onEdit, onToggle, togglingId, query }) {
 // ── Main ──────────────────────────────────────────────────────
 export default function Courts() {
   const qc = useQueryClient();
+  const { admin } = useAuth();
+  const pageVisible = usePageVisible();
   const [editCourt,  setEditCourt]  = useState(null);
   const [togglingId, setTogglingId] = useState(null);
   const [searchRaw,  setSearchRaw]  = useState("");
   const { confirm, ConfirmUI }      = useConfirm();
 
+  const invalidateCourts = useCallback(() => {
+    qc.invalidateQueries({ queryKey: ["admin-courts"] });
+    qc.invalidateQueries({ queryKey: ["publicCourts"] });
+    qc.invalidateQueries({ queryKey: ["dashboard"] });
+  }, [qc]);
+
+  useSocket({
+    isAuthenticated: !!admin,
+    publicCourtEvents: true,
+    onCourtUpdated: invalidateCourts,
+  });
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-courts"],
     queryFn:  () => courtApi.getAll({ limit: 100 }),
     select:   (r) => r.data.data,
+    staleTime: 15_000,
+    refetchInterval: pageVisible ? 15_000 : false,
   });
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["admin-courts"] });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["admin-courts"] });
+    qc.invalidateQueries({ queryKey: ["publicCourts"] });
+    qc.invalidateQueries({ queryKey: ["dashboard"] });
+  };
 
   // ── Client-side search ────────────────────────────────────
   const courts = useMemo(() => {

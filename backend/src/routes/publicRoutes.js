@@ -1,6 +1,9 @@
 // src/routes/publicRoutes.js
 import express from "express";
-import { createBooking }   from "../controllers/bookingController.js";
+import {
+  createBooking,
+  getPublicBookingStatus,
+} from "../controllers/bookingController.js";
 import { getActiveCourts } from "../controllers/courtController.js";
 import { getPublicSlots }  from "../controllers/slotController.js";
 import { esewaCallback, verifyEsewaPayment } from "../controllers/paymentController.js";
@@ -56,6 +59,9 @@ router.post(
   verifyOtp,
 );
 router.post("/customer/logout", requireCustomer, customerLogout);
+
+// Public status lookup for the booking confirmation screen.
+router.get("/bookings/:id/status", getPublicBookingStatus);
 
 router.post(
   "/bookings",

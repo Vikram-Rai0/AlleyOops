@@ -210,6 +210,7 @@ export default function Dashboard() {
     enabled: !!admin,
     retry: false,
     throwOnError: false,
+    refetchInterval: 15_000,
   });
 
   const kpis = useMemo(() => data?.kpis || {}, [data?.kpis]);

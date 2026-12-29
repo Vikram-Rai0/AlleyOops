@@ -434,7 +434,17 @@ export default function TimeSlots() {
 
   useSocket({
     isAuthenticated: !!admin,
+    publicSlotEvents: true,
     onDashboardRefresh: useCallback(() => {
+      qc.invalidateQueries({ queryKey: ["admin-templates"] });
+    }, [qc]),
+    onSlotsRefresh: useCallback(() => {
+      qc.invalidateQueries({ queryKey: ["admin-templates"] });
+    }, [qc]),
+    onSlotUpdated: useCallback(() => {
+      qc.invalidateQueries({ queryKey: ["admin-templates"] });
+    }, [qc]),
+    onSlotsBatch: useCallback(() => {
       qc.invalidateQueries({ queryKey: ["admin-templates"] });
     }, [qc]),
   });
@@ -452,8 +462,8 @@ export default function TimeSlots() {
     queryKey: ["admin-templates"],
     queryFn: () => slotApi.listTemplates(),
     select: (r) => r.data.data,
-    staleTime: 30_000,
-    refetchInterval: pageVisible ? 60_000 : false,
+    staleTime: 15_000,
+    refetchInterval: pageVisible ? 15_000 : false,
   });
 
   const templates = data?.templates ?? [];

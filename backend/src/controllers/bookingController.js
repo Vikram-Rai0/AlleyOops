@@ -3,6 +3,7 @@ import * as bookingService from "../services/bookingService.js";
 import * as R from "../utils/response.js";
 import {
   emitSlotsUpdated,
+  emitSlotsRefresh,
   emitBookingNew,
   emitBookingUpdated,
   emitNotification,
@@ -66,6 +67,29 @@ const buildBookingNotification = (booking, result) => {
 
 // ── Public ────────────────────────────────────────────────────
 
+// GET /api/bookings/:id/status
+// Customers use this after checkout to receive only the public status fields.
+export const getPublicBookingStatus = async (req, res, next) => {
+  try {
+    const booking = await bookingService.getBookingById(req.params.id);
+    if (!booking) {
+      return R.notFound(res, "Booking not found.");
+    }
+    return R.ok(
+      res,
+      {
+        id: booking.id,
+        displayId: booking.display_id,
+        status: booking.status,
+        paymentStatus: booking.payment_status,
+      },
+      "Booking status fetched.",
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
 // POST /api/bookings
 export const createBooking = async (req, res, next) => {
   try {
@@ -80,6 +104,7 @@ export const createBooking = async (req, res, next) => {
       const slots = await bookingService.getSlotsByIds(result.slotIds);
       emitSlotsUpdated(slots);
     }
+    emitSlotsRefresh();
 
     const booking = await bookingService.getBookingById(result.bookingId);
     if (booking) emitBookingNew(booking);

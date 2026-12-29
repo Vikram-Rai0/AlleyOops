@@ -426,6 +426,30 @@ function HowItWorks() {
   );
 }
 
+function applyLiveSlotUpdates(old, updates) {
+  if (!old?.data?.data || !Array.isArray(updates)) return old;
+  const byId = new Map(updates.map((slot) => [Number(slot.slotId), slot]));
+  const transform = (slots) =>
+    Array.isArray(slots)
+      ? slots.map((slot) =>
+          byId.has(Number(slot.id))
+            ? { ...slot, status: byId.get(Number(slot.id)).status }
+            : slot,
+        )
+      : slots;
+  return {
+    ...old,
+    data: {
+      ...old.data,
+      data: {
+        today: transform(old.data.data.today),
+        tomorrow: transform(old.data.data.tomorrow),
+        day_after: transform(old.data.data.day_after),
+      },
+    },
+  };
+}
+
 /* --- Availability --- */
 function Availability() {
   const navigate = useNavigate();
@@ -438,8 +462,21 @@ function Availability() {
 
   useSocket({
     publicSlotEvents: true,
-    onSlotUpdated: invalidateSlots,
-    onSlotsBatch: invalidateSlots,
+    onSlotUpdated: (slot) => {
+      qc.setQueriesData(
+        { queryKey: ["publicSlots"] },
+        (old) => applyLiveSlotUpdates(old, [slot]),
+      );
+      invalidateSlots();
+    },
+    onSlotsBatch: (slots) => {
+      qc.setQueriesData(
+        { queryKey: ["publicSlots"] },
+        (old) => applyLiveSlotUpdates(old, slots),
+      );
+      invalidateSlots();
+    },
+    onSlotsRefresh: invalidateSlots,
   });
 
   const [activeDay, setActiveDay] = useState("today");
@@ -465,11 +502,11 @@ function Availability() {
     isLoading,
   } = useQuery({
     queryKey: ["publicSlots"],
-    queryFn: () => publicApi.getSlots(),
+    queryFn: () => publicApi.getSlots({ fresh: 1 }),
     select: (r) => r.data.data || { today: [], tomorrow: [], day_after: [] },
-    staleTime: 60_000,
+    staleTime: 0,
     // Socket invalidates on slot changes; long poll is a fallback only.
-    refetchInterval: pageVisible ? 120_000 : false,
+    refetchInterval: pageVisible ? 10_000 : false,
   });
 
   const slots =

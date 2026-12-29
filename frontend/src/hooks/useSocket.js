@@ -79,8 +79,12 @@ export const disconnectSocket = () => {
  * @param {object} opts
  * @param {boolean}   opts.isAuthenticated — connect only when true
  * @param {boolean=}  opts.publicSlotEvents — connect for public slot updates
+ * @param {boolean=}  opts.publicBookingEvents — connect for public booking status updates
+ * @param {boolean=}  opts.publicCourtEvents — connect for public court status updates
  * @param {Function=} opts.onSlotUpdated
  * @param {Function=} opts.onSlotsBatch
+ * @param {Function=} opts.onSlotsRefresh
+ * @param {Function=} opts.onCourtUpdated
  * @param {Function=} opts.onBookingNew
  * @param {Function=} opts.onBookingUpdated
  * @param {Function=} opts.onDashboardRefresh
@@ -89,8 +93,12 @@ export const disconnectSocket = () => {
 export const useSocket = ({
   isAuthenticated = false,
   publicSlotEvents = false,
+  publicBookingEvents = false,
+  publicCourtEvents = false,
   onSlotUpdated,
   onSlotsBatch,
+  onSlotsRefresh,
+  onCourtUpdated,
   onBookingNew,
   onBookingUpdated,
   onDashboardRefresh,
@@ -103,6 +111,8 @@ export const useSocket = ({
     handlersRef.current = {
       onSlotUpdated,
       onSlotsBatch,
+      onSlotsRefresh,
+      onCourtUpdated,
       onBookingNew,
       onBookingUpdated,
       onDashboardRefresh,
@@ -111,7 +121,7 @@ export const useSocket = ({
   }); // intentionally no dep array — runs every render, costs nothing
 
   useEffect(() => {
-    if (!isAuthenticated && !publicSlotEvents) return;
+    if (!isAuthenticated && !publicSlotEvents && !publicBookingEvents && !publicCourtEvents) return;
 
     // ── Delay public slot socket so it doesn't block first render ──
     // Admin connections are immediate; public pages wait 3s
@@ -129,9 +139,15 @@ export const useSocket = ({
           handlers["slot:updated"] = (d) => handlersRef.current.onSlotUpdated?.(d);
         if (publicSlotEvents || onSlotsBatch)
           handlers["slots:batch"] = (d) => handlersRef.current.onSlotsBatch?.(d);
+        if (publicSlotEvents || onSlotsRefresh)
+          handlers["slots:refresh"] = (d) => handlersRef.current.onSlotsRefresh?.(d);
+        if (publicCourtEvents || onCourtUpdated)
+          handlers["court:updated"] = (d) => handlersRef.current.onCourtUpdated?.(d);
+        if (publicBookingEvents || isAuthenticated) {
+          handlers["booking:updated"] = (d) => handlersRef.current.onBookingUpdated?.(d);
+        }
         if (isAuthenticated) {
           handlers["booking:new"] = (d) => handlersRef.current.onBookingNew?.(d);
-          handlers["booking:updated"] = (d) => handlersRef.current.onBookingUpdated?.(d);
           handlers["dashboard:refresh"] = (d) => handlersRef.current.onDashboardRefresh?.(d);
           handlers["notification:new"] = (d) => handlersRef.current.onNotificationNew?.(d);
         }
@@ -151,5 +167,5 @@ export const useSocket = ({
     };
   // Handler functions are stored in handlersRef and intentionally excluded.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, publicSlotEvents]);
+  }, [isAuthenticated, publicSlotEvents, publicBookingEvents, publicCourtEvents]);
 };  

@@ -877,8 +877,7 @@ export const applyEsewaPaymentStatus = async (
 
       if (canConfirm) {
         const [slotRows] = await conn.execute(
-          `SELECT ts.id, ts.status, ts.locked_until,
-                  ts.locked_until > NOW() AS lock_valid
+          `SELECT ts.id, ts.status
            FROM booking_slots bs
            JOIN time_slots ts ON ts.id = bs.slot_id
            WHERE bs.booking_id = ?
@@ -889,8 +888,7 @@ export const applyEsewaPaymentStatus = async (
           slotRows.length > 0 &&
           slotRows.every(
             (slot) =>
-              slot.status === "pending" &&
-              Boolean(slot.lock_valid),
+              slot.status === "pending",
           );
 
         if (hasValidHold) {

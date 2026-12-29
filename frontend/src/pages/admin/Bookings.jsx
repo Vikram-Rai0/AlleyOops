@@ -18,6 +18,7 @@ import Pagination from "../../components/ui/Pagination";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 import { useConfirm } from "../../hooks/useConfirm";
 import { useSocket } from "../../hooks/useSocket";
+import { usePageVisible } from "../../hooks/usePageVisible";
 import { nstDateStr, nstDate } from "../../utils/nst.js";
 
 const STATUS_CONFIG = {
@@ -790,6 +791,7 @@ function ApproveModal({ booking, open, onClose, onApprove }) {
 // ── Main ──────────────────────────────────────────────────────
 export default function Bookings() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const pageVisible = usePageVisible();
   const [status, setStatus] = useState(() => searchParams.get("status") || "all");
   const [page, setPage] = useState(() => Number(searchParams.get("page")) || 1);
   const [searchRaw, setSearchRaw] = useState(() => searchParams.get("q") || "");
@@ -863,6 +865,9 @@ export default function Bookings() {
       toast("New booking received!", { icon: "🔔" });
     }, [invalidate]),
     onBookingUpdated: useCallback(({ id, status: newStatus, paymentStatus }) => {
+      // A status change can move a booking in or out of the active filter.
+      // Refetch every filtered query so status tabs and counts stay consistent.
+      qc.invalidateQueries({ queryKey: ["adminBookings"] });
       qc.setQueriesData({ queryKey: ["adminBookings"] }, (old) => {
         if (!old?.data) return old;
         return {
@@ -888,7 +893,12 @@ export default function Bookings() {
     }, [qc]),
   });
 
-  const queryOpts = { enabled: !!admin, retry: false, staleTime: 30_000 };
+  const queryOpts = {
+    enabled: !!admin,
+    retry: false,
+    staleTime: 15_000,
+    refetchInterval: pageVisible ? 15_000 : false,
+  };
 
   // dateFilter is included in the query key so React Query re-fetches on change.
   // getDateForFilter runs inside queryFn so the date string is computed at

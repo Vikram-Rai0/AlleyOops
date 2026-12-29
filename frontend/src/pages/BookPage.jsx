@@ -59,6 +59,34 @@ const ALL_HOURS = Array.from({ length: 15 }, (_, i) => {
   return { pad, period, startH, endH, endPeriod };
 });
 
+function applySlotUpdatesToQueryData(old, updates) {
+  if (!old?.data?.data || !Array.isArray(updates)) return old;
+  const updateBySlotId = new Map(updates.map((slot) => [Number(slot.slotId), slot]));
+  const transform = (slots) =>
+    Array.isArray(slots)
+      ? slots.map((slot) =>
+          updateBySlotId.get(Number(slot.id))
+            ? {
+                ...slot,
+                status: updateBySlotId.get(Number(slot.id)).status,
+              }
+            : slot,
+        )
+      : slots;
+
+  return {
+    ...old,
+    data: {
+      ...old.data,
+      data: {
+        today: transform(old.data.data.today),
+        tomorrow: transform(old.data.data.tomorrow),
+        day_after: transform(old.data.data.day_after),
+      },
+    },
+  };
+}
+
 const ALL_PADS = ALL_HOURS.map((h) => h.pad);
 
 // step1Schema — match backend Nepali phone regex
@@ -476,28 +504,17 @@ function Step2({ onNext, onBack, courts, initialData = {} }) {
   }, [courtId, courts, setValue]);
 
   const pageVisible = usePageVisible();
-  const qc = useQueryClient();
-
-  const invalidateSlots = useCallback(() => {
-    qc.invalidateQueries({ queryKey: ["publicSlots"] });
-  }, [qc]);
-
-  useSocket({
-    publicSlotEvents: true,
-    onSlotUpdated: invalidateSlots,
-    onSlotsBatch: invalidateSlots,
-  });
 
   const {
     data: slotData = { today: [], tomorrow: [], day_after: [] },
     isLoading,
   } = useQuery({
     queryKey: ["publicSlots", courtId],
-    queryFn: () => publicApi.getSlots({ court_id: courtId }),
+    queryFn: () => publicApi.getSlots({ court_id: courtId, fresh: 1 }),
     select: (r) => r.data.data || { today: [], tomorrow: [], day_after: [] },
     enabled: Boolean(courtId),
-    staleTime: 60_000,
-    refetchInterval: pageVisible ? 120_000 : false,
+    staleTime: 0,
+    refetchInterval: pageVisible ? 10_000 : false,
   });
 
   const slots =
@@ -944,6 +961,22 @@ function Success({ booking, onReset }) {
   const startHour = Number(booking.requested_time?.slice(0, 2));
   const endTime = `${String(startHour + booking.duration).padStart(2, "0")}:00`;
 
+  const status = booking.status || "pending";
+  const statusLabel =
+    status === "confirmed" ? "Confirmed" :
+    status === "completed" ? "Completed" :
+    status === "rejected" ? "Rejected" :
+    status === "auto_completed" ? "Auto-Completed" :
+    "Pending";
+  const statusMessage =
+    status === "confirmed" ? "Your booking has been confirmed." :
+    status === "completed" ? "Your booking has been completed." :
+    status === "rejected" ? "Your booking was rejected." :
+    status === "auto_completed" ? "This booking has expired automatically." :
+    booking.payment_method === "esewa"
+      ? "Your eSewa payment is pending verification."
+      : "Your cash booking is awaiting staff approval.";
+
   return (
     <div
       className="flex flex-col items-center text-center py-2 px-2 sm:px-3"
@@ -955,7 +988,7 @@ function Success({ booking, onReset }) {
         Booking Received!
       </h2>
       <p className="text-gray-600 text-md leading-relaxed mb-5 max-w-md">
-        Thanks {booking.name} — your cash booking is awaiting staff approval.
+        Thanks {booking.name} — {statusMessage}
       </p>
 
       <div className="bg-[#F9F8F5] rounded-md px-6 py-3 mb-8 w-full max-w-md border border-gray-100">
@@ -975,7 +1008,7 @@ function Success({ booking, onReset }) {
           Total: Rs. {Number(booking.totalAmount).toLocaleString()}
         </p>
         <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-wide border border-amber-100">
-          Pending
+          {statusLabel}
         </span>
       </div>
 
@@ -1212,12 +1245,82 @@ export default function BookPage() {
     initialDraft ? { status: "checking" } : { status: "idle" },
   );
   const queryClient = useQueryClient();
+  const pageVisible = usePageVisible();
+
+  useSocket({
+    publicCourtEvents: true,
+    publicSlotEvents: true,
+    publicBookingEvents: true,
+    onCourtUpdated: useCallback(() => {
+      queryClient.invalidateQueries({ queryKey: ["publicCourts"] });
+      queryClient.invalidateQueries({ queryKey: ["publicSlots"] });
+    }, [queryClient]),
+    onSlotUpdated: useCallback((slot) => {
+      queryClient.setQueriesData(
+        { queryKey: ["publicSlots"] },
+        (old) => applySlotUpdatesToQueryData(old, [slot]),
+      );
+      queryClient.invalidateQueries({ queryKey: ["publicSlots"] });
+    }, [queryClient]),
+    onSlotsBatch: useCallback((slots) => {
+      queryClient.setQueriesData(
+        { queryKey: ["publicSlots"] },
+        (old) => applySlotUpdatesToQueryData(old, slots),
+      );
+      queryClient.invalidateQueries({ queryKey: ["publicSlots"] });
+    }, [queryClient]),
+    onSlotsRefresh: useCallback(() => {
+      queryClient.invalidateQueries({ queryKey: ["publicSlots"] });
+    }, [queryClient]),
+    onBookingUpdated: useCallback(({ id, displayId, status, paymentStatus }) => {
+      setSuccess((current) => {
+        if (!current) return current;
+        const matchesId =
+          current.bookingId != null &&
+          Number(current.bookingId) === Number(id);
+        const matchesDisplayId =
+          current.displayId != null &&
+          String(current.displayId) === String(displayId);
+        if (!matchesId && !matchesDisplayId) return current;
+        return {
+          ...current,
+          status,
+          paymentStatus: paymentStatus || current.paymentStatus,
+        };
+      });
+    }, []),
+  });
+
   const { data: courts = [] } = useQuery({
     queryKey: ["publicCourts"],
     queryFn: () => publicApi.getCourts({ limit: 100 }),
     select: (response) => response.data.data || [],
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: pageVisible ? 15_000 : false,
   });
+
+  const { data: liveBookingStatus } = useQuery({
+    queryKey: ["publicBookingStatus", success?.bookingId],
+    queryFn: () => publicApi.getBookingStatus(success.bookingId),
+    select: (response) => response.data?.data,
+    enabled: Boolean(success?.bookingId),
+    staleTime: 5_000,
+    refetchInterval: success?.bookingId && pageVisible ? 10_000 : false,
+  });
+
+  useEffect(() => {
+    if (!liveBookingStatus) return;
+    setSuccess((current) =>
+      current
+        ? {
+            ...current,
+            status: liveBookingStatus.status || current.status,
+            paymentStatus:
+              liveBookingStatus.paymentStatus || current.paymentStatus,
+          }
+        : current,
+    );
+  }, [liveBookingStatus]);
 
   useEffect(() => {
     if (!initialDraft) return undefined;
@@ -1332,10 +1435,24 @@ export default function BookPage() {
         return;
       }
 
+      if (booking?.slotIds?.length) {
+        const heldSlots = booking.slotIds.map((slotId) => ({
+          slotId,
+          status: "pending",
+        }));
+        queryClient.setQueriesData(
+          { queryKey: ["publicSlots"] },
+          (old) => applySlotUpdatesToQueryData(old, heldSlots),
+        );
+        queryClient.invalidateQueries({ queryKey: ["publicSlots"] });
+      }
+
       setSuccess({
         ...formData,
         court_name: courts.find((court) => court.id === Number(formData.court_id))?.court_name,
         displayId: booking?.displayId || booking?.bookingId,
+        bookingId: booking?.bookingId,
+        status: "pending",
         totalAmount: booking?.totalAmount,
       });
       toast.success("Booking received!");

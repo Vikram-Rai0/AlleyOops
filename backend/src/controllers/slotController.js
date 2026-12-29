@@ -6,7 +6,11 @@ import {
   deleteTemplate as deleteTemplateSvc,
   toggleInstance,
 } from "../services/slotTemplateService.js";
-import { emitSlotUpdated } from "../utils/socketEmitter.js";
+import {
+  emitSlotUpdated,
+  emitBookingUpdated,
+  emitSlotsRefresh,
+} from "../utils/socketEmitter.js";
 import {
   cacheKey,
   getOrSetCache,          // ← replaces manual get/set
@@ -56,6 +60,10 @@ export const deleteSlot = async (req, res, next) => {
   try {
     const result = await slotService.deleteSlot(req.params.id);
     await invalidateBookingCaches();
+    emitSlotsRefresh();
+    for (const booking of result.rejectedBookingDetails ?? []) {
+      emitBookingUpdated(booking.id, booking.displayId, "rejected");
+    }
     return R.ok(res, result, "Slot deleted.");
   } catch (err) { next(err); }
 };
@@ -71,6 +79,7 @@ export const listTemplates = async (req, res, next) => {
 export const createTemplate = async (req, res, next) => {
   try {
     const result = await createTemplateSvc(req.body);
+    emitSlotsRefresh();
     return R.created(res, result, "Template created.");
   } catch (err) { next(err); }
 };
@@ -78,6 +87,7 @@ export const createTemplate = async (req, res, next) => {
 export const deleteTemplate = async (req, res, next) => {
   try {
     const result = await deleteTemplateSvc(req.params.id);
+    emitSlotsRefresh();
     return R.ok(res, result, "Template deleted.");
   } catch (err) { next(err); }
 };
@@ -93,6 +103,7 @@ export const toggleSlotInstance = async (req, res, next) => {
       end_time:   result.end_time   ?? result.endTime,
       status:     result.status,
     });
+    emitSlotsRefresh();
     await invalidateBookingCaches();
     return R.ok(res, result, "Slot instance toggled.");
   } catch (err) { next(err); }
