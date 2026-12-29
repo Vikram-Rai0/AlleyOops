@@ -3,6 +3,10 @@ import api, { ensureCsrfToken } from "./client";
 
 export const adminApi = {
   login: (data) => api.post("/admin/login", data),
+  register: (data, bootstrapToken) =>
+    api.post("/admin/register", data, {
+      headers: { "X-Admin-Bootstrap-Token": bootstrapToken },
+    }),
   me: () => api.get("/admin/me"),
   logout: () => api.post("/admin/logout"),
   getBookings: (params) => api.get("/admin/bookings", { params }),
@@ -33,6 +37,7 @@ export const slotApi = {
 export const publicApi = {
   getCourts: (params) => api.get("/courts", { params }),
   getSlots: (params) => api.get("/slots", { params }),
+  getBookingStatus: (id) => api.get(`/bookings/${id}/status`),
   createBooking: (data) => api.post("/bookings", data),
   verifyEsewaPayment: async (transaction_uuid) => {
     await ensureCsrfToken();
