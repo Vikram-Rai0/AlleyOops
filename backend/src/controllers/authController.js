@@ -4,6 +4,7 @@ import {
   createSession,
   destroySession,
   createAdmin,
+  createFirstAdmin,
   getAdminById,
 } from "../services/authService.js";
 import { ok, created, unauthorized } from "../utils/response.js";
@@ -55,7 +56,7 @@ export const me = async (req, res, next) => {
 export const register = async (req, res, next) => {
   try {
     const { username, password } = req.body;
-    const admin = await createAdmin(username, password);
+    const admin = await createFirstAdmin(username, password);
     return created(res, { id: admin.id, username: admin.username }, "Admin account created.");
   } catch (err) {
     next(err);
