@@ -319,22 +319,18 @@ function BasketballHero() {
 
       {/* Stats bar — mirrors TaekwondoPage's dark stats bar */}
       <div className="relative border-t border-white/10 bg-[#191825]">
-        
+        <div className="mx-auto grid w-full max-w-5xl grid-cols-3 divide-x divide-white/10 px-4 sm:px-6 lg:px-8">
           {[
             ["3", "Training Levels"],
             ["NBA-Spec", "Court"],
             ["1,600+", "Lux Lighting"],
           ].map(([val, label]) => (
-            
-              <div className="flex items-center gap-4 px-4 py-6 md:px-8">
-                <div>
-                  <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
-                  <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
-                </div>
+              <div className="min-w-0 px-2 py-5 text-left sm:px-4 md:py-6">
+                <div className="whitespace-nowrap font-display text-xl font-semibold sm:text-2xl md:text-3xl">{val}</div>
+                <div className="text-[9px] uppercase tracking-widest text-white/75 sm:text-xs">{label}</div>
               </div>
-            
           ))}
-        
+        </div>
       </div>
     </section>
   );
@@ -361,13 +357,13 @@ export default function BasketballPage() {
               </h2>
             
 
-            
+            <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {pillars.map((p) => {
                 const Icon = p.icon;
                 return (
                   
                     <article
-                      className="rounded-lg border border-gray-200 bg-white p-7 shadow-sm
+                      className="h-full rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6
                                  transition-transform duration-200 hover:-translate-y-1"
                     >
                       <div
@@ -384,7 +380,7 @@ export default function BasketballPage() {
                   
                 );
               })}
-            
+            </div>
           </section>
 
           {/* ────────────────────────────────────────────────────── */}
@@ -399,14 +395,14 @@ export default function BasketballPage() {
                 </h2>
               
 
-              
+              <div className="mt-8 grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {programs.map((program) => (
                   
                     <article
-                      className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm
-                                 transition-transform duration-200 hover:-translate-y-1"
+                      className="flex h-full min-w-0 flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm
+                                 transition-transform duration-200 hover:-translate-y-1 sm:p-6"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-3">
                         <span className="text-4xl" aria-hidden="true">
                           {program.icon}
                         </span>
@@ -415,17 +411,17 @@ export default function BasketballPage() {
                         </span>
                       </div>
 
-                      <h3 className="mt-6 font-display text-3xl">
+                      <h3 className="font-display text-2xl sm:text-3xl">
                         {program.title}
                       </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                      <p className="text-sm leading-relaxed text-gray-600">
                         {program.description}
                       </p>
 
-                      <div className="mt-6 space-y-3 text-sm text-gray-700">
+                      <div className="space-y-3 text-sm text-gray-700">
                         <div className="flex items-center gap-2">
                           <Calendar
-                            className="h-4 w-4"
+                            className="h-4 w-4 flex-shrink-0"
                             style={{ color: ACCENT }}
                             aria-hidden="true"
                           />
@@ -433,7 +429,7 @@ export default function BasketballPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <Clock
-                            className="h-4 w-4"
+                            className="h-4 w-4 flex-shrink-0"
                             style={{ color: ACCENT }}
                             aria-hidden="true"
                           />
@@ -441,7 +437,7 @@ export default function BasketballPage() {
                         </div>
                       </div>
 
-                      <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
                         <span
                           className="font-display text-2xl"
                           style={{ color: ACCENT }}
@@ -464,7 +460,7 @@ export default function BasketballPage() {
                     </article>
                   
                 ))}
-              
+              </div>
             </div>
           </section>
 
@@ -543,11 +539,11 @@ export default function BasketballPage() {
                 </h2>
               
 
-              
+              <div className="mx-auto mt-8 grid max-w-5xl grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {coaches.map((c) => (
                   
                     <article
-                      className="rounded-lg border border-white/10 bg-white/5 p-7-sm
+                      className="h-full min-w-0 rounded-lg border border-white/10 bg-white/5 p-5 sm:p-6
                                  transition-transform duration-200 hover:-translate-y-1"
                     >
                       <div
@@ -558,7 +554,7 @@ export default function BasketballPage() {
                       </div>
                       <h3 className="mt-5 font-display text-2xl">{c.name}</h3>
                       <p className="text-sm text-white/75">{c.role}</p>
-                      <div className="mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/60">
+                      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-widest text-white/60">
                         <span>{c.credential}</span>
                         <span aria-hidden="true">·</span>
                         <span>{c.years}</span>
@@ -566,7 +562,7 @@ export default function BasketballPage() {
                     </article>
                   
                 ))}
-              
+              </div>
             </div>
           </section>
 

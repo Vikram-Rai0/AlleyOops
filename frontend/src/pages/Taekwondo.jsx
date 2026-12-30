@@ -318,22 +318,18 @@ function TaekwondoHero() {
 
       {/* Stats bar — mirrors HomePage's dark stats bar */}
       <div className="relative border-t border-white/10 bg-[#191825]">
-        
+        <div className="mx-auto grid w-full max-w-5xl grid-cols-3 divide-x divide-white/10 px-4 sm:px-6 lg:px-8">
           {[
             ["3", "Programs"],
             ["6AM–8PM", "Open Daily"],
             ["Kukkiwon", "Certified"],
           ].map(([val, label]) => (
-            
-              <div className="flex items-center gap-4 px-4 py-6 md:px-8">
-                <div>
-                  <div className="font-display text-2xl font-semibold md:text-3xl">{val}</div>
-                  <div className="text-xs uppercase tracking-widest text-white/75">{label}</div>
-                </div>
+              <div className="min-w-0 px-2 py-5 text-left sm:px-4 md:py-6">
+                <div className="whitespace-nowrap font-display text-xl font-semibold sm:text-2xl md:text-3xl">{val}</div>
+                <div className="text-[9px] uppercase tracking-widest text-white/75 sm:text-xs">{label}</div>
               </div>
-            
           ))}
-        
+        </div>
       </div>
     </section>
   );
@@ -361,11 +357,12 @@ export default function Taekwondo() {
           
 
           
+            <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {pillars.map((pillar) => {
               const Icon = pillar.icon;
               return (
                 
-                  <article className="rounded-lg border border-gray-200 bg-white p-5 sm:p-7 shadow-sm transition-transform duration-200 hover:-translate-y-1">
+                  <article className="h-full rounded-lg border border-gray-200 bg-white p-5 sm:p-6 shadow-sm transition-transform duration-200 hover:-translate-y-1">
                     <div className="grid h-11 w-11 sm:h-12 sm:w-12 place-items-center rounded-lg bg-[#C8341A]/10 text-[#C8341A]">
                       <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                     </div>
@@ -375,6 +372,7 @@ export default function Taekwondo() {
                 
               );
             })}
+            </div>
           
         </section>
 
@@ -389,18 +387,19 @@ export default function Taekwondo() {
             
 
             
+              <div className="mt-8 grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
               {programs.map((program) => (
                 
-                  <article className="rounded-lg border border-gray-200 bg-white p-5 sm:p-8 shadow-sm transition-transform duration-200 hover:-translate-y-1">
-                    <div className="flex items-center justify-between">
+                  <article className="flex h-full min-w-0 flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition-transform duration-200 hover:-translate-y-1 sm:p-6">
+                    <div className="flex items-center justify-between gap-3">
                       <span className="text-3xl sm:text-4xl" aria-hidden="true">{program.icon}</span>
                       <span className="rounded-full border border-gray-200 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
                         {program.tag}
                       </span>
                     </div>
-                    <h3 className="mt-5 sm:mt-6 font-display text-2xl sm:text-3xl">{program.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-gray-600">{program.description}</p>
-                    <div className="mt-5 sm:mt-6 space-y-3 text-sm text-gray-700">
+                    <h3 className="font-display text-2xl sm:text-3xl">{program.title}</h3>
+                    <p className="text-sm leading-relaxed text-gray-600">{program.description}</p>
+                    <div className="space-y-3 text-sm text-gray-700">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 flex-shrink-0 text-[#C8341A]" aria-hidden="true" />
                         <span>{program.schedule}</span>
@@ -410,7 +409,7 @@ export default function Taekwondo() {
                         <span>{program.duration}</span>
                       </div>
                     </div>
-                    <div className="mt-6 sm:mt-8 flex items-center justify-between border-t border-gray-200 pt-4 sm:pt-5">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
                       <span className="font-display text-xl sm:text-2xl text-[#C8341A]">{program.price}</span>
                       
                         <a
@@ -424,6 +423,7 @@ export default function Taekwondo() {
                   </article>
                 
               ))}
+              </div>
             
           </div>
         </section>
@@ -491,16 +491,16 @@ export default function Taekwondo() {
                 Train with certified masters.
               </h2>
             
-            
+            <div className="mx-auto mt-8 grid max-w-5xl grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {instructors.map((instructor) => (
                 
-                  <article className="rounded-lg border border-white/10 bg-white/5 p-5 sm:p-7-sm">
+                  <article className="h-full min-w-0 rounded-lg border border-white/10 bg-white/5 p-5 sm:p-6">
                     <div className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-[#C8341A]/20 text-[#C8341A]">
                       <Award className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
                     </div>
                     <h3 className="mt-4 sm:mt-5 font-display text-xl sm:text-2xl">{instructor.name}</h3>
                     <p className="text-sm text-white/60">{instructor.role}</p>
-                    <div className="mt-3 sm:mt-4 flex items-center gap-3 text-xs uppercase tracking-widest text-white/50">
+                    <div className="mt-3 sm:mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-widest text-white/50">
                       <span>{instructor.rank}</span>
                       <span>·</span>
                       <span>{instructor.years}</span>
@@ -508,7 +508,7 @@ export default function Taekwondo() {
                   </article>
                 
               ))}
-            
+            </div>
           </div>
         </section>
 
