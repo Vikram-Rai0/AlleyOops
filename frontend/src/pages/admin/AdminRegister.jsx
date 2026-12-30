@@ -1,12 +1,10 @@
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { adminApi } from "../../api";
 
 const passwordPattern =
   /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,}$/;
 
 export default function AdminRegister() {
-  const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -43,22 +41,29 @@ export default function AdminRegister() {
         { username: username.trim(), password },
         bootstrapToken,
       );
-      setSuccess("Admin created successfully. Redirecting to login...");
+      setSuccess("Admin account created successfully.");
       setPassword("");
       setConfirmPassword("");
       setBootstrapToken("");
-      window.setTimeout(() => {
-        navigate("/admin/login", { replace: true });
-      }, 1500);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to create the admin account.",
-      );
+      const status = err.response?.status;
+      const message = err.response?.data?.message;
+
+      if (status === 403) {
+        setError(message || "Admin registration is disabled or the bootstrap token is invalid.");
+      } else if (status === 409) {
+        setError(message || "An admin account already exists.");
+      } else if (status >= 500) {
+        setError(message || "The server failed to create the admin account. Please try again.");
+      } else if (!err.response) {
+        setError("Unable to reach the server. Check the API connection and try again.");
+      } else {
+        setError(message || "Unable to create the admin account.");
+      }
     } finally {
       setSubmitting(false);
     }
-  }, [bootstrapToken, confirmPassword, navigate, password, username]);
+  }, [bootstrapToken, confirmPassword, password, username]);
 
   return (
     <main className="min-h-screen bg-charcoal px-4 py-12 text-foreground">
@@ -118,15 +123,21 @@ export default function AdminRegister() {
           </label>
 
           {error && (
-            <p className="text-sm text-destructive" role="alert">
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
               {error}
-            </p>
+            </div>
           )}
 
           {success && (
-            <p className="text-sm text-success" role="status">
+            <div
+              className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
+              role="status"
+            >
               {success}
-            </p>
+            </div>
           )}
 
           <button

@@ -45,12 +45,12 @@ body {
     --card-foreground: 240 22% 12%;
     --border: 220 14% 90%;
     --input: 220 14% 88%;
-    --ring: 14 77% 45%;
+    --ring: 7 73% 29%;
 
-    /* ── Primary = Crimson #C8341A ── */
-    --primary: 14 77% 45%;
+    /* ── Primary = Deep Red #7E2014 ── */
+    --primary: 7 73% 29%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 14 77% 36%;
+    --primary-hover: 7 73% 23%;
 
     /* ── Accent = Forest Green #1D7245 ── */
     --accent: 148 59% 28%;
