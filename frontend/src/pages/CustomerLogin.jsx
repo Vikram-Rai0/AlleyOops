@@ -174,7 +174,7 @@ export default function CustomerLogin() {
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-primary w-full"
               >
                 {busy ? "Sending code…" : "Send verification code"}
                 {!busy && <ArrowRight size={16} aria-hidden="true" />}
@@ -211,7 +211,7 @@ export default function CustomerLogin() {
               <button
                 type="submit"
                 disabled={busy || code.length !== 6}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-primary w-full"
               >
                 {busy ? "Verifying…" : "Verify and return to checkout"}
               </button>

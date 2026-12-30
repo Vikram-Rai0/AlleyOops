@@ -23,6 +23,9 @@ const HERO_SLIDES = [
 
 function Hero() {
   const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const pageVisible = usePageVisible();
   const total = HERO_SLIDES.length;
 
   const goTo = useCallback(
@@ -30,8 +33,35 @@ function Hero() {
     [total],
   );
 
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setReduceMotion(media.matches);
+
+    updatePreference();
+    media.addEventListener("change", updatePreference);
+    return () => media.removeEventListener("change", updatePreference);
+  }, []);
+
+  useEffect(() => {
+    if (paused || reduceMotion || !pageVisible) return undefined;
+
+    const id = window.setInterval(() => {
+      setCurrent((slide) => (slide + 1) % total);
+    }, 5000);
+
+    return () => window.clearInterval(id);
+  }, [paused, reduceMotion, pageVisible, total]);
+
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#17171B] text-white">
+    <section
+      className="relative isolate w-full overflow-hidden bg-[#17171B] text-white"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+      }}
+    >
       {/* Slide stack */}
       <div className="relative h-[min(82svh,740px)] min-h-[520px] sm:min-h-[580px]">
         {HERO_SLIDES.map((slide, i) => (
@@ -111,6 +141,7 @@ function Hero() {
 
         {/* Prev arrow */}
         <button
+          type="button"
           onClick={() => goTo(current - 1)}
           aria-label="Previous slide"
           className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-30
@@ -139,6 +170,7 @@ function Hero() {
 
         {/* Next arrow */}
         <button
+          type="button"
           onClick={() => goTo(current + 1)}
           aria-label="Next slide"
           className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-30
@@ -170,6 +202,7 @@ function Hero() {
           {HERO_SLIDES.map((_, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => goTo(i)}
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === current ? "true" : undefined}

@@ -317,7 +317,7 @@ function Step1({ onNext, initialData = {} }) {
         </Link>
         <button
           type="submit"
-          className="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition-all hover:shadow-lg hover:shadow-red-600/30"
+          className="btn-primary"
         >
           Continue
         </button>
@@ -599,8 +599,7 @@ function Step2({ onNext, onBack, courts, initialData = {} }) {
             Sport <span className="text-red-600">*</span>
           </label>
           <div
-            className={`grid grid-cols-2 gap-3 rounded-lg transition-colors duration-150 ${sportHasError ? "border border-gray-300 p-1 -m-1" : ""
-              }`}
+            className="grid grid-cols-2 gap-3"
           >
             {[
               { value: "basketball", label: "Basketball" },
@@ -608,10 +607,10 @@ function Step2({ onNext, onBack, courts, initialData = {} }) {
             ].map((s) => (
               <label
                 key={s.value}
-                className={`flex items-center gap-2.5 border rounded-lg px-4 py-3 cursor-pointer transition-all text-sm font-semibold
+                className={`flex items-center gap-2.5 rounded-lg px-4 py-3 cursor-pointer transition-all text-sm font-semibold
                     ${sportType === s.value
-                    ? "border-red-600 bg-red-50 text-red-700"
-                    : "border-gray-200 hover:border-gray-300"
+                    ? "bg-primary/10 text-primary ring-2 ring-primary"
+                    : "bg-gray-50 text-gray-700 hover:bg-gray-100"
                   }`}
               >
                 <input
@@ -809,7 +808,7 @@ function Step2({ onNext, onBack, courts, initialData = {} }) {
         </button>
         <button
           type="submit"
-          className="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition-all hover:shadow-lg hover:shadow-red-600/30"
+          className="btn-primary"
         >
           Continue
         </button>
@@ -943,10 +942,7 @@ function Step3({
               checkoutValidation?.status,
             )
           }
-          className="w-full sm:w-auto bg-red-600 hover:bg-red-700 disabled:opacity-60
-              disabled:cursor-not-allowed text-white font-semibold px-6 py-2.5 rounded-lg
-              text-sm transition-all duration-200 shadow-sm hover:shadow-md
-              flex items-center justify-center gap-2"
+          className="btn-primary w-full sm:w-auto"
         >
           Continue to payment
           <span aria-hidden="true">→</span>
@@ -1021,7 +1017,7 @@ function Success({ booking, onReset }) {
         </Link>
         <button
           onClick={onReset}
-          className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-md text-sm transition-colors"
+          className="btn-primary"
         >
           Book another
         </button>
@@ -1206,7 +1202,7 @@ function Step4({
               checkoutValidation?.status,
             )
           }
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="btn-primary w-full sm:w-auto"
         >
           {(loading || checkoutValidation?.status === "checking") && (
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />

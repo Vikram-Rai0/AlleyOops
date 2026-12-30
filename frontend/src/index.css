@@ -71,10 +71,10 @@ body {
     --warning-foreground: 0 0% 100%;
 
     /* ── Brand palette ── */
-    --crimson: 14 74% 44%;
-    --crimson-dark: 14 77% 36%;
-    --crimson-glow: 14 77% 45%;
-    --crimson-soft: 14 77% 96%;
+    --crimson: 7 73% 29%;
+    --crimson-dark: 7 73% 23%;
+    --crimson-glow: 7 73% 29%;
+    --crimson-soft: 7 73% 96%;
 
     --charcoal: 240 14% 14%;
     --charcoal-light: 240 10% 20%;
@@ -238,27 +238,85 @@ body {
 
   /* ── Buttons ── */
   .btn-cta {
-    @apply inline-flex items-center justify-center gap-2
-           bg-primary text-white font-semibold px-6 py-3 rounded-md
-           transition-colors duration-150 shadow-cta
-           hover:bg-primary-hover;
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+           rounded-xl bg-primary px-6 py-3 text-sm font-semibold
+           text-primary-foreground shadow-cta
+           transition-all duration-200 ease-out
+           hover:-translate-y-px hover:bg-primary-hover hover:shadow-cta-hover
+           active:translate-y-0 active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35
+           focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2
-           bg-primary text-primary-foreground font-semibold
-           px-5 py-2.5 rounded-lg shadow-cta
-           transition-all duration-150
-           hover:bg-primary/90 hover:shadow-cta-hover
-           disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+           rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold
+           text-primary-foreground shadow-cta
+           transition-all duration-200 ease-out
+           hover:-translate-y-px hover:bg-primary-hover hover:shadow-cta-hover
+           active:translate-y-0 active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35
+           focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-50;
     transform: translateZ(0);
   }
 
+  .btn-secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+           rounded-xl border border-border bg-card px-5 py-2.5 text-sm
+           font-semibold text-foreground shadow-sm
+           transition-all duration-200 ease-out
+           hover:-translate-y-px hover:border-primary/25 hover:bg-muted
+           hover:shadow-md active:translate-y-0 active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30
+           focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-50;
+  }
+
+  .btn-outline {
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+           rounded-xl border border-primary/35 bg-transparent px-5 py-2.5
+           text-sm font-semibold text-primary
+           transition-all duration-200 ease-out
+           hover:-translate-y-px hover:border-primary hover:bg-primary/5
+           active:translate-y-0 active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30
+           focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+           rounded-xl bg-destructive px-5 py-2.5 text-sm font-semibold
+           text-destructive-foreground shadow-sm
+           transition-all duration-200 ease-out
+           hover:-translate-y-px hover:bg-destructive/90 hover:shadow-md
+           active:translate-y-0 active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/35
+           focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-50;
+  }
+
+  .btn-success {
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+           rounded-xl bg-success px-5 py-2.5 text-sm font-semibold
+           text-success-foreground shadow-sm
+           transition-all duration-200 ease-out
+           hover:-translate-y-px hover:bg-success/90 hover:shadow-md
+           active:translate-y-0 active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success/35
+           focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-50;
+  }
+
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2
-           text-foreground font-medium px-4 py-2 rounded-lg
-           transition-colors duration-150
-           hover:bg-muted;
+    @apply inline-flex min-h-10 items-center justify-center gap-2
+           rounded-xl px-4 py-2 text-sm font-medium text-foreground
+           transition-all duration-200 ease-out
+           hover:bg-muted active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30
+           disabled:pointer-events-none disabled:opacity-50;
   }
 
   /* ── Form ── */
@@ -346,8 +404,13 @@ body {
   }
 }
 
-*,
-*::before,
-*::after {
-  animation: none !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

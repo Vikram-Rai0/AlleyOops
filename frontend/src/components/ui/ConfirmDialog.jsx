@@ -47,14 +47,14 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Confirm", 
         <div className="flex items-center justify-end gap-2.5">
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-sm font-semibold text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+            className="btn-secondary"
           >
             Cancel
           </button>
           <button
             ref={confirmBtnRef}
             onClick={onConfirm}
-            className={confirmClass || "px-4 py-2 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"}
+            className={confirmClass || "btn-danger"}
           >
             {confirmLabel}
           </button>
