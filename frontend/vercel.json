@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://alleyoops-production.up.railway.app/api/:path*"
+      "destination": "https://alleyoops-production-3f7ed981.up.railway.app/api/:path*"
     },
     {
       "source": "/((?!api/).*)",
@@ -60,7 +60,7 @@
         { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.gstatic.com https://res.cloudinary.com; media-src 'self' blob: https://res.cloudinary.com; connect-src 'self' https://alleyoops-production.up.railway.app wss://alleyoops-production.up.railway.app; frame-src https://www.google.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://rc-epay.esewa.com.np https://epay.esewa.com.np;"
+          "value": "default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.gstatic.com https://res.cloudinary.com; media-src 'self' blob: https://res.cloudinary.com; connect-src 'self' https://alleyoops-production-3f7ed981.up.railway.app wss://alleyoops-production-3f7ed981.up.railway.app; frame-src https://www.google.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://rc-epay.esewa.com.np https://epay.esewa.com.np;"
         }
       ]
     }
